@@ -1,0 +1,2574 @@
+/**
+ * 救護安全活俠傳 — 核心遊戲引擎（原生零相依、相容 file:// 與靜態網站）
+ * =========================================================================
+ * 功能涵蓋：
+ * - 開局身分（警消 EMT／義消／救護志工）與動態二級分工路由
+ * - 四項狀態條＋即時變化動畫、四項個人防護裝備欄亮燈與後果連動
+ * - 半自動 Google Flow 檔案槽偵測（自動嘗試 .png/.webp/.jpg，永不破圖）
+ * - 互動式 SVG 俯視戰術圖（點選站位雙向高亮）
+ * - 可控水墨突發轉盤（4 大事件、支援教官模式手動鎖定）
+ * - 一鍵回溯歷史堆疊、嚴肅 BE 教官復盤、公正文化結算稱號印章
+ * - localStorage 存檔＆結局事件圖鑑持久化
+ * - Google 表單預填開啟＋文字戰報複製＋HTML5 Canvas 結算印章卡下載
+ * - PIN 碼鎖定教官模式（投影大字、顯示提詞、轉盤鎖定、身分即時切換、章節跳轉）
+ */
+(function () {
+  "use strict";
+
+  const CFG = window.GAME_CONFIG;
+  const CASES = [window.CASE_01, window.CASE_02].filter(Boolean);
+  window.GAME_CASES = CASES;
+  const AUDIO = window.AUDIO_ENGINE;
+  const LEGACY_SAVE_KEY = "ems_hero_save_v1";
+  const SAVE_V2_KEY = "ems_hero_saves_v2";
+  const LEGACY_CODEX_KEY = "ems_hero_codex_v1";
+  const CODEX_V2_KEY = "ems_hero_codex_v2";
+  const UI_PREFS_KEY = "ems_hero_ui_v1";
+  const INST_SESSION_KEY = "ems_hero_inst_unlocked";
+
+  let activeCase = CASES[0];
+  let codexViewCaseId = activeCase ? activeCase.id : "";
+
+  // 統一古銅／水墨線稿 UI 圖示（徹底取代系統彩色 Emoji）
+  const UI_ICONS = {
+    volumeOff: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line></svg>`,
+    volumeOn: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`,
+    check: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+    triangle: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
+    lockQ: `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 0 1 4.5 1.5c0 1.5-2 2-2 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`
+  };
+
+  // -------------------------------------------------------------------------
+  // 個人防護裝備內嵌 SVG 圖示（清晰俐落，不依賴外部 Icon CDN）
+  // -------------------------------------------------------------------------
+  const PPE_ICONS = {
+    mask: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9c3-2 13-2 16 0v6c-3 3-13 3-16 0V9z"/><path d="M4 10H2.5a1.5 1.5 0 0 0 0 3H4m16-3h1.5a1.5 1.5 0 0 1 0 3H20"/><path d="M8 12h8M9 15h6"/></svg>`,
+    gloves: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V6a1.2 1.2 0 1 1 2.4 0v4m0-5a1.2 1.2 0 1 1 2.4 0v5m0-4.5a1.2 1.2 0 1 1 2.4 0V11m0-3.5a1.2 1.2 0 1 1 2.4 0v6.5c0 3.3-2.4 6-5.6 6H9.8C7.5 20 6 18.2 5.2 16l-1.5-3.6a1.3 1.3 0 0 1 2.3-1.2L7 12.5"/></svg>`,
+    vest: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h3l3 4 3-4h3l2 4-2 2v12H6V9L4 7l2-4z"/><path d="M6 13h12M6 17h12"/></svg>`,
+    helmet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a8 8 0 0 1 16 0v2H4v-2z"/><path d="M2.5 16h19"/><path d="M12 6v5M9 19c1.5 1.2 4.5 1.2 6 0"/></svg>`,
+    strap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="6" height="8" rx="1.5"/><rect x="15" y="8" width="6" height="8" rx="1.5"/><path d="M9 12h6"/><path d="M12 9v6"/><path d="M6 4v4M18 4v4M6 16v4M18 16v4"/></svg>`,
+    lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.4"/></svg>`,
+    airway: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>`
+  };
+
+  function getCaseById(caseId) {
+    return CASES.find((c) => c.id === caseId) || CASES[0];
+  }
+
+  // -------------------------------------------------------------------------
+  // 預設狀態與分卷持久化工具（向下相容第一卷既有進度）
+  // -------------------------------------------------------------------------
+  function createInitialState(roleObj, playerName) {
+    const ppeInit = {};
+    getPpeCatalog().forEach((item) => {
+      ppeInit[item.id] = "off";
+    });
+    const defaultFlags = Object.assign(
+      {
+        checkedPPE: false,
+        hasFlashlight: false,
+        calledPoliceEarly: false,
+        hasIntel: false,
+        didBrief: false,
+        rushedPrep: false,
+        safeParking: true,
+        stagedProperly: false,
+        goodPosition: true,
+        exitClear: true,
+        defusedWell: false,
+        spottedKnife: false
+      },
+      activeCase.initialFlags || {}
+    );
+    return {
+      caseId: activeCase.id,
+      playerName: (playerName || CFG.defaultPlayerName).trim() || CFG.defaultPlayerName,
+      roleId: roleObj.id,
+      roleTier: roleObj.tier, // 'emt' | 'volunteer'
+      roleLabel: roleObj.label,
+      nodeId: activeCase.startNode || "intro_dispatch",
+      stats: Object.assign({ safety: 80, control: 50, team: 60, stress: 20 }, activeCase.initialStats || {}),
+      ppe: ppeInit,
+      ppeNotes: {},
+      prepDoneIds: [],
+      flags: defaultFlags,
+      competenciesHit: [],
+      mistakes: [],
+      beEncountered: [],
+      drawnEventId: null,
+      selectedTacticalSpot: null, // 儲存 geomId（如 'safe' / 'head_lead'）
+      choiceOrders: {}, // 每局每個節點的隨機洗牌索引陣列，避免同節點重繪亂跳
+      pendingResponse: null,
+      activeBE: null,
+      isEnded: false,
+      history: [] // 歷史快照堆疊，用於一鍵回溯
+    };
+  }
+
+  /**
+   * 每局 Fisher-Yates 洗牌並記憶於本局 state.choiceOrders[key]
+   */
+  function getShuffledItems(orderKey, rawList) {
+    if (!Array.isArray(rawList) || rawList.length <= 1) return rawList || [];
+    if (!state.choiceOrders) state.choiceOrders = {};
+    let indices = state.choiceOrders[orderKey];
+    if (!Array.isArray(indices) || indices.length !== rawList.length) {
+      indices = rawList.map((_, i) => i);
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = indices[i];
+        indices[i] = indices[j];
+        indices[j] = tmp;
+      }
+      state.choiceOrders[orderKey] = indices;
+    }
+    return indices.map((idx) => rawList[idx]);
+  }
+
+  function normalizeCodexEntry(parsed) {
+    if (!parsed || typeof parsed !== "object") {
+      return { beIds: [], eventIds: [], clearedTiers: [], runs: 0 };
+    }
+    return {
+      beIds: Array.isArray(parsed.beIds) ? parsed.beIds : [],
+      eventIds: Array.isArray(parsed.eventIds) ? parsed.eventIds : [],
+      clearedTiers: Array.isArray(parsed.clearedTiers) ? parsed.clearedTiers : [],
+      runs: Number(parsed.runs) || 0
+    };
+  }
+
+  function loadAllCodex() {
+    let store = { byCase: {} };
+    try {
+      const rawV2 = localStorage.getItem(CODEX_V2_KEY);
+      if (rawV2) {
+        const parsedV2 = JSON.parse(rawV2);
+        if (parsedV2 && typeof parsedV2.byCase === "object") {
+          store.byCase = parsedV2.byCase;
+        }
+      }
+      // 向下相容：若第一卷尚未搬移，將舊版 v1 圖鑑自動無縫匯入第一卷
+      const c1Id = CASES[0] ? CASES[0].id : "case01_violence_apt";
+      if (!store.byCase[c1Id]) {
+        const legacyRaw = localStorage.getItem(LEGACY_CODEX_KEY);
+        if (legacyRaw) {
+          store.byCase[c1Id] = normalizeCodexEntry(JSON.parse(legacyRaw));
+          localStorage.setItem(CODEX_V2_KEY, JSON.stringify(store));
+        }
+      }
+    } catch (_) {}
+    return store;
+  }
+
+  function loadCodex(caseId) {
+    const cid = caseId || activeCase.id;
+    const store = loadAllCodex();
+    return normalizeCodexEntry(store.byCase[cid]);
+  }
+
+  function saveCodex(codex, caseId) {
+    const cid = caseId || activeCase.id;
+    try {
+      const store = loadAllCodex();
+      store.byCase[cid] = normalizeCodexEntry(codex);
+      localStorage.setItem(CODEX_V2_KEY, JSON.stringify(store));
+    } catch (_) {}
+  }
+
+  function clearCodexForCase(caseId) {
+    const cid = caseId || activeCase.id;
+    try {
+      const store = loadAllCodex();
+      delete store.byCase[cid];
+      localStorage.setItem(CODEX_V2_KEY, JSON.stringify(store));
+      if (CASES[0] && cid === CASES[0].id) {
+        localStorage.removeItem(LEGACY_CODEX_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function loadAllSaves() {
+    let map = {};
+    try {
+      const rawV2 = localStorage.getItem(SAVE_V2_KEY);
+      if (rawV2) {
+        const parsedV2 = JSON.parse(rawV2);
+        if (parsedV2 && typeof parsedV2 === "object") map = parsedV2;
+      }
+      const c1Id = CASES[0] ? CASES[0].id : "case01_violence_apt";
+      if (!map[c1Id]) {
+        const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
+        if (legacyRaw) {
+          const legacyParsed = JSON.parse(legacyRaw);
+          if (legacyParsed && legacyParsed.caseId === c1Id && !legacyParsed.isEnded && legacyParsed.nodeId) {
+            map[c1Id] = legacyParsed;
+          }
+        }
+      }
+    } catch (_) {}
+    return map;
+  }
+
+  function saveGameSnapshot() {
+    if (!state) return;
+    try {
+      const map = loadAllSaves();
+      const slim = Object.assign({}, state, { history: state.history.slice(-12) });
+      map[state.caseId] = slim;
+      localStorage.setItem(SAVE_V2_KEY, JSON.stringify(map));
+    } catch (_) {}
+  }
+
+  function loadSavedGame(caseId) {
+    const cid = caseId || activeCase.id;
+    const map = loadAllSaves();
+    const parsed = map[cid];
+    if (parsed && parsed.caseId === cid && !parsed.isEnded && parsed.nodeId) {
+      return parsed;
+    }
+    return null;
+  }
+
+  function clearSavedGame(caseId) {
+    const cid = caseId || (state ? state.caseId : activeCase.id);
+    try {
+      const map = loadAllSaves();
+      delete map[cid];
+      localStorage.setItem(SAVE_V2_KEY, JSON.stringify(map));
+      if (CASES[0] && cid === CASES[0].id) {
+        localStorage.removeItem(LEGACY_SAVE_KEY);
+      }
+    } catch (_) {}
+  }
+
+  // -------------------------------------------------------------------------
+  // 全域執行期變數
+  // -------------------------------------------------------------------------
+  let state = null;
+  let selectedTitleRoleId = activeCase.roles[0].id;
+  let wheelSpinning = false;
+  let wheelCurrentDeg = 0;
+  let isTransitioning = false;
+  let kbdFocusIdx = -1;
+
+  const instructor = {
+    unlocked: false,
+    projectorMode: false,
+    showHints: false,
+    wheelLock: "random" // 'random' | 'A' | 'B' | 'C' | 'D'
+  };
+
+  // DOM 參照快取
+  const $ = (id) => document.getElementById(id);
+
+  // -------------------------------------------------------------------------
+  // 半自動圖片槽位載入器（支援 .png / .webp / .jpg 備援與不破圖處理）
+  // -------------------------------------------------------------------------
+  function applyAssetSlot(imgEl, slotType, slotKey) {
+    if (!imgEl) return;
+    if (!slotKey) {
+      imgEl.removeAttribute("src");
+      imgEl.alt = "";
+      return;
+    }
+    const baseMap = CFG.assetSlots[slotType] || {};
+    const primary = baseMap[slotKey];
+    if (!primary) return;
+
+    const stem = primary.replace(/\.(png|webp|jpg|jpeg)$/i, "");
+    const primaryExt = (primary.match(/\.(png|webp|jpg|jpeg)$/i) || [".png"])[0].toLowerCase();
+    const fallbacks = [primaryExt, ".png", ".webp", ".jpg"].filter((v, i, a) => a.indexOf(v) === i);
+
+    let idx = 0;
+    imgEl.onerror = function () {
+      idx += 1;
+      if (idx < fallbacks.length) {
+        imgEl.src = stem + fallbacks[idx];
+      } else {
+        imgEl.onerror = null;
+      }
+    };
+    imgEl.src = stem + fallbacks[0];
+  }
+
+  function interpolate(text) {
+    if (!text) return "";
+    return text
+      .replace(/\{\{playerName\}\}/g, state ? state.playerName : CFG.defaultPlayerName)
+      .replace(/\{\{roleName\}\}/g, state ? state.roleLabel : "警消（EMT）");
+  }
+
+  function clamp(num, min, max) {
+    return Math.max(min, Math.min(max, num));
+  }
+
+  // 跨卷次通用指標標籤與裝備目錄讀取器（支援未來搬運摔傷／給藥錯誤等劇本自訂覆寫）
+  function getStatLabels() {
+    return Object.assign(
+      {
+        safety: "安全防護",
+        control: "現場掌控",
+        team: "團隊協作",
+        calm: "冷靜抗壓",
+        mastery: "考點落實",
+        stress: "壓力負荷"
+      },
+      activeCase.statLabels || {}
+    );
+  }
+
+  function getPpeCatalog() {
+    return Array.isArray(activeCase.ppeCatalog) && activeCase.ppeCatalog.length ? activeCase.ppeCatalog : CFG.ppeCatalog;
+  }
+
+  function getPpeStatusText(st, isSummary) {
+    const map = activeCase.ppeStatusLabels || { on: "已著裝", off: "未檢", unavailable: "無餘件" };
+    if (isSummary) {
+      if (st === "on") return map.on || "已著裝";
+      if (st === "unavailable") return map.unavailableLong || "警消優先／無餘件";
+      return map.offLong || "未著裝";
+    }
+    return map[st] || (st === "on" ? "已落實" : "未檢");
+  }
+
+  function syncCompassSvgLabels() {
+    const events = activeCase.wheelEvents || [];
+    events.forEach((ev) => {
+      const mainEl = $("compass-main-" + ev.id);
+      if (mainEl) mainEl.textContent = ev.shortTitle || ev.title;
+    });
+  }
+
+  function syncBrandSubtitles() {
+    const volLabel = `${activeCase.volumeTag || ""}《${activeCase.shortTitle || activeCase.title}》`;
+    if ($("brand-sub")) $("brand-sub").textContent = `${CFG.appSubtitleEn}・${volLabel}`;
+    if ($("hero-subtitle")) $("hero-subtitle").textContent = `全部弟兄，平安回家・${volLabel}`;
+    if ($("summary-tag")) $("summary-tag").textContent = `${CFG.appTitle}・${activeCase.volumeTag || "演練"}結算評語`;
+    if ($("ppe-panel-label")) $("ppe-panel-label").textContent = activeCase.ppePanelLabel || "個人防護裝備（點擊看說明）";
+    syncCompassSvgLabels();
+  }
+
+  function loadUiPrefs() {
+    try {
+      const raw = localStorage.getItem(UI_PREFS_KEY);
+      if (raw) return JSON.parse(raw) || {};
+    } catch (_) {}
+    return {};
+  }
+
+  function saveUiPrefs(patch) {
+    try {
+      const next = Object.assign(loadUiPrefs(), patch);
+      localStorage.setItem(UI_PREFS_KEY, JSON.stringify(next));
+    } catch (_) {}
+  }
+
+  function selectActiveCase(caseId, shouldPersist) {
+    const target = getCaseById(caseId);
+    if (!target) return;
+    activeCase = target;
+    codexViewCaseId = activeCase.id;
+    selectedTitleRoleId = activeCase.roles[0].id;
+    instructor.wheelLock = "random";
+    syncBrandSubtitles();
+    if (shouldPersist) {
+      saveUiPrefs({ activeCaseId: activeCase.id });
+    }
+  }
+
+  function getStressMeta(val) {
+    const v = clamp(Number(val) || 0, 0, 100);
+    if (v <= 35) {
+      return { tier: "low", shortTag: "穩", fullTag: "平穩可控", color: "#5cd69d", barClass: "fill-stress-low", cardColor: "#2d8a64" };
+    }
+    if (v <= 69) {
+      return { tier: "mid", shortTag: "緊繃", fullTag: "緊繃升溫", color: "#f2b44d", barClass: "fill-stress-mid", cardColor: "#c2781a" };
+    }
+    return { tier: "high", shortTag: "過載", fullTag: "過載警戒", color: "#f05d54", barClass: "fill-stress-high", cardColor: "#b82c25" };
+  }
+
+  function getScoreGrade(val) {
+    const v = clamp(Math.round(Number(val) || 0), 0, 100);
+    if (v >= 90) return { letter: "S", bg: "#f0c243", stroke: "#c4362f" };
+    if (v >= 80) return { letter: "A", bg: "#eb7c44", stroke: "#b23b18" };
+    if (v >= 70) return { letter: "B", bg: "#e0b341", stroke: "#8f6a14" };
+    if (v >= 60) return { letter: "C", bg: "#59c48c", stroke: "#246e48" };
+    if (v >= 45) return { letter: "D", bg: "#64a8e0", stroke: "#285d8a" };
+    return { letter: "E", bg: "#9c87a8", stroke: "#5c4a66" };
+  }
+
+  function getFiveAxisMetrics() {
+    const lbl = getStatLabels();
+    const totalComp = Array.isArray(activeCase.competencies) && activeCase.competencies.length ? activeCase.competencies.length : 5;
+    const mastery = clamp(Math.round((state.competenciesHit.length / totalComp) * 100), 0, 100);
+    const calm = clamp(100 - state.stats.stress, 0, 100);
+    return [
+      { id: "safety", label: lbl.safety, value: state.stats.safety },
+      { id: "control", label: lbl.control, value: state.stats.control },
+      { id: "team", label: lbl.team, value: state.stats.team },
+      { id: "calm", label: lbl.calm, value: calm },
+      { id: "mastery", label: lbl.mastery, value: mastery }
+    ];
+  }
+
+  function renderSummaryRadarSvg(axes, endedViaBE) {
+    const cx = 195;
+    const cy = 166;
+    const R = 96;
+    const polar = (idx, pct) => {
+      const rad = ((-90 + idx * 72) * Math.PI) / 180;
+      const r = R * (pct / 100);
+      return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+    };
+    const ringPts = (pct) =>
+      axes
+        .map((_, i) => {
+          const [x, y] = polar(i, pct);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        })
+        .join(" ");
+
+    const avg = axes.reduce((s, a) => s + a.value, 0) / axes.length;
+    const isAlert = Boolean(endedViaBE || avg < 55);
+
+    const gridRings = [20, 40, 60, 80, 100]
+      .map((lv) => {
+        const stroke = lv === 100 ? "#bfa474" : "rgba(217, 198, 165, 0.24)";
+        const sw = lv === 100 ? "1.6" : "1";
+        return `<polygon points="${ringPts(lv)}" fill="none" stroke="${stroke}" stroke-width="${sw}" />`;
+      })
+      .join("");
+
+    const thresholdRing = `<polygon points="${ringPts(50)}" fill="none" stroke="rgba(240, 93, 84, 0.36)" stroke-width="1" stroke-dasharray="4 3" />`;
+
+    const spokes = axes
+      .map((_, i) => {
+        const [x, y] = polar(i, 100);
+        return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(217, 198, 165, 0.24)" stroke-width="1" />`;
+      })
+      .join("");
+
+    const dataPts = axes
+      .map((a, i) => {
+        const [x, y] = polar(i, Math.max(8, a.value));
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(" ");
+
+    const vertexDots = axes
+      .map((a, i) => {
+        const [x, y] = polar(i, Math.max(8, a.value));
+        const low = a.value < 50;
+        const fill = low ? "#f05d54" : "#f7e2a8";
+        const stroke = low ? "#fff5f4" : "#221d18";
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${low ? 5.6 : 4.8}" fill="${fill}" stroke="${stroke}" stroke-width="1.8" />`;
+      })
+      .join("");
+
+    const labelPos = [
+      { x: 195, y: 24 },
+      { x: 338, y: 126 },
+      { x: 288, y: 274 },
+      { x: 102, y: 274 },
+      { x: 52, y: 126 }
+    ];
+
+    const axisLabels = axes
+      .map((a, i) => {
+        const pos = labelPos[i];
+        const g = getScoreGrade(a.value);
+        const bx = pos.x - 30;
+        const by = pos.y - 14;
+        const low = a.value < 50;
+        return `
+        <g class="radar-axis-node" data-axis-id="${a.id}">
+          <rect x="${bx}" y="${by}" width="22" height="20" rx="4" fill="${g.bg}" stroke="${g.stroke}" stroke-width="1.4" />
+          <text x="${bx + 11}" y="${pos.y + 0.5}" text-anchor="middle" class="radar-grade-text">${g.letter}</text>
+          <text x="${pos.x - 2}" y="${pos.y + 0.5}" text-anchor="start" class="radar-axis-score" fill="${low ? "#ff9e96" : "#fff8e8"}">${a.value}</text>
+          <text x="${pos.x}" y="${pos.y + 21}" text-anchor="middle" class="radar-axis-label">${a.label}</text>
+        </g>`;
+      })
+      .join("");
+
+    return `
+    <svg class="radar-svg" viewBox="0 0 390 322" role="img" aria-label="實況野球風五維能力正五邊形雷達圖" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="radarFillSafe" cx="50%" cy="50%" r="65%">
+          <stop offset="0%" stop-color="#52b788" stop-opacity="0.22"/>
+          <stop offset="100%" stop-color="#e8b93c" stop-opacity="0.5"/>
+        </radialGradient>
+        <radialGradient id="radarFillWarn" cx="50%" cy="50%" r="65%">
+          <stop offset="0%" stop-color="#d95d55" stop-opacity="0.24"/>
+          <stop offset="100%" stop-color="#e88a3c" stop-opacity="0.48"/>
+        </radialGradient>
+      </defs>
+      <polygon points="${ringPts(100)}" fill="rgba(20, 17, 14, 0.72)" />
+      ${gridRings}
+      ${thresholdRing}
+      ${spokes}
+      <g class="radar-data-group">
+        <polygon points="${dataPts}" fill="url(#${isAlert ? "radarFillWarn" : "radarFillSafe"})" stroke="${isAlert ? "#f58c84" : "#f2cf7e"}" stroke-width="2.6" stroke-linejoin="round" />
+        ${vertexDots}
+      </g>
+      ${axisLabels}
+    </svg>`;
+  }
+
+  // -------------------------------------------------------------------------
+  // 畫面切換
+  // -------------------------------------------------------------------------
+  function showScreen(name) {
+    ["title", "play", "be", "summary"].forEach((s) => {
+      $("screen-" + s).classList.toggle("hidden", s !== name);
+    });
+    const inGame = name !== "title";
+    $("btn-home").classList.toggle("hidden", !inGame);
+    $("btn-undo").classList.toggle("hidden", name !== "play" || !state || state.history.length === 0);
+
+    if (AUDIO && name === "title") {
+      AUDIO.setTrack("station");
+    }
+    if (name === "be" || name === "summary") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }
+
+  function spawnInkRipple(x, y) {
+    if (!AUDIO || AUDIO.isReducedMotion()) return;
+    const dot = document.createElement("div");
+    dot.className = "ink-ripple";
+    dot.style.left = x + "px";
+    dot.style.top = y + "px";
+    document.body.appendChild(dot);
+    setTimeout(() => {
+      if (dot.parentNode) dot.parentNode.removeChild(dot);
+    }, 380);
+  }
+
+  function syncTrackForNode(nodeId) {
+    if (!AUDIO) return;
+    const node = activeCase.nodes[nodeId];
+    if (node && node.musicTrack) {
+      AUDIO.setTrack(node.musicTrack);
+      return;
+    }
+    const calmList = activeCase.stationTrackNodes || ["intro_dispatch", "intro_senior", "node1_prep", "node2a_park"];
+    if (calmList.includes(nodeId)) {
+      AUDIO.setTrack("station");
+    } else if (nodeId === "ending_evaluation") {
+      AUDIO.setTrack("victory");
+    } else {
+      AUDIO.setTrack("tension");
+    }
+  }
+
+  function runWithPickAnim(btn, container, sfxName, callback) {
+    if (isTransitioning) return;
+    if (AUDIO) AUDIO.playSfx(sfxName || "select");
+
+    if (!btn || (AUDIO && AUDIO.isReducedMotion())) {
+      callback();
+      return;
+    }
+
+    isTransitioning = true;
+    btn.classList.add("is-picking");
+    if (container) {
+      container.querySelectorAll(".choice-btn").forEach((b) => {
+        if (b !== btn) b.classList.add("is-fading-out");
+      });
+    }
+    setTimeout(() => {
+      isTransitioning = false;
+      callback();
+    }, 115);
+  }
+
+  function updateKbdFocus(newIdx) {
+    const btns = Array.from(document.querySelectorAll("#choices-container .choice-btn:not(:disabled)"));
+    if (btns.length === 0) {
+      kbdFocusIdx = -1;
+      return;
+    }
+    kbdFocusIdx = ((newIdx % btns.length) + btns.length) % btns.length;
+    btns.forEach((b, i) => b.classList.toggle("is-kbd-focus", i === kbdFocusIdx));
+    btns[kbdFocusIdx].scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (AUDIO) AUDIO.playSfx("hover");
+    // 若在戰術圖節點，鍵盤上下移動也同步預覽對應站位動線
+    const curNode = state ? activeCase.nodes[state.nodeId] : null;
+    if (curNode && curNode.type === "tactical") {
+      const gid = btns[kbdFocusIdx].dataset.geomId;
+      if (gid) {
+        state.selectedTacticalSpot = gid;
+        refreshTacticalSvgOnly();
+      }
+    }
+  }
+
+  function buildTacticalLabelMap(orderedChoices) {
+    const map = {};
+    const letters = ["A", "B", "C", "D"];
+    (orderedChoices || []).forEach((ch, idx) => {
+      if (ch.geomId) map[ch.geomId] = letters[idx] || String(idx + 1);
+    });
+    return map;
+  }
+
+  function renderTacticalMapElement(node, labelMap, onSelect, opts) {
+    const mapId = (node && node.mapId) || activeCase.tacticalMapId || "apt4f";
+    if (typeof window.TACTICAL_MAPS.render === "function") {
+      return window.TACTICAL_MAPS.render(mapId, state.roleTier, state.selectedTacticalSpot, labelMap, onSelect, opts);
+    }
+    return window.TACTICAL_MAPS.renderApt4F(state.roleTier, state.selectedTacticalSpot, labelMap, onSelect, opts);
+  }
+
+  function openTacticalZoomModal() {
+    if (!state) return;
+    const node = activeCase.nodes[state.nodeId];
+    if (!node || node.type !== "tactical") return;
+    const zoomTitleEl = $("map-zoom-title-text");
+    if (zoomTitleEl) {
+      zoomTitleEl.textContent = node.zoomTitle || activeCase.tacticalZoomTitle || "全尺寸戰術圖";
+    }
+    renderTacticalZoomContent();
+    openModal("modal-map-zoom");
+  }
+
+  function renderTacticalZoomContent() {
+    if (!state) return;
+    const node = activeCase.nodes[state.nodeId];
+    if (!node || node.type !== "tactical") return;
+    const rawChoices = node.roleChoices ? node.roleChoices[state.roleTier] : node.choices;
+    const ordered = getShuffledItems(`${state.nodeId}_${state.roleTier}`, rawChoices);
+    const labelMap = buildTacticalLabelMap(ordered);
+    const zoomBody = $("map-zoom-body");
+    if (!zoomBody) return;
+    zoomBody.innerHTML = "";
+    zoomBody.appendChild(
+      renderTacticalMapElement(
+        node,
+        labelMap,
+        (clickedGid) => {
+          if (AUDIO) AUDIO.playSfx("mapSpot");
+          state.selectedTacticalSpot = clickedGid;
+          renderTacticalZoomContent();
+          renderCurrentNode();
+        },
+        { isZoomed: true }
+      )
+    );
+  }
+
+  function refreshTacticalSvgOnly() {
+    if (!state) return;
+    const node = activeCase.nodes[state.nodeId];
+    if (!node || node.type !== "tactical") return;
+    const rawChoices = node.roleChoices ? node.roleChoices[state.roleTier] : node.choices;
+    const ordered = getShuffledItems(`${state.nodeId}_${state.roleTier}`, rawChoices);
+    const labelMap = buildTacticalLabelMap(ordered);
+    const tacticalEl = $("stage-tactical");
+    tacticalEl.innerHTML = "";
+    tacticalEl.appendChild(
+      renderTacticalMapElement(
+        node,
+        labelMap,
+        (clickedGid) => {
+          if (AUDIO) AUDIO.playSfx("mapSpot");
+          state.selectedTacticalSpot = clickedGid;
+          renderCurrentNode();
+        },
+        { isZoomed: false, onZoom: openTacticalZoomModal }
+      )
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // 開局畫面渲染（含卷宗選擇＋執勤身分＋該卷接續進度）
+  // -------------------------------------------------------------------------
+  function renderTitleScreen() {
+    syncBrandSubtitles();
+
+    // 1) 渲染卷宗選擇卡
+    const volContainer = $("volume-cards");
+    if (volContainer) {
+      volContainer.innerHTML = "";
+      CASES.forEach((c) => {
+        const isSel = c.id === activeCase.id;
+        const cx = loadCodex(c.id);
+        const totalEv = (c.wheelEvents || []).length;
+        const totalBe = Object.keys(c.badEndings || {}).length;
+        const emtOk = cx.clearedTiers.includes("emt");
+        const volOk = cx.clearedTiers.includes("volunteer");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "volume-card" + (isSel ? " is-selected" : "");
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", isSel ? "true" : "false");
+        btn.dataset.caseId = c.id;
+        btn.innerHTML = `
+          <div class="volume-card-head">
+            <span class="volume-tag-group">
+              <span class="volume-seal">${c.volumeTag || "卷宗"}</span>
+              <span class="volume-theme-pill">${c.themeBadge || "安全演練"}</span>
+            </span>
+          </div>
+          <div class="volume-card-title">${c.title}</div>
+          <p class="volume-card-summary">${c.summary || c.subtitle || ""}</p>
+          <div class="volume-progress-row">
+            <span class="vol-stat-chip ${emtOk ? "is-cleared" : ""}">${emtOk ? UI_ICONS.check : ""}<span>警消${emtOk ? "已通關" : "未通關"}</span></span>
+            <span class="vol-stat-chip ${volOk ? "is-cleared" : ""}">${volOk ? UI_ICONS.check : ""}<span>協勤${volOk ? "已通關" : "未通關"}</span></span>
+            <span class="vol-stat-chip">突發 ${cx.eventIds.length}/${totalEv}</span>
+            <span class="vol-stat-chip">復盤 ${cx.beIds.length}/${totalBe}</span>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          if (activeCase.id !== c.id) {
+            selectActiveCase(c.id, true);
+            if (AUDIO) AUDIO.playSfx("select");
+            renderTitleScreen();
+          }
+        });
+        volContainer.appendChild(btn);
+      });
+    }
+
+    // 2) 渲染該卷二級分工執勤身分卡
+    const container = $("role-cards");
+    container.innerHTML = "";
+    activeCase.roles.forEach((role) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "role-card" + (role.id === selectedTitleRoleId ? " is-selected" : "");
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", role.id === selectedTitleRoleId ? "true" : "false");
+      btn.dataset.roleId = role.id;
+      btn.innerHTML = `
+        <div class="role-card-head">
+          <span class="role-card-title">${role.label}</span>
+          <span class="role-card-tier">${role.badge}</span>
+        </div>
+        <p class="role-card-desc">${role.summary}</p>
+        <div class="role-card-redline">紅線：${role.redline}</div>
+      `;
+      btn.addEventListener("click", () => {
+        selectedTitleRoleId = role.id;
+        renderTitleScreen();
+      });
+      container.appendChild(btn);
+    });
+
+    const saved = loadSavedGame(activeCase.id);
+    const resumeBtn = $("btn-resume-game");
+    if (saved) {
+      resumeBtn.classList.remove("hidden");
+      resumeBtn.textContent = `繼續${activeCase.volumeTag}勤務（${saved.playerName}｜${saved.roleLabel}）`;
+    } else {
+      resumeBtn.classList.add("hidden");
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // HUD 狀態列與四項個人防護裝備欄渲染
+  // -------------------------------------------------------------------------
+  function renderHUD(deltas) {
+    if (!state) return;
+    $("hud-player-name").textContent = state.playerName;
+    $("hud-role-pill").textContent = state.roleLabel;
+
+    const node = activeCase.nodes[state.nodeId];
+    $("hud-chapter").textContent = node ? node.chapter : activeCase.title;
+
+    const statLabels = getStatLabels();
+    ["safety", "control", "team", "stress"].forEach((k) => {
+      const lblEl = $("label-" + k);
+      if (lblEl && statLabels[k]) lblEl.textContent = statLabels[k];
+      const val = state.stats[k];
+      $("val-" + k).textContent = String(val);
+      $("bar-" + k).style.width = val + "%";
+
+      if (k === "stress") {
+        const sm = getStressMeta(val);
+        const stressBox = $("stat-item-stress");
+        const stressTag = $("hud-stress-tag");
+        const stressBar = $("bar-stress");
+        if (stressBox) {
+          stressBox.classList.remove("stress-low", "stress-mid", "stress-high");
+          stressBox.classList.add("stress-" + sm.tier);
+        }
+        if (stressTag) stressTag.textContent = sm.shortTag;
+        if (stressBar) {
+          stressBar.className = "stat-fill " + sm.barClass;
+          stressBar.style.width = val + "%";
+        }
+      }
+
+      const deltaEl = $("delta-" + k);
+      deltaEl.className = "stat-delta";
+      deltaEl.textContent = "";
+      if (deltas && typeof deltas[k] === "number" && deltas[k] !== 0) {
+        const d = deltas[k];
+        deltaEl.textContent = (d > 0 ? "+" : "") + d;
+        // 壓力值上升視為負面，下降視為正面
+        const isGood = k === "stress" ? d < 0 : d > 0;
+        deltaEl.classList.add(isGood ? "show-pos" : "show-neg");
+        setTimeout(() => {
+          deltaEl.className = "stat-delta";
+        }, 1400);
+      }
+    });
+
+    // 渲染四項個人防護／安全檢核徽章（支援各卷劇本自訂覆寫）
+    const ppePanelLbl = $("ppe-panel-label");
+    if (ppePanelLbl) ppePanelLbl.textContent = activeCase.ppePanelLabel || "個人防護裝備（點擊看說明）";
+    const rack = $("ppe-rack");
+    rack.innerHTML = "";
+    getPpeCatalog().forEach((item) => {
+      const st = state.ppe[item.id] || "off";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ppe-badge state-" + st;
+      btn.dataset.ppeId = item.id;
+      const statusText = getPpeStatusText(st, false);
+      btn.title = `${item.name}（${statusText}）— 點擊檢視說明`;
+      btn.innerHTML = `
+        ${PPE_ICONS[item.icon] || ""}
+        <span>${item.shortName}</span>
+      `;
+      btn.addEventListener("click", () => {
+        const note = state.ppeNotes[item.id] || (st === "on" ? "已完成功能檢查並落實。" : "尚未於本趟出勤前整備或檢核階段完成確認。");
+        openInfoModal(
+          `${activeCase.ppeSectionTitle || "安全檢核項目"}：${item.name}`,
+          `<p><strong>目前狀態：</strong>${statusText}</p>
+           <p><strong>本趟備註：</strong>${note}</p>
+           <p><strong>實務原則：</strong>${item.desc}</p>`
+        );
+      });
+      rack.appendChild(btn);
+    });
+
+    $("btn-undo").classList.toggle("hidden", state.history.length === 0);
+  }
+
+  // -------------------------------------------------------------------------
+  // 快照記錄與一鍵回溯
+  // -------------------------------------------------------------------------
+  function pushHistory() {
+    if (!state) return;
+    const snap = JSON.parse(
+      JSON.stringify({
+        nodeId: state.nodeId,
+        stats: state.stats,
+        ppe: state.ppe,
+        ppeNotes: state.ppeNotes,
+        prepDoneIds: state.prepDoneIds,
+        flags: state.flags,
+        competenciesHit: state.competenciesHit,
+        mistakes: state.mistakes,
+        drawnEventId: state.drawnEventId,
+        selectedTacticalSpot: state.selectedTacticalSpot
+      })
+    );
+    state.history.push(snap);
+    if (state.history.length > 20) state.history.shift();
+  }
+
+  function rewindOneStep() {
+    if (!state || state.history.length === 0) return;
+    const prev = state.history.pop();
+    state.nodeId = prev.nodeId;
+    state.stats = prev.stats;
+    state.ppe = prev.ppe;
+    state.ppeNotes = prev.ppeNotes;
+    state.prepDoneIds = prev.prepDoneIds;
+    state.flags = prev.flags;
+    state.competenciesHit = prev.competenciesHit;
+    state.mistakes = prev.mistakes;
+    state.drawnEventId = prev.drawnEventId;
+    state.selectedTacticalSpot = prev.selectedTacticalSpot;
+    state.pendingResponse = null;
+    state.activeBE = null;
+    state.isEnded = false;
+    saveGameSnapshot();
+    showScreen("play");
+    renderCurrentNode();
+  }
+
+  // -------------------------------------------------------------------------
+  // 套用數值與狀態變化
+  // -------------------------------------------------------------------------
+  function applyEffects(eff) {
+    if (!eff) return null;
+    const deltas = {};
+    if (eff.stats) {
+      ["safety", "control", "team", "stress"].forEach((k) => {
+        if (typeof eff.stats[k] === "number") {
+          const before = state.stats[k];
+          state.stats[k] = clamp(before + eff.stats[k], 0, 100);
+          deltas[k] = state.stats[k] - before;
+        }
+      });
+    }
+    if (eff.ppeOn) {
+      eff.ppeOn.forEach((id) => {
+        state.ppe[id] = "on";
+      });
+    }
+    if (eff.ppeUnavailable) {
+      eff.ppeUnavailable.forEach((id) => {
+        state.ppe[id] = "unavailable";
+      });
+    }
+    if (eff.ppeNote) {
+      Object.assign(state.ppeNotes, eff.ppeNote);
+    }
+    if (eff.flags) {
+      Object.assign(state.flags, eff.flags);
+    }
+    if (eff.competency && !state.competenciesHit.includes(eff.competency)) {
+      state.competenciesHit.push(eff.competency);
+    }
+    if (eff.mistake && !state.mistakes.includes(eff.mistake)) {
+      state.mistakes.push(eff.mistake);
+    }
+    return deltas;
+  }
+
+  // -------------------------------------------------------------------------
+  // 舞台渲染（背景＋立繪＋戰術圖＋突發轉盤）
+  // -------------------------------------------------------------------------
+  function renderStage(sceneKey, leftKey, rightKey, activeSide, mode, tacticalLabels) {
+    applyAssetSlot($("stage-bg"), "scenes", sceneKey || "station_night");
+
+    const spritesEl = $("stage-sprites");
+    const tacticalEl = $("stage-tactical");
+    const wheelEl = $("stage-wheel");
+
+    const stageWrap = $("stage-wrap");
+    const playScreen = $("screen-play");
+    tacticalEl.classList.add("hidden");
+    wheelEl.classList.add("hidden");
+    spritesEl.classList.remove("hidden");
+    stageWrap.classList.toggle("has-overlay", mode === "tactical" || mode === "wheel");
+    playScreen.classList.toggle("is-tactical-layout", mode === "tactical");
+    playScreen.classList.toggle("is-wheel-layout", mode === "wheel");
+
+    // 若警消已完成防穿刺背心著裝，且老顧正在嚴肅警戒時，仍維持標準執勤立繪為主，
+    // 亦可在選配槽存在時顯示對應表情（此處嚴格使用劇本指定槽位）
+    const leftWrap = $("sprite-left-wrap");
+    const rightWrap = $("sprite-right-wrap");
+    const leftImg = $("sprite-left");
+    const rightImg = $("sprite-right");
+
+    leftWrap.className = "sprite-slot sprite-left";
+    rightWrap.className = "sprite-slot sprite-right";
+
+    if (leftKey) {
+      applyAssetSlot(leftImg, "characters", leftKey);
+      leftImg.alt = leftKey;
+      leftWrap.classList.add(activeSide === "left" ? "is-active" : activeSide === "right" ? "is-dimmed" : "is-active");
+    } else {
+      leftWrap.classList.add("is-empty");
+    }
+
+    if (rightKey) {
+      applyAssetSlot(rightImg, "characters", rightKey);
+      rightImg.alt = rightKey;
+      rightWrap.classList.add(activeSide === "right" ? "is-active" : activeSide === "left" ? "is-dimmed" : "is-active");
+    } else {
+      rightWrap.classList.add("is-empty");
+    }
+
+    if (mode === "tactical") {
+      spritesEl.classList.add("hidden");
+      tacticalEl.classList.remove("hidden");
+      tacticalEl.innerHTML = "";
+      const node = state ? activeCase.nodes[state.nodeId] : null;
+      const mapEl = renderTacticalMapElement(
+        node,
+        tacticalLabels,
+        (geomId) => {
+          if (AUDIO) AUDIO.playSfx("mapSpot");
+          state.selectedTacticalSpot = geomId;
+          renderCurrentNode();
+        },
+        { isZoomed: false, onZoom: openTacticalZoomModal }
+      );
+      tacticalEl.appendChild(mapEl);
+    } else if (mode === "wheel") {
+      spritesEl.classList.add("hidden");
+      wheelEl.classList.remove("hidden");
+      renderWheelOverlay();
+    }
+  }
+
+  function renderSpeaker(speakerId) {
+    const c = activeCase.characters[speakerId] || activeCase.characters.narrator;
+    $("speaker-name").textContent = c.name;
+    $("speaker-title").textContent = c.title || "";
+  }
+
+  // -------------------------------------------------------------------------
+  // 主節點渲染
+  // -------------------------------------------------------------------------
+  function renderCurrentNode(lastDeltas) {
+    if (!state) return;
+    if (state.nodeId === "ending_evaluation") {
+      renderSummaryScreen(false);
+      return;
+    }
+
+    const node = activeCase.nodes[state.nodeId];
+    if (!node) return;
+
+    kbdFocusIdx = -1;
+    syncTrackForNode(state.nodeId);
+    renderHUD(lastDeltas);
+    $("prep-counter").classList.add("hidden");
+
+    // 1) 若正在顯示上一個選擇的「即時回應對話」
+    if (state.pendingResponse) {
+      const resp = state.pendingResponse;
+      renderStage(
+        resp.scene || node.scene,
+        resp.leftChar !== undefined ? resp.leftChar : node.leftChar,
+        resp.rightChar !== undefined ? resp.rightChar : node.rightChar,
+        resp.activeSide || "left",
+        "dialogue"
+      );
+      renderSpeaker(resp.speaker || "senior");
+      $("dialogue-text").textContent = interpolate(resp.text);
+
+      const choicesEl = $("choices-container");
+      choicesEl.innerHTML = "";
+      const contBtn = document.createElement("button");
+      contBtn.type = "button";
+      contBtn.className = "primary-btn continue-btn";
+      contBtn.textContent = "繼續推進 →";
+      contBtn.addEventListener("click", () => {
+        if (AUDIO) AUDIO.playSfx("select");
+        const nextId = resp.nextNodeId;
+        state.pendingResponse = null;
+        if (nextId === "ending_evaluation") {
+          renderSummaryScreen(false);
+        } else {
+          state.nodeId = nextId;
+          state.selectedTacticalSpot = null;
+          saveGameSnapshot();
+          renderCurrentNode();
+        }
+      });
+      choicesEl.appendChild(contBtn);
+      return;
+    }
+
+    // 2) 判斷該節點類型：整備 / 戰術圖 / 轉盤 / 一般分支或過場
+    const mode = node.type === "tactical" ? "tactical" : node.type === "wheel" ? "wheel" : "dialogue";
+
+    // 先依每局隨機洗牌取得選項（讓戰術圖標籤與選項列表 100% 同步）
+    const rawChoices = node.roleChoices ? node.roleChoices[state.roleTier] : node.choices;
+    const orderedChoices = rawChoices ? getShuffledItems(`${state.nodeId}_${state.roleTier}`, rawChoices) : [];
+    const tacticalLabels = mode === "tactical" ? buildTacticalLabelMap(orderedChoices) : null;
+
+    renderStage(node.scene, node.leftChar, node.rightChar, node.activeSide, mode, tacticalLabels);
+    renderSpeaker(node.speaker);
+
+    const textRaw = node.dynamicText ? node.dynamicText[state.roleTier] : node.text;
+    $("dialogue-text").textContent = interpolate(textRaw);
+
+    const choicesEl = $("choices-container");
+    choicesEl.innerHTML = "";
+    choicesEl.classList.remove("grid-2col");
+
+    // --- 節點類型：出勤前整備（多選 2 次行動，每局隨機洗牌） ---
+    if (node.type === "prep") {
+      const remaining = Math.max(0, node.maxActions - state.prepDoneIds.length);
+      const counter = $("prep-counter");
+      counter.classList.remove("hidden");
+      counter.textContent = `剩餘準備：${remaining} / ${node.maxActions}`;
+
+      const rawPrep = node.rolePrepActions ? node.rolePrepActions[state.roleTier] : node.prepActions;
+      const orderedPrep = getShuffledItems(`${state.nodeId}_${state.roleTier}`, rawPrep);
+      choicesEl.classList.add("grid-2col");
+
+      orderedPrep.forEach((act, idx) => {
+        const done = state.prepDoneIds.includes(act.id);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.style.setProperty("--stagger-idx", String(idx));
+        btn.disabled = done || remaining <= 0;
+        btn.dataset.choiceIndex = String(idx + 1);
+        btn.dataset.actionId = act.id;
+        btn.innerHTML = `
+          <span class="choice-cursor" aria-hidden="true">▸</span>
+          <div class="choice-main">
+            <span class="choice-key">${idx + 1}</span>
+            <span>${interpolate(act.label)}</span>
+            ${done ? `<span class="choice-tag tag-done">已完成</span>` : ""}
+          </div>
+          ${instructor.showHints && act.instructorHint ? `<div class="choice-hint">[教官提詞] ${act.instructorHint}</div>` : ""}
+        `;
+        btn.addEventListener("mouseenter", () => {
+          if (!btn.disabled && AUDIO) AUDIO.playSfx("hover");
+        });
+        btn.addEventListener("click", () => {
+          const sfx = act.id === "prep_ppe" || act.sfx === "equip" ? "equip" : "select";
+          runWithPickAnim(btn, choicesEl, sfx, () => handlePrepAction(node, act));
+        });
+        choicesEl.appendChild(btn);
+      });
+      return;
+    }
+
+    // --- 節點類型：突發轉盤（由舞台上轉盤按鈕驅動） ---
+    if (node.type === "wheel") {
+      return;
+    }
+
+    // --- 純過場對話（只有 next） ---
+    if (!orderedChoices || orderedChoices.length === 0) {
+      const nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "primary-btn continue-btn";
+      nextBtn.textContent = "繼續 →";
+      nextBtn.addEventListener("click", () => {
+        if (AUDIO) AUDIO.playSfx("select");
+        pushHistory();
+        state.nodeId = node.next;
+        saveGameSnapshot();
+        renderCurrentNode();
+      });
+      choicesEl.appendChild(nextBtn);
+      return;
+    }
+
+    // 非戰術圖節點且選項 >= 2 時，桌面採精簡雙欄避免超屏捲動
+    if (mode !== "tactical" && orderedChoices.length >= 2) {
+      choicesEl.classList.add("grid-2col");
+    }
+
+    // --- 一般選項（或戰術圖連動選項，每局隨機洗牌） ---
+    orderedChoices.forEach((ch, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const spotLetter = ch.geomId && tacticalLabels ? tacticalLabels[ch.geomId] : null;
+      const highlighted = node.type === "tactical" && ch.geomId && state.selectedTacticalSpot === ch.geomId;
+      btn.className = "choice-btn" + (highlighted ? " is-highlighted" : "");
+      btn.style.setProperty("--stagger-idx", String(idx));
+      btn.dataset.choiceIndex = String(idx + 1);
+      if (ch.geomId) btn.dataset.geomId = ch.geomId;
+      if (ch.triggerBE) btn.dataset.beId = ch.triggerBE;
+      const tacPrefix = node.tacticalChoicePrefix || activeCase.tacticalChoicePrefix || "站位";
+      btn.innerHTML = `
+        <span class="choice-cursor" aria-hidden="true">▸</span>
+        <div class="choice-main">
+          <span class="choice-key">${spotLetter || idx + 1}</span>
+          <span>${spotLetter ? `${tacPrefix} ${spotLetter}：` : ""}${interpolate(ch.label)}</span>
+        </div>
+        ${instructor.showHints && ch.instructorHint ? `<div class="choice-hint">[教官提詞] ${ch.instructorHint}</div>` : ""}
+      `;
+      btn.addEventListener("mouseenter", () => {
+        if (AUDIO) AUDIO.playSfx("hover");
+        if (node.type === "tactical" && ch.geomId && state.selectedTacticalSpot !== ch.geomId) {
+          state.selectedTacticalSpot = ch.geomId;
+          refreshTacticalSvgOnly();
+          choicesEl.querySelectorAll(".choice-btn").forEach((b, i) => {
+            b.classList.toggle("is-highlighted", orderedChoices[i].geomId === ch.geomId);
+          });
+        }
+      });
+      btn.addEventListener("click", () => {
+        runWithPickAnim(btn, choicesEl, "select", () => handleChoice(node, ch));
+      });
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function sidForIdx(choices, sid) {
+    return sid;
+  }
+
+  // -------------------------------------------------------------------------
+  // 處理整備動作
+  // -------------------------------------------------------------------------
+  function handlePrepAction(node, act) {
+    pushHistory();
+    state.prepDoneIds.push(act.id);
+
+    let feedbackText = act.feedback || "";
+    let deltas = null;
+
+    if (act.roleSpecificEffect) {
+      const roleEff = act.roleSpecificEffect[state.roleTier];
+      feedbackText = roleEff.feedback;
+      deltas = applyEffects({
+        stats: roleEff.stats,
+        ppeOn: roleEff.ppeOn,
+        ppeUnavailable: roleEff.ppeUnavailable,
+        ppeNote: roleEff.ppeNote,
+        flags: act.flags,
+        competency: act.competency,
+        mistake: act.mistake
+      });
+    } else {
+      deltas = applyEffects({
+        stats: act.stats,
+        ppeOn: act.ppeOn,
+        ppeUnavailable: act.ppeUnavailable,
+        ppeNote: act.ppeNote,
+        flags: act.flags,
+        competency: act.competency,
+        mistake: act.mistake
+      });
+    }
+
+    const doneAll = act.endsPrepImmediately || state.prepDoneIds.length >= node.maxActions;
+    const nextNodeId = doneAll ? node.next : state.nodeId;
+    const finishNote = node.prepFinishNote || "（整備階段結束，救護車鳴笛駛出分隊前往現場！）";
+    const remainNote = node.prepRemainNote || "（還有 1 項整備行動可執行。）";
+
+    state.pendingResponse = {
+      speaker: "senior",
+      leftChar: act.endsPrepImmediately ? "senior_serious" : "senior_calm",
+      rightChar: "partner_eager",
+      activeSide: "left",
+      text: feedbackText + "\n\n" + (doneAll ? finishNote : remainNote),
+      nextNodeId: nextNodeId
+    };
+    saveGameSnapshot();
+    renderCurrentNode(deltas);
+  }
+
+  // -------------------------------------------------------------------------
+  // 處理一般選項（含退路檢查、裝備連動、Near-Miss 支線與 BE 觸發）
+  // -------------------------------------------------------------------------
+  function handleChoice(node, ch) {
+    pushHistory();
+
+    // 特殊判定 1：突發 A 撤離時，檢查先前站位退路是否暢通！
+    if (ch.checkExitAndGear && !state.flags.exitClear) {
+      if (state.flags.hasFlashlight) {
+        // 整備時有檢查手電筒：觸發「強光＋器材格擋驚險脫困 Near-Miss」支線
+        const deltas = applyEffects({
+          stats: { safety: -8, control: 5, team: 10, stress: 12 },
+          mistake: "突發 A（幾近錯誤 Near-Miss）：因節點 4 退路受阻，所幸靠整備時檢查的手電筒強光直射與急救包擋開才驚險脫困（手冊 p.111）。"
+        });
+        state.pendingResponse = {
+          speaker: "senior",
+          leftChar: "senior_serious",
+          rightChar: "partner_shocked",
+          activeSide: "left",
+          text: "【幾近錯誤 Near-Miss！】因為稍早站位退路被茶几卡住，你差點無處可退！千鈞一髮之際，你抽出整備時測過的戰術手電筒直射強光干擾對方視線、舉起急救包擋在身前才硬生生衝出大門！老顧心有餘悸：「這趟靠裝備撿回一條命，回去一定要報 Near-Miss 檢討站位！」",
+          nextNodeId: "ending_evaluation"
+        };
+        saveGameSnapshot();
+        renderCurrentNode(deltas);
+        return;
+      } else {
+        // 沒留退路又沒備手電筒 → 直接觸發 BE-4 受困死角
+        applyEffects({
+          stats: { safety: -50, control: -15, stress: 25 },
+          mistake: "突發 A（致命連環失誤）：節點 4 深入死角斷了退路，且未檢查照明裝備，危機爆發時無路可撤（手冊 p.110–111）。"
+        });
+        triggerBadEnding("be4_trapped");
+        return;
+      }
+    }
+
+    // 一般效果套用（支援一般節點同時點亮安全檢核／裝備燈號）
+    const deltas = applyEffects({
+      stats: ch.stats,
+      ppeOn: ch.ppeOn,
+      ppeUnavailable: ch.ppeUnavailable,
+      ppeNote: ch.ppeNote,
+      flags: ch.flags,
+      competency: ch.competency,
+      mistake: ch.mistake
+    });
+
+    // 若觸發事故結局（BE）
+    if (ch.triggerBE) {
+      triggerBadEnding(ch.triggerBE);
+      return;
+    }
+
+    // 數值正負向輕微音效反饋
+    if (AUDIO && deltas) {
+      if ((deltas.safety || 0) <= -15) AUDIO.playSfx("statDown");
+      else if ((deltas.safety || 0) >= 10 || (deltas.control || 0) >= 12) AUDIO.playSfx("statUp");
+    }
+
+    // 特殊判定 2：突發 C 正確處置但未戴標準 PPE（口罩／手套）時補加提醒
+    let respText = ch.response ? ch.response.text : "";
+    if (ch.checkStandardPPE && (state.ppe.mask !== "on" || state.ppe.gloves !== "on")) {
+      const ppeWarn =
+        "\n\n【標準防護提醒】雖然你成功識破低血糖陷阱並落實安全約束，但因為整備階段漏戴口罩或手套，接觸掙扎個案時仍暴露於吐口水／抓傷血體液風險（手冊 p.225），紀錄一筆幾近錯誤！";
+      respText += ppeWarn;
+      applyEffects({
+        stats: { safety: -10 },
+        mistake: "突發 C（標準防護疏漏）：接觸躁動掙扎個案時未完整配戴口罩與手套，增加血體液／飛沫暴露風險（手冊 p.225）。"
+      });
+    }
+
+    // 特殊判定 3（第二卷前因連動）：若車廂急煞前未落實輪腳鎖點／零飛射物，即使急煞當下沒解安全帶仍記錄 Near-Miss
+    if (ch.checkStretcherLock && state.flags.stretcherLocked === false) {
+      const lockWarn =
+        "\n\n【前因連動・幾近錯誤 Near-Miss】雖然急煞當下你乖乖繫好安全帶、沒衝動起身硬擋，但因為上車時漏了固定氧氣鋼瓶與雙鎖點拉測，鋼瓶仍滾落撞到擔架腳架！老顧捏了把冷汗：「差一點就變車內飛射物砸到人，這筆回去要報 Near-Miss！」";
+      respText += lockWarn;
+      applyEffects({
+        stats: { safety: -8, stress: 8 },
+        mistake: "突發 B（前因連動 Near-Miss）：上車時未確實固定車廂器材與拉測擔架鎖點，急煞時鋼瓶滑動撞擊擔架（手冊 p.77, p.98）。"
+      });
+    }
+
+    if (ch.response) {
+      state.pendingResponse = {
+        speaker: ch.response.speaker,
+        scene: ch.response.scene,
+        leftChar: ch.response.leftChar,
+        rightChar: ch.response.rightChar,
+        activeSide: ch.response.activeSide,
+        text: respText,
+        nextNodeId: ch.next
+      };
+      saveGameSnapshot();
+      renderCurrentNode(deltas);
+    } else {
+      state.nodeId = ch.next;
+      saveGameSnapshot();
+      renderCurrentNode(deltas);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 節點 6：可控水墨突發轉盤邏輯
+  // -------------------------------------------------------------------------
+  function renderWheelOverlay() {
+    syncCompassSvgLabels();
+    const lock = instructor.wheelLock;
+    const badge = $("wheel-mode-badge");
+    if (lock === "random") {
+      badge.textContent = "自學隨機模式（4 大突發變數）";
+    } else {
+      const ev = activeCase.wheelEvents.find((e) => e.id === lock);
+      badge.textContent = `教官鎖定模式：將指定抽出「${ev ? ev.title : lock}」`;
+    }
+
+    const spinBtn = $("btn-spin-wheel");
+    const enterBtn = $("btn-enter-event");
+    const resBox = $("wheel-result-box");
+
+    if (state.drawnEventId && !wheelSpinning) {
+      const ev = activeCase.wheelEvents.find((e) => e.id === state.drawnEventId);
+      spinBtn.classList.add("hidden");
+      enterBtn.classList.remove("hidden");
+      resBox.classList.remove("hidden");
+      resBox.textContent = `${ev.title} — ${ev.tag}`;
+    } else {
+      spinBtn.classList.remove("hidden");
+      spinBtn.disabled = wheelSpinning;
+      enterBtn.classList.add("hidden");
+      resBox.classList.add("hidden");
+    }
+  }
+
+  function spinWheel() {
+    if (wheelSpinning) return;
+    wheelSpinning = true;
+    $("btn-spin-wheel").disabled = true;
+
+    let chosen;
+    if (instructor.wheelLock !== "random") {
+      chosen = activeCase.wheelEvents.find((e) => e.id === instructor.wheelLock) || activeCase.wheelEvents[0];
+    } else {
+      const idx = Math.floor(Math.random() * activeCase.wheelEvents.length);
+      chosen = activeCase.wheelEvents[idx];
+    }
+
+    // 計算轉盤目標角度（0° 在正上方指標，各象限中心：A=45°, B=135°, C=225°, D=315°）
+    // 旋轉順時針 deg 度後，正上方指標對到的是 (360 - deg % 360) % 360
+    const centerMap = { A: 45, B: 135, C: 225, D: 315 };
+    const targetSectorAngle = centerMap[chosen.id] || 45;
+    const neededMod = (360 - targetSectorAngle) % 360;
+    const currentMod = ((wheelCurrentDeg % 360) + 360) % 360;
+    const diff = (neededMod - currentMod + 360) % 360;
+    wheelCurrentDeg += 360 * 4 + diff;
+
+    const disc = $("wheel-disc");
+    disc.style.transform = `rotate(${wheelCurrentDeg}deg)`;
+    if (AUDIO) AUDIO.playWheelSequence();
+
+    setTimeout(() => {
+      wheelSpinning = false;
+      state.drawnEventId = chosen.id;
+
+      // 紀錄至該卷本機圖鑑
+      const codex = loadCodex(activeCase.id);
+      if (!codex.eventIds.includes(chosen.id)) {
+        codex.eventIds.push(chosen.id);
+        saveCodex(codex, activeCase.id);
+      }
+
+      saveGameSnapshot();
+      renderWheelOverlay();
+    }, 2250);
+  }
+
+  function enterDrawnEvent() {
+    if (!state || !state.drawnEventId) return;
+    const ev = activeCase.wheelEvents.find((e) => e.id === state.drawnEventId);
+    if (!ev) return;
+    pushHistory();
+    state.nodeId = ev.targetNode;
+    saveGameSnapshot();
+    renderCurrentNode();
+  }
+
+  // -------------------------------------------------------------------------
+  // 事故結局（BE）嚴肅教官復盤畫面
+  // -------------------------------------------------------------------------
+  function triggerBadEnding(beId) {
+    const be = activeCase.badEndings[beId];
+    if (!be) return;
+    state.activeBE = beId;
+    if (!state.beEncountered.includes(beId)) {
+      state.beEncountered.push(beId);
+    }
+
+    const codex = loadCodex(activeCase.id);
+    if (!codex.beIds.includes(beId)) {
+      codex.beIds.push(beId);
+      saveCodex(codex, activeCase.id);
+    }
+    saveGameSnapshot();
+
+    const stampText = be.stamp.length === 4 ? be.stamp.slice(0, 2) + "\n" + be.stamp.slice(2) : be.stamp;
+    $("be-stamp").innerHTML = stampText.replace("\n", "<br />");
+    $("be-stamp").dataset.rawStamp = be.stamp;
+    $("be-title").textContent = be.title;
+    applyAssetSlot($("be-cg-img"), "endings", beId);
+    $("be-cg-img").alt = be.title + " 警示插圖";
+    $("be-summary").textContent = interpolate(be.summary);
+
+    // 動態裝備補充警示
+    const extraEl = $("be-gear-extra");
+    let extraMsg = "";
+    if (beId === "be1_hotzone" && (state.ppe.vest === "on" || state.ppe.helmet === "on")) {
+      extraMsg = be.vestNoteIfWorn;
+    } else if (beId === "be3_barehand_knife" && (state.ppe.mask !== "on" || state.ppe.gloves !== "on")) {
+      extraMsg = be.noPpeExtra;
+    }
+    if (extraMsg) {
+      extraEl.textContent = extraMsg;
+      extraEl.classList.remove("hidden");
+    } else {
+      extraEl.classList.add("hidden");
+    }
+
+    const rulesList = $("be-rules-list");
+    rulesList.innerHTML = "";
+    be.violatedRules.forEach((r) => {
+      const li = document.createElement("li");
+      li.textContent = r;
+      rulesList.appendChild(li);
+    });
+
+    $("be-just-text").textContent = be.justCulture;
+    showScreen("be");
+
+    // 嚴肅 BE 聲光演出：立刻靜音 BGM → 低鳴警鐘＋微震＋方印落章
+    if (AUDIO) {
+      AUDIO.setTrack("silence");
+      AUDIO.playSfx("beAlarm");
+      setTimeout(() => AUDIO.playSfx("stamp"), 140);
+    }
+    const beCard = document.querySelector("#screen-be .be-card");
+    const beSeal = $("be-stamp");
+    if (beCard && beSeal) {
+      beCard.classList.remove("anim-enter");
+      beSeal.classList.remove("anim-stamp");
+      void beCard.offsetWidth;
+      beCard.classList.add("anim-enter");
+      beSeal.classList.add("anim-stamp");
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 結算稱號評定、公正文化總覽與 Google 表單回報
+  // -------------------------------------------------------------------------
+  function evaluateRank(endedViaBE) {
+    const s = state.stats;
+    const mCount = state.mistakes.length;
+    const rc = activeCase.rankCopy || {};
+    if (endedViaBE) {
+      return (
+        rc.be || {
+          seal: "安全\n警鐘",
+          title: "掛彩歸隊・安全警鐘（需重點復盤）",
+          comment: "本趟因踩踏關鍵安全紅線而於事故結局中止。依公正文化精神，請檢視上方失誤流程，善用回溯功能演練正確避險動線——活著返隊永遠比衝第一更重要。"
+        }
+      );
+    }
+    if (s.safety >= 90 && s.team >= 75 && mCount === 0) {
+      if (state.roleTier === "emt") {
+        return (
+          rc.perfectEmt || {
+            seal: "平安\n典範",
+            title: "平安返隊・現場控場宗師",
+            comment: "完整落實 4S 整備、先警後救、L/V 站位、DEFUSE 降階與撤退優先原則，堪稱分隊安全文化表率！"
+          }
+        );
+      }
+      return (
+        rc.perfectVolunteer || {
+          seal: "守望\n之眼",
+          title: "守望之眼・最佳門口防線",
+          comment: "嚴守二級分工紅線與裝備認知，牢牢看守出口防反鎖並執行 One Voice 閉圈通報，讓第一線同仁無後顧之憂！"
+        }
+      );
+    }
+    if (s.safety >= 70 && mCount <= 1) {
+      return (
+        rc.good || {
+          seal: "平安\n返隊",
+          title: "穩健處置・安全返隊成員",
+          comment: "整體安全意識良好並平安完成任務；針對紀錄中的細微風險點稍作補強，面對突發變數會更加游刃有餘。"
+        }
+      );
+    }
+    return (
+      rc.nearMiss || {
+        seal: "幾近\n錯誤",
+        title: "驚險脫困・幾近錯誤通報者",
+        comment: "雖最終未釀成致命傷亡，但過程出現多處高風險偏差（Near-Miss）。建議檢視未達成之手冊考點並切換身分再跑一輪加深肌肉記憶！"
+      }
+    );
+  }
+
+  function renderSummaryScreen(endedViaBE) {
+    state.isEnded = true;
+    clearSavedGame(activeCase.id);
+
+    const codex = loadCodex(activeCase.id);
+    codex.runs += 1;
+    if (!endedViaBE && !codex.clearedTiers.includes(state.roleTier)) {
+      codex.clearedTiers.push(state.roleTier);
+    }
+    saveCodex(codex, activeCase.id);
+
+    const rank = evaluateRank(endedViaBE);
+    const evObj = activeCase.wheelEvents.find((e) => e.id === state.drawnEventId);
+    const evName = evObj ? evObj.title : "尚未進入突發轉盤";
+
+    if ($("summary-tag")) $("summary-tag").textContent = `${CFG.appTitle}・${activeCase.volumeTag || "演練"}結算評語`;
+    $("summary-seal").innerHTML = rank.seal.replace("\n", "<br />");
+    $("summary-rank").textContent = rank.title;
+    $("summary-meta").textContent = `${activeCase.title}｜學員：${state.playerName}｜身分：${state.roleLabel}｜突發事件：${evName}`;
+    $("summary-comment").textContent = rank.comment;
+
+    // 結尾插圖：平安歸隊顯示「全員返隊合影（含主角與所有弟兄）」；若由事故結局中止則顯示對應警示定格
+    const sumCgImg = $("summary-cg-img");
+    const sumCgCap = $("summary-cg-caption");
+    if (sumCgImg) {
+      if (endedViaBE && state.activeBE) {
+        applyAssetSlot(sumCgImg, "endings", state.activeBE);
+        sumCgImg.alt = "事故復盤警示插圖";
+        if (sumCgCap) sumCgCap.textContent = "安全警鐘・事故復盤定格 — 每次演練都是為了讓全部弟兄平安回家";
+      } else {
+        applyAssetSlot(sumCgImg, "endings", "ending_safe_return");
+        sumCgImg.alt = "全員平安返隊結尾插圖";
+        if (sumCgCap) sumCgCap.textContent = `${CFG.appTitle}｜${CFG.appSubtitleEn} — 清晨歸隊，全部弟兄平安回家`;
+      }
+    }
+
+    // 實況野球風正五邊形五維雷達圖（全軸正向：越往外拉滿越好）
+    const axes = getFiveAxisMetrics();
+    const radarEl = $("summary-radar");
+    if (radarEl) {
+      radarEl.innerHTML = renderSummaryRadarSvg(axes, endedViaBE);
+    }
+
+    // 獨立「壓力負荷」三段變色警戒條（與頂部 HUD 壓力負荷完全對應，越低越穩）
+    const stressVal = state.stats.stress;
+    const sm = getStressMeta(stressVal);
+    const stressLbl = getStatLabels().stress;
+    const stressMeterEl = $("summary-stress-meter");
+    if (stressMeterEl) {
+      stressMeterEl.className = "summary-stress-meter stress-" + sm.tier;
+      stressMeterEl.innerHTML = `
+        <div class="stress-meter-head">
+          <span class="stress-meter-title">
+            <span>${stressLbl}</span>
+            <span class="stress-meter-badge">${sm.fullTag}</span>
+          </span>
+          <strong class="stress-meter-val" style="color:${sm.color}">${stressVal} / 100</strong>
+        </div>
+        <div class="stress-meter-track">
+          <div class="stress-meter-fill ${sm.barClass}" style="width:${stressVal}%"></div>
+          <span class="stress-meter-mark" style="left:35%" title="35 分緊繃門檻"></span>
+          <span class="stress-meter-mark" style="left:70%" title="70 分過載警戒"></span>
+        </div>
+        <p class="stress-meter-note">※ 越低越穩（0–35 平穩、36–69 緊繃、70 以上過載警戒）；上方五邊形「${getStatLabels().calm}」＝ 100 − ${stressLbl}</p>
+      `;
+    }
+
+    // 個人防護／安全檢核摘要
+    const ppeEl = $("summary-ppe");
+    ppeEl.innerHTML = getPpeCatalog()
+      .map((item) => {
+        const st = state.ppe[item.id] || "off";
+        const cls = st === "on" ? "on" : st === "unavailable" ? "unavail" : "off";
+        const label = getPpeStatusText(st, true);
+        return `<span class="sum-ppe-tag ${cls}">${item.name}：${label}</span>`;
+      })
+      .join("");
+
+    // 五大考點檢核
+    const compEl = $("summary-competencies");
+    compEl.innerHTML = activeCase.competencies
+      .map((c) => {
+        const hit = state.competenciesHit.includes(c.id);
+        return `<li>
+          <span class="${hit ? "comp-ok" : "comp-miss"}">${hit ? UI_ICONS.check : UI_ICONS.triangle}<span>${c.label}</span></span>
+          <span class="comp-ref">${c.ref}</span>
+        </li>`;
+      })
+      .join("");
+
+    // 失誤紀錄
+    const misEl = $("summary-mistakes");
+    if (state.mistakes.length === 0) {
+      misEl.innerHTML = `<li class="no-mistake">${UI_ICONS.check}<span>本趟零重大安全紅線失誤，全程維持高度情境感知！</span></li>`;
+    } else {
+      misEl.innerHTML = state.mistakes.map((m) => `<li>${m}</li>`).join("");
+    }
+
+    $("report-toast").classList.add("hidden");
+    showScreen("summary");
+
+    // 結算稱號蓋印與氛圍配樂
+    if (AUDIO) {
+      AUDIO.setTrack(endedViaBE ? "silence" : "victory");
+      AUDIO.playSfx("stamp");
+    }
+    const sumSeal = $("summary-seal");
+    if (sumSeal) {
+      sumSeal.classList.remove("anim-stamp");
+      void sumSeal.offsetWidth;
+      sumSeal.classList.add("anim-stamp");
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Google 表單預填開啟 / 文字戰報複製 / Canvas 結算印章卡下載
+  // -------------------------------------------------------------------------
+  function buildReportPayload() {
+    const endedViaBE = Boolean(state.activeBE && state.nodeId !== "ending_evaluation");
+    const rank = evaluateRank(endedViaBE);
+    const evObj = activeCase.wheelEvents.find((e) => e.id === state.drawnEventId);
+    const axes = getFiveAxisMetrics();
+    const sm = getStressMeta(state.stats.stress);
+    const ppeSummary = getPpeCatalog()
+      .map((item) => {
+        const st = state.ppe[item.id] || "off";
+        return `${item.name}:${getPpeStatusText(st, false)}`;
+      })
+      .join(" / ");
+    const axisSummary = axes
+      .map((a) => `${a.label}:${a.value}(${getScoreGrade(a.value).letter})`)
+      .join(" ");
+    return {
+      playerName: state.playerName,
+      roleLabel: state.roleLabel,
+      caseAndEvent: `${activeCase.title}｜${evObj ? evObj.title : "未至轉盤"}`,
+      endingTitle: rank.title,
+      statsSummary: `${axisSummary}｜壓力負荷:${state.stats.stress}(${sm.fullTag})`,
+      ppeSectionTitle: activeCase.ppeSectionTitle || "個人防護著裝",
+      ppeSummary: ppeSummary,
+      mistakesLog: state.mistakes.length ? state.mistakes.join(" ； ") : "無重大安全失誤",
+      mistakesList: state.mistakes.slice(),
+      axes: axes,
+      stressVal: state.stats.stress,
+      stressMeta: sm,
+      endedViaBE: endedViaBE
+    };
+  }
+
+  function submitToGoogleForm() {
+    const gf = CFG.googleForm;
+    if (!gf || !gf.enabled || !gf.formUrl) {
+      openInfoModal(
+        "尚未設定教官 Google 表單網址",
+        `<p>目前 <code>js/config.js</code> 中的 Google 表單尚未啟用。離線或未設定前，學員可直接點選「<strong>複製文字戰報</strong>」或「<strong>下載結算印章卡</strong>」傳群組回報。</p>
+         <p><strong>教官啟用步驟（零伺服器費用）：</strong></p>
+         <ol>
+           <li>在 Google 表單建立 7 個簡答題並點擊「取得預先填入的連結」。</li>
+           <li>開啟 <code>js/config.js</code>，填入 <code>formUrl</code> 與對應的 <code>entry.數字</code>，並將 <code>enabled</code> 改為 <code>true</code> 即可！</li>
+         </ol>`
+      );
+      return;
+    }
+
+    const payload = buildReportPayload();
+    const params = new URLSearchParams();
+    params.set("usp", "pp_url");
+    Object.keys(gf.entries).forEach((k) => {
+      if (gf.entries[k] && payload[k] !== undefined) {
+        params.set(gf.entries[k], payload[k]);
+      }
+    });
+    const url = gf.formUrl + (gf.formUrl.includes("?") ? "&" : "?") + params.toString();
+    window.open(url, "_blank", "noopener");
+    showReportToast("已開啟預填好的 Google 表單分頁，請於表單按下「提交」完成回報！");
+  }
+
+  function copyTextReport() {
+    const p = buildReportPayload();
+    const text = [
+      `【${CFG.appTitle}｜${CFG.appSubtitleEn}・演練結算戰報】`,
+      `・學員代號：${p.playerName}`,
+      `・執勤身分：${p.roleLabel}`,
+      `・演練關卡：${p.caseAndEvent}`,
+      `・結算稱號：${p.endingTitle}`,
+      `・狀態終值：${p.statsSummary}`,
+      `・防護裝備：${p.ppeSummary}`,
+      `・復盤紀錄：${p.mistakesLog}`
+    ].join("\n");
+
+    const fallbackCopy = () => {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showReportToast("已複製完整文字戰報，可直接貼至分隊／班級群組！");
+      } catch (_) {
+        showReportToast("瀏覽器限制自動複製，請改用下載結算印章卡功能。");
+      }
+      document.body.removeChild(ta);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => showReportToast("已複製完整文字戰報，可直接貼至分隊／班級群組！"),
+        fallbackCopy
+      );
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  function downloadResultCard() {
+    const p = buildReportPayload();
+    const avatarEl = $("hud-avatar-img");
+    const hasAvatar = Boolean(avatarEl && avatarEl.complete && avatarEl.naturalWidth > 0);
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const lines = [];
+      const noStartPunct = new Set(["，", "。", "、", "；", "：", "！", "？", "）", "」", "』", ")", ",", ".", ";"]);
+      let line = "";
+      for (const ch of String(text || "")) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+          if (noStartPunct.has(ch)) {
+            lines.push(test);
+            line = "";
+          } else {
+            lines.push(line);
+            line = ch;
+          }
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function renderCardToDataUrl(includeAvatar) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 980;
+      canvas.height = 580;
+      const ctx = canvas.getContext("2d");
+
+      // 宣紙底色與水墨雙框
+      const grad = ctx.createLinearGradient(0, 0, 0, 580);
+      grad.addColorStop(0, "#f7f0e3");
+      grad.addColorStop(1, "#e3d5bd");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 980, 580);
+
+      ctx.strokeStyle = "#2b2520";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(18, 18, 944, 544);
+      ctx.strokeStyle = "rgba(178,42,36,0.45)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(30, 30, 920, 520);
+
+      // 主角執勤頭像圓框（http/https 直接繪頭像；file:// 若遇安全限制自動改繪古銅姓氏圓徽）
+      const avX = 52;
+      const avY = 50;
+      const avSize = 80;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(avX + avSize / 2, avY + avSize / 2, avSize / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+      if (includeAvatar && hasAvatar) {
+        ctx.drawImage(avatarEl, avX, avY, avSize, avSize);
+      } else {
+        ctx.fillStyle = "#241f1b";
+        ctx.fillRect(avX, avY, avSize, avSize);
+        ctx.fillStyle = "#f2cf7e";
+        ctx.font = "bold 36px serif";
+        ctx.textAlign = "center";
+        ctx.fillText((p.playerName || "返").slice(0, 1), avX + avSize / 2, avY + 52);
+      }
+      ctx.restore();
+      ctx.strokeStyle = "#b98a32";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(avX + avSize / 2, avY + avSize / 2, avSize / 2, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 左欄標題與學員資訊
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#7e1915";
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText(`${CFG.appTitle}｜${CFG.appSubtitleEn}`, 148, 74);
+
+      ctx.fillStyle = "#1c1815";
+      ctx.font = "bold 27px serif";
+      ctx.fillText(p.endingTitle, 148, 118, 410);
+
+      ctx.fillStyle = "#4d4339";
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText(`學員：${p.playerName}   ｜   身分：${p.roleLabel}`, 52, 168, 500);
+      ctx.font = "16px sans-serif";
+      ctx.fillText(`關卡：${p.caseAndEvent}`, 52, 200, 500);
+
+      // 左欄分隔線
+      ctx.strokeStyle = "rgba(43,37,32,0.26)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(52, 220);
+      ctx.lineTo(548, 220);
+      ctx.stroke();
+
+      // 個人防護／安全檢核（依項目兩兩分行，絕不從字詞中間切斷）
+      ctx.fillStyle = "#7e1915";
+      ctx.font = "bold 16px sans-serif";
+      ctx.fillText(`${p.ppeSectionTitle || "個人防護著裝"}：`, 52, 250);
+      ctx.fillStyle = "#241f1b";
+      ctx.font = "15.5px sans-serif";
+      const ppeItems = p.ppeSummary.split(" / ");
+      const ppeLine1 = ppeItems.slice(0, 2).join("　｜　");
+      const ppeLine2 = ppeItems.slice(2).join("　｜　");
+      if (ppeLine1) ctx.fillText(ppeLine1, 52, 276, 500);
+      if (ppeLine2) ctx.fillText(ppeLine2, 52, 302, 500);
+
+      // 復盤紀錄（依真實像素寬度逐筆換行，絕不硬切斷詞與出現斷裂分號）
+      ctx.fillStyle = "#7e1915";
+      ctx.font = "bold 16px sans-serif";
+      ctx.fillText("本趟復盤紀錄：", 52, 342);
+      ctx.fillStyle = "#2b2520";
+      ctx.font = "14.5px sans-serif";
+      const items = Array.isArray(p.mistakesList) && p.mistakesList.length ? p.mistakesList : ["無重大安全失誤，全程維持穩定風險感知。"];
+      const allLines = [];
+      items.forEach((entry) => {
+        const prefix = items.length > 1 || (p.mistakesList && p.mistakesList.length) ? "• " : "";
+        const wrapped = wrapCanvasLines(ctx, prefix + entry, 496);
+        wrapped.forEach((ln) => allLines.push(ln));
+      });
+      const maxLines = 6;
+      const shown = allLines.slice(0, maxLines);
+      if (allLines.length > maxLines) {
+        shown[maxLines - 1] = shown[maxLines - 1].replace(/[，、。；：\s]*$/, "").slice(0, -1) + "…（其餘見網頁復盤）";
+      }
+      shown.forEach((ln, idx) => {
+        ctx.fillText(ln, 52, 368 + idx * 23);
+      });
+
+      // 底部出處
+      ctx.fillStyle = "#6e6256";
+      ctx.font = "13.5px sans-serif";
+      ctx.fillText("全部弟兄，平安回家｜內政部消防署《救護安全手冊》對應｜" + new Date().toLocaleDateString("zh-TW"), 52, 526);
+
+      // 右側深墨底面板（五維正五邊形雷達圖＋獨立壓力警戒條）
+      drawRoundRect(ctx, 574, 48, 354, 484, 12);
+      ctx.fillStyle = "#1c1916";
+      ctx.fill();
+      ctx.strokeStyle = "#9b8157";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 右上角朱紅小方印
+      ctx.fillStyle = "#b22a24";
+      ctx.fillRect(850, 60, 64, 64);
+      ctx.strokeStyle = "#f6efe2";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(855, 65, 54, 54);
+      ctx.fillStyle = "#f6efe2";
+      ctx.font = "bold 20px serif";
+      ctx.textAlign = "center";
+      ctx.fillText("活著", 882, 88);
+      ctx.fillText("返隊", 882, 114);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#f2cf7e";
+      ctx.font = "bold 16px serif";
+      ctx.fillText("五維能力雷達圖", 594, 82);
+      ctx.fillStyle = "#b5aba0";
+      ctx.font = "12px sans-serif";
+      ctx.fillText("越往外拉滿代表表現越穩健", 594, 102);
+
+      // 繪製正五邊形雷達圖（純 Canvas 向量，file:// 零限制）
+      const rcx = 751;
+      const rcy = 272;
+      const rR = 82;
+      const axes = p.axes || [];
+      const polar = (idx, pct) => {
+        const rad = ((-90 + idx * 72) * Math.PI) / 180;
+        const rr = rR * (pct / 100);
+        return [rcx + rr * Math.cos(rad), rcy + rr * Math.sin(rad)];
+      };
+
+      [20, 40, 60, 80, 100].forEach((lv) => {
+        ctx.beginPath();
+        axes.forEach((_, i) => {
+          const [x, y] = polar(i, lv);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.strokeStyle = lv === 100 ? "#bfa474" : "rgba(217,198,165,0.24)";
+        ctx.lineWidth = lv === 100 ? 1.6 : 1;
+        ctx.stroke();
+      });
+
+      axes.forEach((_, i) => {
+        const [x, y] = polar(i, 100);
+        ctx.beginPath();
+        ctx.moveTo(rcx, rcy);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = "rgba(217,198,165,0.24)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+
+      const avg = axes.reduce((s, a) => s + a.value, 0) / (axes.length || 1);
+      const isAlert = Boolean(p.endedViaBE || avg < 55);
+
+      ctx.beginPath();
+      axes.forEach((a, i) => {
+        const [x, y] = polar(i, Math.max(8, a.value));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = isAlert ? "rgba(229, 106, 92, 0.36)" : "rgba(116, 196, 126, 0.38)";
+      ctx.fill();
+      ctx.strokeStyle = isAlert ? "#f58c84" : "#f2cf7e";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      axes.forEach((a, i) => {
+        const [x, y] = polar(i, Math.max(8, a.value));
+        const low = a.value < 50;
+        ctx.beginPath();
+        ctx.arc(x, y, low ? 5 : 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = low ? "#f05d54" : "#f7e2a8";
+        ctx.fill();
+        ctx.strokeStyle = low ? "#fff5f4" : "#1c1916";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      });
+
+      const cPos = [
+        { x: 751, y: 152 },
+        { x: 874, y: 236 },
+        { x: 832, y: 364 },
+        { x: 670, y: 364 },
+        { x: 628, y: 236 }
+      ];
+      axes.forEach((a, i) => {
+        const pos = cPos[i];
+        const g = getScoreGrade(a.value);
+        drawRoundRect(ctx, pos.x - 27, pos.y - 13, 20, 18, 4);
+        ctx.fillStyle = g.bg;
+        ctx.fill();
+        ctx.strokeStyle = g.stroke;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#18130e";
+        ctx.font = "bold 12px Georgia, serif";
+        ctx.fillText(g.letter, pos.x - 17, pos.y);
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = a.value < 50 ? "#ff9e96" : "#fff8e8";
+        ctx.font = "bold 12.5px sans-serif";
+        ctx.fillText(String(a.value), pos.x - 2, pos.y);
+
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#efe4ce";
+        ctx.font = "bold 12.5px sans-serif";
+        ctx.fillText(a.label, pos.x, pos.y + 18);
+      });
+
+      // 右下方：獨立「壓力負荷」三段變色警示條（與 HUD 統一稱呼）
+      const sm = p.stressMeta || getStressMeta(p.stressVal);
+      const sLbl = getStatLabels().stress;
+      drawRoundRect(ctx, 594, 424, 314, 88, 8);
+      ctx.fillStyle = sm.tier === "high" ? "rgba(158, 36, 30, 0.32)" : "rgba(255, 255, 255, 0.05)";
+      ctx.fill();
+      ctx.strokeStyle = sm.color;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#f4ede0";
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText(`${sLbl}（${sm.fullTag}）`, 608, 449);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = sm.color;
+      ctx.font = "bold 15px sans-serif";
+      ctx.fillText(`${p.stressVal} / 100`, 894, 449);
+
+      drawRoundRect(ctx, 608, 462, 286, 12, 6);
+      ctx.fillStyle = "rgba(255,255,255,0.14)";
+      ctx.fill();
+      const fillW = Math.max(8, Math.round((286 * p.stressVal) / 100));
+      drawRoundRect(ctx, 608, 462, fillW, 12, 6);
+      ctx.fillStyle = sm.color;
+      ctx.fill();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#bdb3a4";
+      ctx.font = "11.5px sans-serif";
+      ctx.fillText(`※ 越低越穩（上方「${getStatLabels().calm}」＝ 100 − ${sLbl}）`, 608, 497);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    let dataUrl;
+    try {
+      dataUrl = renderCardToDataUrl(true);
+    } catch (_) {
+      dataUrl = renderCardToDataUrl(false);
+    }
+
+    const a = document.createElement("a");
+    a.download = `${CFG.appTitle}_結算卡_${p.playerName}.png`;
+    a.href = dataUrl;
+    a.click();
+    showReportToast("已下載 PNG 結算印章卡！");
+  }
+
+  function showReportToast(msg) {
+    const el = $("report-toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  // -------------------------------------------------------------------------
+  // 彈窗控制：教官模式（PIN 鎖定）、圖鑑、資訊說明
+  // -------------------------------------------------------------------------
+  function openModal(id) {
+    $(id).classList.remove("hidden");
+  }
+
+  function closeModal(id) {
+    $(id).classList.add("hidden");
+  }
+
+  function openInfoModal(title, htmlBody) {
+    $("info-modal-title").textContent = title;
+    $("info-modal-body").innerHTML = htmlBody;
+    openModal("modal-info");
+  }
+
+  function renderInstructorModal() {
+    const titleSpan = $("inst-modal-title-text");
+    if (titleSpan) {
+      titleSpan.textContent = `課堂教官模式控制台（${activeCase.volumeTag}《${activeCase.shortTitle}》）`;
+    }
+    $("inst-lock-view").classList.toggle("hidden", instructor.unlocked);
+    $("inst-panel-view").classList.toggle("hidden", !instructor.unlocked);
+    $("instructor-badge").classList.toggle("hidden", !instructor.unlocked);
+    $("inst-pin-error").classList.add("hidden");
+
+    if (!instructor.unlocked) {
+      $("input-inst-pin").value = "";
+      return;
+    }
+
+    $("chk-projector").checked = instructor.projectorMode;
+    $("chk-hints").checked = instructor.showHints;
+    if (AUDIO && $("chk-inst-sfx-only")) {
+      $("chk-inst-sfx-only").checked = AUDIO.getPrefs().classroomSfxOnly;
+    }
+
+    // 動態依當前卷次重建突發羅盤鎖定選單
+    const selLock = $("sel-wheel-lock");
+    if (selLock) {
+      const optNames = { A: "甲", B: "乙", C: "丙", D: "丁" };
+      selLock.innerHTML = `<option value="random">隨機抽取（預設自學模式）</option>` +
+        (activeCase.wheelEvents || [])
+          .map((ev) => `<option value="${ev.id}">鎖定突發${optNames[ev.id] || ev.id}：${ev.instructorLabel || ev.title}</option>`)
+          .join("");
+      selLock.value = instructor.wheelLock;
+    }
+
+    // 即時身分切換按鈕
+    const roleWrap = $("inst-role-switchers");
+    roleWrap.innerHTML = "";
+    activeCase.roles.forEach((r) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "inst-chip-btn" + (state && state.roleId === r.id ? " is-current" : "");
+      btn.textContent = `切換為：${r.label}`;
+      btn.addEventListener("click", () => {
+        if (!state || state.caseId !== activeCase.id) {
+          selectedTitleRoleId = r.id;
+          state = createInitialState(r, $("input-player-name").value);
+          showScreen("play");
+        } else {
+          state.roleId = r.id;
+          state.roleTier = r.tier;
+          state.roleLabel = r.label;
+          state.selectedTacticalSpot = null;
+          state.pendingResponse = null;
+        }
+        saveGameSnapshot();
+        renderInstructorModal();
+        renderCurrentNode();
+      });
+      roleWrap.appendChild(btn);
+    });
+
+    // 章節自由跳轉按鈕
+    const chWrap = $("inst-chapter-list");
+    chWrap.innerHTML = "";
+    activeCase.chapters.forEach((ch) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "inst-chip-btn" + (state && state.caseId === activeCase.id && state.nodeId === ch.id ? " is-current" : "");
+      btn.textContent = ch.label;
+      btn.addEventListener("click", () => {
+        if (!state || state.caseId !== activeCase.id) {
+          const roleObj = activeCase.roles.find((r) => r.id === selectedTitleRoleId) || activeCase.roles[0];
+          state = createInitialState(roleObj, $("input-player-name").value);
+        }
+        pushHistory();
+        state.nodeId = ch.id;
+        state.pendingResponse = null;
+        state.activeBE = null;
+        state.selectedTacticalSpot = null;
+        if (ch.id === (activeCase.wheelNodeId || "node6_wheel")) {
+          state.drawnEventId = null;
+        }
+        saveGameSnapshot();
+        closeModal("modal-instructor");
+        showScreen("play");
+        renderCurrentNode();
+      });
+      chWrap.appendChild(btn);
+    });
+  }
+
+  function renderProfilesModal() {
+    const wrap = $("profiles-content");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    const list = Array.isArray(CFG.squadProfiles) ? CFG.squadProfiles : [];
+    list.forEach((p) => {
+      const card = document.createElement("article");
+      card.className = "profile-card";
+      card.dataset.profileId = p.id;
+      card.innerHTML = `
+        <div class="profile-portrait ${p.isAvatar ? "is-avatar" : ""}">
+          <img alt="${p.name}" />
+        </div>
+        <div class="profile-body">
+          <div class="profile-head">
+            <h4 class="profile-name">${p.name}</h4>
+            <span class="profile-role-pill">${p.roleBadge}</span>
+          </div>
+          <div class="profile-alias">${p.alias}</div>
+          <p class="profile-desc"><strong>執勤定位：</strong>${p.duty}</p>
+          <p class="profile-desc"><strong>團隊特質：</strong>${p.traits}</p>
+          <blockquote class="profile-quote">${p.quote}</blockquote>
+        </div>
+      `;
+      const img = card.querySelector("img");
+      applyAssetSlot(img, "characters", p.spriteKey);
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderCodexModal(targetCaseId) {
+    if (targetCaseId) codexViewCaseId = targetCaseId;
+    const viewCase = getCaseById(codexViewCaseId || activeCase.id);
+    codexViewCaseId = viewCase.id;
+
+    const codex = loadCodex(viewCase.id);
+    const totalBE = Object.keys(viewCase.badEndings).length;
+    const totalEvents = viewCase.wheelEvents.length;
+
+    const tabsHtml = CASES.map(
+      (c) =>
+        `<button type="button" class="codex-tab-btn ${c.id === viewCase.id ? "is-active" : ""}" data-codex-case="${c.id}">${c.volumeTag}《${c.shortTitle}》</button>`
+    ).join("");
+
+    const eventCards = viewCase.wheelEvents
+      .map((ev) => {
+        const ok = codex.eventIds.includes(ev.id);
+        return `<div class="codex-item ${ok ? "unlocked" : ""}">
+          <strong>${ok ? UI_ICONS.check : UI_ICONS.lockQ}<span>${ok ? ev.title : "尚未遭遇突發 " + ev.id}</span></strong>
+          <span>${ok ? ev.tag : "可透過現場突發羅盤或教官模式探索"}</span>
+        </div>`;
+      })
+      .join("");
+
+    const beCards = Object.values(viewCase.badEndings)
+      .map((be) => {
+        const ok = codex.beIds.includes(be.id);
+        return `<div class="codex-item ${ok ? "be-unlocked" : ""}">
+          <strong>${ok ? UI_ICONS.triangle : UI_ICONS.lockQ}<span>${ok ? be.stamp : "未觸發事故復盤"}</span></strong>
+          <span>${ok ? be.title : "違規紅線事故案例"}</span>
+        </div>`;
+      })
+      .join("");
+
+    $("codex-content").innerHTML = `
+      <div class="codex-vol-tabs" role="tablist" aria-label="選擇檢視卷次圖鑑">${tabsHtml}</div>
+      <div class="codex-group">
+        <h4>${viewCase.title}｜累計完成：${codex.runs} 次｜${codex.clearedTiers.includes("emt") ? "已通關 警消(EMT)" : "未通關 警消(EMT)"} ／ ${codex.clearedTiers.includes("volunteer") ? "已通關 救護協勤" : "未通關 救護協勤"}</h4>
+      </div>
+      <div class="codex-group">
+        <h4>可控突發事件收集（${codex.eventIds.length} / ${totalEvents}）</h4>
+        <div class="codex-grid">${eventCards}</div>
+      </div>
+      <div class="codex-group">
+        <h4>事故結局（BE）復盤圖鑑（${codex.beIds.length} / ${totalBE}）</h4>
+        <div class="codex-grid">${beCards}</div>
+      </div>
+    `;
+
+    $("codex-content").querySelectorAll(".codex-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        renderCodexModal(btn.dataset.codexCase);
+      });
+    });
+
+    const resetBtn = $("btn-reset-codex");
+    if (resetBtn) {
+      resetBtn.textContent = `清除${viewCase.volumeTag}圖鑑紀錄`;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 事件監聽初始化
+  // -------------------------------------------------------------------------
+  function init() {
+    $("brand-title").textContent = CFG.appTitle;
+
+    // 恢復學員免密碼字級偏好與上次選用卷次
+    const uiPrefs = loadUiPrefs();
+    let largeTextOn = Boolean(uiPrefs.largeText);
+    if (uiPrefs.activeCaseId) {
+      selectActiveCase(uiPrefs.activeCaseId, false);
+    } else {
+      syncBrandSubtitles();
+    }
+
+    function syncFontSizeUI() {
+      document.body.classList.toggle("large-text-mode", largeTextOn);
+      const btn = $("btn-font-size");
+      const lbl = $("font-size-label");
+      if (btn) btn.classList.toggle("is-active-toggle", largeTextOn);
+      if (lbl) lbl.textContent = largeTextOn ? "標準字" : "大字";
+    }
+    syncFontSizeUI();
+
+    if ($("btn-font-size")) {
+      $("btn-font-size").addEventListener("click", () => {
+        largeTextOn = !largeTextOn;
+        syncFontSizeUI();
+        saveUiPrefs({ largeText: largeTextOn });
+        if (AUDIO) AUDIO.playSfx("select");
+      });
+    }
+
+    // 恢復課堂教官階段解鎖狀態（僅限同分頁 session）
+    try {
+      if (sessionStorage.getItem(INST_SESSION_KEY) === "1") {
+        instructor.unlocked = true;
+        $("instructor-badge").classList.remove("hidden");
+      }
+    } catch (_) {}
+
+    // 同步音效與精簡動畫 UI（預設靜音，並由 localStorage 記憶偏好）
+    function syncAudioUI(p) {
+      if (!p) return;
+      const tBtn = $("btn-audio-toggle");
+      if (p.muted) {
+        tBtn.innerHTML = `${UI_ICONS.volumeOff}<span>靜音</span>`;
+        tBtn.classList.remove("audio-on");
+        tBtn.classList.add("audio-muted");
+      } else {
+        tBtn.innerHTML = `${UI_ICONS.volumeOn}<span>${p.classroomSfxOnly ? "僅音效" : "聲音開"}</span>`;
+        tBtn.classList.remove("audio-muted");
+        tBtn.classList.add("audio-on");
+      }
+      $("chk-audio-unmute").checked = !p.muted;
+      $("chk-audio-sfx-only").checked = p.classroomSfxOnly;
+      if ($("chk-inst-sfx-only")) $("chk-inst-sfx-only").checked = p.classroomSfxOnly;
+      $("chk-reduced-motion").checked = p.reducedMotion;
+      $("range-bgm").value = String(Math.round(p.bgmVolume * 100));
+      $("label-bgm-vol").textContent = Math.round(p.bgmVolume * 100) + "%";
+      $("range-sfx").value = String(Math.round(p.sfxVolume * 100));
+      $("label-sfx-vol").textContent = Math.round(p.sfxVolume * 100) + "%";
+    }
+
+    if (AUDIO) {
+      AUDIO.initReducedMotionClass();
+      AUDIO.onChange(syncAudioUI);
+      syncAudioUI(AUDIO.getPrefs());
+    }
+
+    // 頂部一鍵開關靜音＆音量面板
+    $("btn-audio-toggle").addEventListener("click", () => {
+      if (AUDIO) AUDIO.toggleMute();
+    });
+    $("btn-audio-settings").addEventListener("click", () => {
+      if (AUDIO) syncAudioUI(AUDIO.getPrefs());
+      openModal("modal-audio");
+    });
+    $("chk-audio-unmute").addEventListener("change", (e) => {
+      if (!AUDIO) return;
+      const wantMuted = !e.target.checked;
+      if (AUDIO.getPrefs().muted !== wantMuted) AUDIO.toggleMute();
+    });
+    $("chk-audio-sfx-only").addEventListener("change", (e) => {
+      if (AUDIO) AUDIO.setClassroomSfxOnly(e.target.checked);
+    });
+    $("chk-inst-sfx-only").addEventListener("change", (e) => {
+      if (AUDIO) AUDIO.setClassroomSfxOnly(e.target.checked);
+    });
+    $("range-bgm").addEventListener("input", (e) => {
+      if (AUDIO) AUDIO.setBgmVolume(Number(e.target.value) / 100);
+    });
+    $("range-sfx").addEventListener("input", (e) => {
+      if (AUDIO) AUDIO.setSfxVolume(Number(e.target.value) / 100);
+    });
+    $("btn-test-sfx").addEventListener("click", () => {
+      if (!AUDIO) return;
+      if (AUDIO.getPrefs().muted) AUDIO.toggleMute();
+      AUDIO.playSfx("dispatch");
+    });
+    $("chk-reduced-motion").addEventListener("change", (e) => {
+      if (AUDIO) AUDIO.setReducedMotion(e.target.checked);
+    });
+
+    // 全域點擊淡墨漣漪（桌面滑鼠與手機觸控皆觸發，精簡模式關閉）
+    document.addEventListener("pointerdown", (e) => {
+      if (typeof e.clientX === "number" && typeof e.clientY === "number") {
+        spawnInkRipple(e.clientX, e.clientY);
+      }
+    });
+
+    renderTitleScreen();
+    showScreen("title");
+
+    // 開始新局
+    $("btn-start-game").addEventListener("click", () => {
+      const roleObj = activeCase.roles.find((r) => r.id === selectedTitleRoleId) || activeCase.roles[0];
+      const nameVal = $("input-player-name").value;
+      state = createInitialState(roleObj, nameVal);
+      saveGameSnapshot();
+      showScreen("play");
+      if (AUDIO) {
+        AUDIO.unlock();
+        AUDIO.playSfx("dispatch");
+      }
+      renderCurrentNode();
+    });
+
+    // 繼續上次進度（自動切換回該卷）
+    $("btn-resume-game").addEventListener("click", () => {
+      const saved = loadSavedGame(activeCase.id);
+      if (!saved) return;
+      selectActiveCase(saved.caseId, true);
+      state = saved;
+      showScreen("play");
+      renderCurrentNode();
+    });
+
+    // 返回首頁
+    $("btn-home").addEventListener("click", () => {
+      renderTitleScreen();
+      showScreen("title");
+    });
+
+    // 一鍵回溯
+    $("btn-undo").addEventListener("click", rewindOneStep);
+    $("btn-be-rewind").addEventListener("click", rewindOneStep);
+    $("btn-be-finish").addEventListener("click", () => renderSummaryScreen(true));
+
+    // 轉盤按鈕
+    $("btn-spin-wheel").addEventListener("click", spinWheel);
+    $("btn-enter-event").addEventListener("click", enterDrawnEvent);
+
+    // 結算頁按鈕
+    $("btn-submit-gform").addEventListener("click", submitToGoogleForm);
+    $("btn-copy-report").addEventListener("click", copyTextReport);
+    $("btn-download-card").addEventListener("click", downloadResultCard);
+    $("btn-replay-home").addEventListener("click", () => {
+      renderTitleScreen();
+      showScreen("title");
+    });
+
+    // 教官模式按鈕與解鎖
+    $("btn-instructor").addEventListener("click", () => {
+      renderInstructorModal();
+      openModal("modal-instructor");
+      if (!instructor.unlocked) {
+        setTimeout(() => $("input-inst-pin").focus(), 50);
+      }
+    });
+
+    const tryUnlock = () => {
+      const pin = $("input-inst-pin").value.trim();
+      if (pin === String(CFG.instructorPin)) {
+        instructor.unlocked = true;
+        try {
+          sessionStorage.setItem(INST_SESSION_KEY, "1");
+        } catch (_) {}
+        renderInstructorModal();
+      } else {
+        $("inst-pin-error").classList.remove("hidden");
+      }
+    };
+
+    $("btn-unlock-inst").addEventListener("click", tryUnlock);
+    $("input-inst-pin").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") tryUnlock();
+    });
+
+    $("btn-lock-inst").addEventListener("click", () => {
+      instructor.unlocked = false;
+      instructor.showHints = false;
+      instructor.wheelLock = "random";
+      try {
+        sessionStorage.removeItem(INST_SESSION_KEY);
+      } catch (_) {}
+      renderInstructorModal();
+      if (state && !$("screen-play").classList.contains("hidden")) {
+        renderCurrentNode();
+      }
+    });
+
+    $("chk-projector").addEventListener("change", (e) => {
+      instructor.projectorMode = e.target.checked;
+      document.body.classList.toggle("projector-mode", instructor.projectorMode);
+    });
+
+    $("chk-hints").addEventListener("change", (e) => {
+      instructor.showHints = e.target.checked;
+      if (state && !$("screen-play").classList.contains("hidden")) {
+        renderCurrentNode();
+      }
+    });
+
+    $("sel-wheel-lock").addEventListener("change", (e) => {
+      instructor.wheelLock = e.target.value;
+      if (state && state.nodeId === (activeCase.wheelNodeId || "node6_wheel")) {
+        renderWheelOverlay();
+      }
+    });
+
+    // 常駐執勤小隊人物誌按鈕
+    if ($("btn-profiles")) {
+      $("btn-profiles").addEventListener("click", () => {
+        renderProfilesModal();
+        openModal("modal-profiles");
+      });
+    }
+
+    // 圖鑑按鈕
+    $("btn-codex").addEventListener("click", () => {
+      renderCodexModal(activeCase.id);
+      openModal("modal-codex");
+    });
+
+    $("btn-reset-codex").addEventListener("click", () => {
+      clearCodexForCase(codexViewCaseId || activeCase.id);
+      renderCodexModal(codexViewCaseId || activeCase.id);
+      if (!$("screen-title").classList.contains("hidden")) {
+        renderTitleScreen();
+      }
+    });
+
+    // 關閉彈窗按鈕與遮罩點擊
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
+    });
+    document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+      bd.addEventListener("click", (e) => {
+        if (e.target === bd) bd.classList.add("hidden");
+      });
+    });
+
+    // 鍵盤快捷鍵（課堂投影接鍵盤／簡報器友好：1~4 選選項、↑↓ 移動選項游標、Enter/Space 確認或繼續）
+    document.addEventListener("keydown", (e) => {
+      if (document.querySelector(".modal-backdrop:not(.hidden)")) return;
+      if ($("screen-play").classList.contains("hidden")) return;
+      if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+
+      if (["1", "2", "3", "4"].includes(e.key)) {
+        const btn = document.querySelector(`#choices-container .choice-btn[data-choice-index="${e.key}"]:not(:disabled)`);
+        if (btn) btn.click();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        updateKbdFocus(kbdFocusIdx + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        updateKbdFocus(kbdFocusIdx <= 0 ? 99 : kbdFocusIdx - 1);
+      } else if (e.key === "Enter" || e.key === " ") {
+        const focusedChoice = document.querySelector("#choices-container .choice-btn.is-kbd-focus:not(:disabled)");
+        if (focusedChoice) {
+          e.preventDefault();
+          focusedChoice.click();
+          return;
+        }
+        if (e.key === "Enter") {
+          const cont = document.querySelector("#choices-container .continue-btn");
+          if (cont) cont.click();
+        }
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();

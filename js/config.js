@@ -1,0 +1,202 @@
+/**
+ * 救護安全活俠傳 — 全域設定檔
+ * ------------------------------------------------------------
+ * 教官可直接使用記事本／文字編輯器修改以下設定，存檔後重整網頁即可生效。
+ */
+window.GAME_CONFIG = {
+  appTitle: "活著返隊",
+  appSubtitleEn: "All Buddies Come Back Home!",
+  appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
+  appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
+  version: "1.3.0",
+
+  /**
+   * 教官模式 PIN 碼（避免學員手機自學時誤開劇透或跳關）
+   * 預設為 1190，教官可自行更改為任意 4~8 碼數字。
+   */
+  instructorPin: "1190",
+
+  /**
+   * 預設玩家代號（武俠諧音梗）
+   */
+  defaultPlayerName: "趙安返",
+
+  /**
+   * Google 表單自動預填回報設定（零後端伺服器，離線也能玩）
+   * ------------------------------------------------------------
+   * 設定步驟（詳細圖文說明請見 README.md）：
+   * 1. 在 Google 表單建立 7 個簡答題（順序不拘）：
+   *    (1) 學員代號／姓名 (2) 執勤身分 (3) 關卡與突發事件
+   *    (4) 最終稱號與結局 (5) 四項狀態數值 (6) 個人防護著裝狀態 (7) 曾觸發失誤與復盤紀錄
+   * 2. 點表單右上角「⋮」→「取得預先填入的連結」→ 每格隨便填字按「取得連結」。
+   * 3. 網址中 `viewform` 前面的網址貼到 formUrl，各欄位對應的 `entry.數字` 填入下方 entries。
+   * 4. 將 enabled 改為 true 即可啟用一鍵帶入提交！
+   */
+  googleForm: {
+    enabled: false,
+    formUrl: "", // 範例："https://docs.google.com/forms/d/e/你的表單ID/viewform"
+    entries: {
+      playerName: "entry.100000001",
+      roleLabel: "entry.100000002",
+      caseAndEvent: "entry.100000003",
+      endingTitle: "entry.100000004",
+      statsSummary: "entry.100000005",
+      ppeSummary: "entry.100000006",
+      mistakesLog: "entry.100000007"
+    }
+  },
+
+  /**
+   * 半自動 Google Flow 資產檔案槽清單
+   * ------------------------------------------------------------
+   * 你在 Google Flow 產完圖後，直接存成相同檔名覆蓋 assets/ 資料夾內的預設佔位圖，
+   * 重新整理瀏覽器 (F5) 即自動套用。亦自動相容 .png / .webp / .jpg。
+   */
+  assetSlots: {
+    characters: {
+      senior_calm: "assets/characters/senior_calm.png",
+      senior_serious: "assets/characters/senior_serious.png",
+      senior_armored: "assets/characters/senior_armored.png",
+      senior_smile: "assets/characters/senior_smile.png",
+      partner_eager: "assets/characters/partner_eager.png",
+      partner_shocked: "assets/characters/partner_shocked.png",
+      police_tense: "assets/characters/police_tense.png",
+      patient_agitated: "assets/characters/patient_agitated.png",
+      family_anxious: "assets/characters/family_anxious.png",
+      player_avatar: "assets/characters/player_avatar.png",
+      c2_friend_anxious: "assets/characters/c2_friend_anxious.png",
+      c2_er_doctor: "assets/characters/c2_er_doctor.png"
+    },
+    scenes: {
+      station_night: "assets/scenes/station_night.jpg",
+      alley_arrival: "assets/scenes/alley_arrival.jpg",
+      apt_4f_door: "assets/scenes/apt_4f_door.jpg",
+      apt_livingroom: "assets/scenes/apt_livingroom.jpg",
+      station_dawn: "assets/scenes/station_dawn.jpg",
+      c2_restaurant_2f: "assets/scenes/c2_restaurant_2f.jpg",
+      c2_narrow_stairs: "assets/scenes/c2_narrow_stairs.jpg",
+      c2_ambulance_er: "assets/scenes/c2_ambulance_er.jpg"
+    },
+    endings: {
+      be1_hotzone: "assets/endings/be1_hotzone.jpg",
+      be2a_cross_redline: "assets/endings/be2a_cross_redline.jpg",
+      be2b_door_locked: "assets/endings/be2b_door_locked.jpg",
+      be3_barehand_knife: "assets/endings/be3_barehand_knife.jpg",
+      be4_trapped: "assets/endings/be4_trapped.jpg",
+      be5_shut_door: "assets/endings/be5_shut_door.jpg",
+      be6_positional_asphyxia: "assets/endings/be6_positional_asphyxia.jpg",
+      be7_dog_stairs: "assets/endings/be7_dog_stairs.jpg",
+      ending_safe_return: "assets/endings/ending_safe_return.jpg",
+      c2_be1_strap_slip: "assets/endings/c2_be1_strap_slip.jpg",
+      c2_be2_waist_injury: "assets/endings/c2_be2_waist_injury.jpg",
+      c2_be3_hide_incident: "assets/endings/c2_be3_hide_incident.jpg",
+      c2_be4_stretcher_unlock: "assets/endings/c2_be4_stretcher_unlock.jpg",
+      c2_be5_missed_deterioration: "assets/endings/c2_be5_missed_deterioration.jpg"
+    }
+  },
+
+  /**
+   * 常駐執勤小隊人物誌（跨卷共用；僅收錄執勤班底，不提前曝光或標籤化各卷病患與家屬）
+   */
+  squadProfiles: [
+    {
+      id: "player",
+      name: "趙安返",
+      alias: "玩家預設代號（諧音：平安返隊）",
+      roleBadge: "警消（EMT）／救護協勤",
+      spriteKey: "player_avatar",
+      isAvatar: true,
+      duty: "由你扮演之第一線主手或協勤守望夥伴；可於首頁自由替換為學員自己的姓名或代號。",
+      traits: "冷靜觀察現場細節、在壓力與催促下守住 SOP 底線，讓學長、同梯與病患都能穩穩過關。",
+      quote: "「救人之前先把退路跟扣環看清楚，全部弟兄平安回家才算結案。」"
+    },
+    {
+      id: "senior",
+      name: "顧安泉（老顧）",
+      alias: "分隊安全守門人（諧音：顧安全）",
+      roleBadge: "資深 EMT-P 帶隊學長",
+      spriteKey: "senior_calm",
+      isAvatar: false,
+      duty: "帶隊官與臨床指導員，負責把關全隊安全紅線、跨單位協調與事故後公正文化復盤。",
+      traits: "語氣帶點冷幽默、表面看似隨和，實際上緊盯每個安全細節；鼓勵後輩與協勤隨時開口提醒盲點。",
+      quote: "「點班表不要只打勾，要真的測試過。活著返隊永遠比搶快重要。」"
+    },
+    {
+      id: "partner",
+      name: "郝衝",
+      alias: "熱血急先鋒（諧音：好衝）",
+      roleBadge: "同梯警消 EMT",
+      spriteKey: "partner_eager",
+      isAvatar: false,
+      duty: "負責駕駛、器材搬運與第一線支援，救人心切、行動力極強，是團隊守望最常需要拉住煞車的夥伴。",
+      traits: "古道熱腸、最怕耽誤病人時間，高壓下容易因急著救人忽略裝備實測或貿然硬扛；只要夥伴點醒就能立刻配合。",
+      quote: "「時間緊迫我先衝前面啦——欸對不起學長，差點又忘了先看退路！」"
+    },
+    {
+      id: "police",
+      name: "高剛警員",
+      alias: "轄區戒護後盾（諧音：剛直）",
+      roleBadge: "轄區支援員警",
+      spriteKey: "police_tense",
+      isAvatar: false,
+      duty: "高風險暴力、失控住宅或交通戒護案件之警消合作窗口，負責先期排除暴力威脅與現場警戒。",
+      traits: "剛直盡責、臨場警戒心高；有時執法口吻偏硬，需要救護同仁私下溝通分工與互補降階。",
+      quote: "「這現場有風險，你們站我身後，等我確認安全再接手處置。」"
+    }
+  ],
+
+  /**
+   * 聲音與動畫預設設定
+   * - defaultMuted: true（預設靜音，避免值班室或教室突然出聲，由使用者點右上角開啟並記憶偏好）
+   * - useCustomFiles: false（預設走內建零相依 Web Audio 合成；若於 assets/audio/ 放入自訂 MP3 再改為 true）
+   */
+  audio: {
+    defaultMuted: true,
+    defaultBgmVolume: 0.35,
+    defaultSfxVolume: 0.55,
+    useCustomFiles: false,
+    customFiles: {
+      station: "assets/audio/bgm_station.mp3",
+      tension: "assets/audio/bgm_tension.mp3",
+      victory: "assets/audio/bgm_victory.mp3"
+    }
+  },
+
+  /**
+   * 四項個人防護裝備設定（由介面 HUD 即時亮燈呈現）
+   */
+  ppeCatalog: [
+    {
+      id: "mask",
+      name: "口罩",
+      shortName: "口罩",
+      tier: "standard",
+      icon: "mask",
+      desc: "基礎標準防護（PPE）：防範飛沫、吐口水與呼吸道暴露風險（全體必備）。"
+    },
+    {
+      id: "gloves",
+      name: "手套",
+      shortName: "手套",
+      tier: "standard",
+      icon: "gloves",
+      desc: "基礎標準防護（PPE）：防範血體液接觸與抓傷污染；高風險現場優先使用防割／防刺手套（全體必備）。"
+    },
+    {
+      id: "vest",
+      name: "防穿刺背心",
+      shortName: "防穿刺背心",
+      tier: "highrisk",
+      icon: "vest",
+      desc: "高風險暴力防護：優先配發第一線警消（EMT）；義消／救護志工視餘件穿著，無此裝備絕不踏入熱區（手冊 p.116）。"
+    },
+    {
+      id: "helmet",
+      name: "救助頭盔",
+      shortName: "救助頭盔",
+      tier: "highrisk",
+      icon: "helmet",
+      desc: "高風險頭部防護：優先配發第一線警消（EMT）；防門扇撞擊、墜落物與鈍擊（手冊 p.68、p.116）。"
+    }
+  ]
+};
