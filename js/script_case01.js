@@ -146,7 +146,7 @@ window.CASE_01 = {
         emt: [
           {
             id: "prep_ppe",
-            label: "穿好防穿刺背心、帶上救助頭盔與口罩手套，順手按亮手電筒跟無線電測一下電量。",
+            label: "穿防穿刺背心與頭盔口罩手套，實測手電筒跟無線電。",
             instructorHint: "正確（手冊 p.7 班前功能測試、p.116 防割背心／手套／頭盔是高風險保命關鍵）。",
             ppeOn: ["mask", "gloves", "vest", "helmet"],
             ppeNote: {
@@ -162,7 +162,7 @@ window.CASE_01 = {
           },
           {
             id: "prep_dispatch",
-            label: "先呼叫勤指中心問清楚屋裡有沒有刀、確切在幾樓，並請他們先通報轄區員警一起過來。",
+            label: "呼叫勤指追問有無刀械與樓層，並先請轄區警方支援。",
             instructorHint: "正確（手冊 p.105、p.116：4S 事前評估與預先申請警力支援）。",
             feedback: "勤指中心很快回報：「四樓無電梯老舊公寓、屋內疑有廚房刀械、沒有通報列管紀錄；高剛警員已同步前往！」提前掌握風險又叫好警力，心裡踏實許多。",
             stats: { safety: 8, control: 12, team: 5, stress: -5 },
@@ -170,7 +170,7 @@ window.CASE_01 = {
           },
           {
             id: "prep_brief",
-            label: "趁出車前三十秒跟老顧、郝衝對好誰是主手、誰看退路，先講好進場照分工走、別各自亂衝。",
+            label: "花三十秒跟老顧、郝衝對好誰是主手、誰看退路。",
             instructorHint: "優良選項（手冊 p.25 TRM 事前簡報 Brief、p.110 接觸與掩護分工及 One Voice）。",
             feedback: "三個人很快講好分工，老顧順勢敲了下郝衝：「聽到沒，沒確認安全前不准自己當先鋒！」三個人一下就有默契了。",
             stats: { safety: 5, control: 5, team: 15, stress: -5 },
@@ -178,7 +178,7 @@ window.CASE_01 = {
           },
           {
             id: "prep_rush",
-            label: "太太反鎖房裡可能隨時有危險，車上器材早班剛點過，我們搶黃金時間先開出車庫再沿路戴手套！",
+            label: "太太反鎖很緊急、早班剛點過器材，先出車路上戴手套。",
             instructorHint: "逼真陷阱（用「搶救人時間／早班剛點過」合理化跳過班前確認與叫警，屬手冊 p.32 正常化偏差與 p.226 案例三）。",
             endsPrepImmediately: true,
             feedback: "郝衝一聽立刻催油門衝出車庫！老顧眉頭深鎖：「想搶時間幫家屬沒錯，但最怕覺得『早班點過應該沒事』又不先叫警察，久了出事就來不及——裝備沒測、警力沒叫，到現場很容易吃大虧！」",
@@ -190,7 +190,7 @@ window.CASE_01 = {
         volunteer: [
           {
             id: "prep_ppe",
-            label: "「學長，我先把口罩手套戴好、測一下手電筒；防穿刺背心跟頭盔你跟郝衝先穿，我沒穿防護等等就守在外面！」",
+            label: "「我戴口罩手套測燈，背心頭盔學長穿，我守外面。」",
             instructorHint: "正確（警消優先配發防穿刺背心頭盔；協勤戴口罩手套並自覺無防具不進熱區，手冊 p.7, p.116）。",
             ppeOn: ["mask", "gloves"],
             ppeUnavailable: ["vest", "helmet"],
@@ -207,7 +207,7 @@ window.CASE_01 = {
           },
           {
             id: "prep_dispatch",
-            label: "「學長，報案講到有傷人疑慮，我們要不要請勤指中心先問清楚有沒有刀，順便提早通報轄區員警一起過來？」",
+            label: "「報案提到傷人，要不要請勤指問有無刀並先叫警察？」",
             instructorHint: "正確（主動提醒帶隊官落實 4S 事前評估與先警後救，手冊 p.105, p.116）。",
             feedback: "「差點忘了先問武器跟叫警！」老顧立刻無線電聯繫勤指中心，很快回傳：四樓無電梯老舊公寓、屋裡疑有刀械，高剛警員已經同步出發！",
             stats: { safety: 8, control: 12, team: 10, stress: -5 },
@@ -215,7 +215,7 @@ window.CASE_01 = {
           },
           {
             id: "prep_brief",
-            label: "「學長，到現場是我幫你們顧門口跟樓梯間嗎？順便先跟郝衝說好別搶第一個衝上去吧！」",
+            label: "「到場我幫顧門口跟梯間，先跟郝衝說別搶先衝？」",
             instructorHint: "優良選項（協勤主動確認二級分工與 TRM 事前簡報，明確守門口與退路角色，手冊 p.25, p.110）。",
             feedback: "老顧點頭：「沒錯！真有明確危險全員退回安全區；如果只是一般酒醉口角，前面我們來談，你幫我們看住門口跟樓梯間，順便幫我盯住郝衝。」",
             stats: { safety: 5, control: 5, team: 15, stress: -5 },
@@ -223,7 +223,7 @@ window.CASE_01 = {
           },
           {
             id: "prep_rush",
-            label: "「學長，太太反鎖在房裡感覺很急，車上裝備我剛瞄過都在，我們是不是先趕過去，手套路上再戴？」",
+            label: "「太太反鎖很趕，裝備剛剛瞄過都在，先衝過去再說？」",
             instructorHint: "逼真陷阱（以「家屬很急／目測裝備都在」取代功能性檢查與叫警，屬手冊 p.7, p.32 正常化偏差）。",
             endsPrepImmediately: true,
             feedback: "郝衝順勢一腳油門開出車庫！老顧嘆口氣看你：「關心家屬是好事，但協勤最關鍵的是幫我們踩住急躁的煞車——用眼睛瞄不等於真的能用，沒先叫警力也容易在現場被動。」",
@@ -250,7 +250,7 @@ window.CASE_01 = {
       roleChoices: {
         emt: [
           {
-            label: "「警報器全關掉，車直接停在巷口外、車頭朝外留好出路，我們在車上先掃一圈四周再下車。」",
+            label: "警報器全關，停巷口外車頭朝外，車上先掃一圈再下車。",
             instructorHint: "正確（手冊 p.68 高風險案停視線外並關警報器避刺激；教科書 p.76 避免需倒車之停放）。",
             stats: { safety: 10, control: 10, team: 5, stress: -5 },
             flags: { safeParking: true },
@@ -263,7 +263,7 @@ window.CASE_01 = {
             next: "node2b_door"
           },
           {
-            label: "「警報器先關掉，慢慢把車開進去停在公寓樓下門口旁，萬一裡面真有人流血急送，推擔架上車比較近。」",
+            label: "警報器先關掉，慢慢停公寓樓下門口，急送搬擔架較近。",
             instructorHint: "逼真誘答（雖然關了警報器很細心，但把車開進窄巷正門口既暴露在屋內視線下，緊急撤離時也無法調頭需危險倒車，手冊 p.68；教科書 p.76）。",
             stats: { safety: -10, control: -15, team: -5, stress: 12 },
             flags: { safeParking: false },
@@ -279,7 +279,7 @@ window.CASE_01 = {
         ],
         volunteer: [
           {
-            label: "「郝衝先別轉進去！學長，要不要請他關掉警報停在外面巷口、車頭朝外，大家先看過環境再走進去？」",
+            label: "「學長，叫郝衝關警報停巷口外、車頭朝外先觀察？」",
             instructorHint: "正確（主動提醒停於視線外、全關警報器且免倒車，手冊 p.68；教科書 p.76）。",
             stats: { safety: 10, control: 10, team: 10, stress: -5 },
             flags: { safeParking: true },
@@ -292,7 +292,7 @@ window.CASE_01 = {
             next: "node2b_door"
           },
           {
-            label: "「警報器關掉的話應該不會吵到裡面，學長要不要先開到公寓大門口停好，萬一等一下要急送搬擔架比較順？」",
+            label: "「關警報不會吵到，要不要停樓下門口較順搬擔架？」",
             instructorHint: "逼真誘答（出於搬運效率好意且想到關警報，但忽略暴力現場「停放視線外」與「免倒車撤離」兩大原則，手冊 p.68；教科書 p.76）。",
             stats: { safety: -10, control: -15, team: -5, stress: 12 },
             flags: { safeParking: false },
@@ -323,7 +323,7 @@ window.CASE_01 = {
       roleChoices: {
         emt: [
           {
-            label: "一把扣住郝衝手臂往後拉，全員立刻退回三樓以下樓梯口等待警方，同時無線電回報持刀威脅。",
+            label: "扣住郝衝手臂，全員退回三樓以下等警並無線電回報。",
             instructorHint: "正確（手冊 p.107 停看聽聞感＋AOJ 能力意圖已現屬熱區，全員退守冷區 Staging 先警後救，手冊 p.113）。",
             stats: { safety: 12, control: 12, team: 10, stress: -5 },
             flags: { stagedProperly: true },
@@ -337,7 +337,7 @@ window.CASE_01 = {
             next: "node3_police"
           },
           {
-            label: "先拉開郝衝不讓他敲門，自己貼著門邊牆側站好（不對正面）、壓低聲音隔著門表明 119 身分，想先安撫住屋內情緒。",
+            label: "拉開郝衝不敲門，自己貼門邊側牆先低聲隔門安撫。",
             instructorHint: "逼真誘答（懂得側身不敲門，但在無警力戒護且鐵門未上鎖下滯留持刀熱區門外，極易遭突襲，手冊 p.113）。",
             stats: { safety: -18, control: -10, team: -5, stress: 15 },
             mistake: "節點 2B：雖採側身未敲門，但面對明確持刀威脅仍滯留熱區鐵門外喊話，未即刻退守冷區（手冊 p.113）。",
@@ -350,7 +350,7 @@ window.CASE_01 = {
             next: "node3_police"
           },
           {
-            label: "擔心反鎖在房裡的太太已遭割傷，迅速站到鐵門前敲門大喊 119 到場，先確認屋內有沒有人急需止血。",
+            label: "擔心太太流血，站鐵門前敲門喊 119 確認屋內傷況。",
             instructorHint: "觸發 BE-1〈無武裝闖熱區〉：正對門面敲門＋無視持刀威脅違反先警後救（手冊 p.110–113）。",
             stats: { safety: -60, control: -20, stress: 30 },
             mistake: "節點 2B（致命紅線）：面對明確持刀威脅仍正對門面敲門，違反先警後救與側身原則（手冊 p.110–113）。",
@@ -359,7 +359,7 @@ window.CASE_01 = {
         ],
         volunteer: [
           {
-            label: "立刻輕拉郝衝袖子並急聲提醒老顧：「學長，裡面喊要拿菜刀了！我們是不是全隊先退回三樓等警察？」",
+            label: "拉住郝衝急喚老顧：「喊拿刀了！先退三樓等警！」",
             instructorHint: "正確（明確威脅下全員退守冷區，協勤勇敢拉住同梯並提醒帶隊官，手冊 p.25, p.107, p.113）。",
             stats: { safety: 12, control: 12, team: 15, stress: -5 },
             flags: { stagedProperly: true },
@@ -373,7 +373,7 @@ window.CASE_01 = {
             next: "node3_police"
           },
           {
-            label: "提醒郝衝別敲門，自己貼著樓梯口側牆站穩、放輕語氣隔著門跟大哥說我們是消防隊來幫忙的。",
+            label: "攔住郝衝別敲門，貼樓梯側牆放輕語氣隔門安撫大哥。",
             instructorHint: "逼真誘答（懂得不敲門且語氣緩和，但無防穿刺裝備卻滯留持刀熱區門外喊話極度危險，手冊 p.113）。",
             stats: { safety: -18, control: -10, team: -5, stress: 15 },
             mistake: "節點 2B：遇明確持刀威脅仍未即時退回安全冷區，冒險滯留門外隔門喊話（手冊 p.113）。",
@@ -386,7 +386,7 @@ window.CASE_01 = {
             next: "node3_police"
           },
           {
-            label: "擔心反鎖在房裡的太太已經受傷，趕緊幫忙敲兩下鐵門表明 119 到了，順便從門縫查看屋內傷患位置。",
+            label: "擔心太太已受傷，先幫忙敲鐵門喊 119 並從門縫探看。",
             instructorHint: "觸發 BE-1〈無武裝闖熱區〉：正對門面敲門＋無視持刀威脅（手冊 p.110–113）。",
             stats: { safety: -60, control: -20, stress: 30 },
             mistake: "節點 2B（致命紅線）：面對明確持刀威脅仍站門前敲門探看，違反先警後救與退守原則（手冊 p.110–113）。",
@@ -413,7 +413,7 @@ window.CASE_01 = {
       roleChoices: {
         emt: [
           {
-            label: "走近高剛警員身旁壓低音量請託：「學長辛苦了，他拳頭都握起來了，要不要換我一個人慢慢跟他聊？麻煩幫我盯著他雙手。」",
+            label: "走近高剛警員旁低聲請託換我單獨聊，請他幫忙盯雙手。",
             instructorHint: "正確（手冊 p.110 One Voice、p.114 表達疑慮、p.116 案例；教科書 p.334「公開稱讚、私下告誡」）。",
             stats: { safety: 10, control: 15, team: 15, stress: -5 },
             competency: "trm_comm",
@@ -426,7 +426,7 @@ window.CASE_01 = {
             next: "node4_tactical"
           },
           {
-            label: "直接在門邊笑著打圓場提醒警員：「警察學長先別這麼兇啦，他只是喝多情緒比較衝，我們好好講就好！」",
+            label: "在門邊笑著打圓場提醒警察學長別太兇，好好講就好。",
             instructorHint: "逼真誘答（雖語氣笑著打圓場，但在個案面前當眾糾正員警仍會破壞跨專業互信，且多人插話刺激情緒，教科書 p.334）。",
             stats: { safety: -8, control: -15, team: -20, stress: 12 },
             mistake: "節點 3：在個案面前當眾糾正警員語氣，違背「公開稱讚、私下告誡」與 One Voice 原則（教科書 p.334）。",
@@ -439,7 +439,7 @@ window.CASE_01 = {
             next: "node4_tactical"
           },
           {
-            label: "尊重警方正在進行初步盤查與控制，暫時先不打斷對話，等警員問完確認穩定後再上前做救護評估。",
+            label: "尊重警方正在初步盤查控制，先不打斷等問完再上前。",
             instructorHint: "逼真誘答（以『尊重執法流程』為由沉默旁觀，卻眼睜睜放任『眼耳鼻舌身意』暴力曲線衝進危機階段，手冊 p.25, p.106）。",
             stats: { safety: -5, control: -18, team: -10, stress: 15 },
             mistake: "節點 3：察覺暴力升溫警兆卻因顧忌打斷警員而沉默旁觀，未落實 TRM 主動溝通（手冊 p.25, p.114）。",
@@ -454,7 +454,7 @@ window.CASE_01 = {
         ],
         volunteer: [
           {
-            label: "先不和屋內或警員插話，輕拉身旁顧學長衣角壓低聲音提醒：「學長，他呼吸變快又握拳，警員口氣讓他快爆走了！」",
+            label: "先不插話，輕拉老顧低聲提醒：「他握拳快爆走！」",
             instructorHint: "正確（落實 TRM 守望反映風險給帶隊官，由專職領導統一協調警方，維持指揮鏈與門口警戒，手冊 p.25, p.114）。",
             stats: { safety: 10, control: 12, team: 18, stress: -5 },
             competency: "trm_comm",
@@ -467,7 +467,7 @@ window.CASE_01 = {
             next: "node4_tactical"
           },
           {
-            label: "想幫學長跟警察緩和現場，往前跨進門邊語氣溫和地對住戶勸道：「大哥別激動，警察也是擔心大家安全，先深呼吸坐下來好嗎？」",
+            label: "跨進門邊語氣溫和勸住戶先深呼吸坐下，替現場打圓場。",
             instructorHint: "逼真誘答（雖然語氣極為溫和善意，但協勤越界進屋搶話會破壞 One Voice 且拉近自身至危險距離，手冊 p.110）。",
             stats: { safety: -15, control: -15, team: -15, stress: 15 },
             mistake: "節點 3（協勤越界）：雖出於好意溫和勸說，但擅自入屋插話破壞 One Voice 且暴露於衝突紅區（手冊 p.110）。",
@@ -480,7 +480,7 @@ window.CASE_01 = {
             next: "node4_tactical"
           },
           {
-            label: "覺得警員跟學長都很有經驗，怕自己多嘴反而打亂現場，先安靜待在樓梯口看狀況。",
+            label: "覺得學長跟警員很有經驗，怕多嘴打亂先安靜守梯口。",
             instructorHint: "逼真誘答（出於尊重資深人員而保持沉默，卻違背手冊 p.24–25 公正文化與 TRM：任何層級看到安全警兆都應主動發聲提醒）。",
             stats: { safety: -5, control: -15, team: -12, stress: 12 },
             mistake: "節點 3：因尊重資深人員未即時反映觀察到的暴力升溫警兆（手冊 p.24–25）。",
@@ -516,7 +516,7 @@ window.CASE_01 = {
         emt: [
           {
             geomId: "safe",
-            label: "站在玄關內側偏左，隔著實木茶几與住戶保持兩、三公尺距離、側身面向他，和警員錯開角度且身後直通大門。",
+            label: "隔茶几留 2–3m、側身錯開警員，身後直通大門。",
             instructorHint: "正確（手冊 p.110–114：2–3 公尺動態距離、茶几緩衝、V/L 型避火線交叉、位於個案與出口間；教科書 p.336 側身重心置中）。",
             stats: { safety: 15, control: 12, team: 10, stress: -5 },
             flags: { goodPosition: true, exitClear: true },
@@ -531,7 +531,7 @@ window.CASE_01 = {
           },
           {
             geomId: "trapped",
-            label: "繞過茶几走到沙發內側靠近住戶一點，方便就近看清他雙手與腳踝有沒有被地上碎玻璃割傷。",
+            label: "繞過茶几進沙發內側靠近住戶，就近看清有無玻璃割傷。",
             instructorHint: "失誤（縮短反應距離且背對玄關出口與廚房死角，退路被住戶與茶几截斷，手冊 p.110–111）。",
             stats: { safety: -25, control: -12, team: -5, stress: 18 },
             flags: { goodPosition: false, exitClear: false },
@@ -546,7 +546,7 @@ window.CASE_01 = {
           },
           {
             geomId: "crossfire",
-            label: "站到客廳左側與對面高剛警員呈一直線前後呼應，從兩個方向留意住戶手部動作比較有安全感。",
+            label: "站客廳左側與對面警員呈一直線，前後呼應盯住他雙手。",
             instructorHint: "失誤（與警員呈 180° 陷入『火線交叉』！一旦警方動用辣椒水或警械極易誤傷隊友，應採 V/L 型，手冊 p.113–114；教科書 p.336）。",
             stats: { safety: -20, control: -10, team: -15, stress: 15 },
             flags: { goodPosition: false, exitClear: true },
@@ -563,7 +563,7 @@ window.CASE_01 = {
         volunteer: [
           {
             geomId: "door_guard",
-            label: "守在玄關門外不踏進客廳，用腳擋穩防盜門避免關上，眼睛同時盯著樓梯間動靜跟屋裡死角。",
+            label: "守玄關門外不進客廳，腳擋防盜門並盯梯間與屋內死角。",
             instructorHint: "正確（二級分工紅線：潛在風險下協勤嚴守門口警戒位不深入屋內、防門反鎖、180 度守望，手冊 p.110–111）。",
             stats: { safety: 15, control: 10, team: 15, stress: -5 },
             flags: { goodPosition: true, exitClear: true },
@@ -578,7 +578,7 @@ window.CASE_01 = {
           },
           {
             geomId: "enter_room",
-            label: "提著急救包先站進客廳茶几旁靠老顧近一點，等一下學長如果需要遞紗布、止血帶比較不用來回跑。",
+            label: "提急救包進茶几旁靠老顧近些，方便即時遞紗布止血帶。",
             instructorHint: "觸發 BE-2A〈越界涉險〉：未著防穿刺裝備卻因熱心遞器材踏入潛在暴力屋內紅區。",
             stats: { safety: -50, control: -15, team: -15, stress: 25 },
             mistake: "節點 4（協勤紅線）：未著防穿刺裝備卻因就近遞器材踏入潛在暴力屋內紅區。",
@@ -586,7 +586,7 @@ window.CASE_01 = {
           },
           {
             geomId: "close_door",
-            label: "站在玄關門內順手把防盜鐵門輕輕帶上留點小縫，避免半夜吵鬧引來鄰居圍觀更加刺激住戶。",
+            label: "站門內順手將鐵門輕帶上留縫，免得吵鬧引鄰居圍觀。",
             instructorHint: "觸發 BE-2B〈退路反鎖〉：老舊防盜門帶上即自動扣鎖，切斷全隊緊急撤離動線（手冊 p.111）。",
             stats: { safety: -50, control: -20, team: -15, stress: 25 },
             mistake: "節點 4（致命疏失）：顧及隱私順手帶上防盜門導致反鎖，封死撤離動線（手冊 p.111）。",
@@ -613,7 +613,7 @@ window.CASE_01 = {
       roleChoices: {
         emt: [
           {
-            label: "「大哥別誤會，我們不是來抓你的，看地上碎玻璃怕你割到。我退半步給你空間，但雙手麻煩放桌上讓我們看得到好嗎？」",
+            label: "「不是來抓你，退半步給空間，雙手麻煩放桌上好嗎？」",
             instructorHint: "正確（完整落實手冊 p.108–109 DEFUSE：拉開距離、建立信任、同理確認需求並清楚設下安全界線）。",
             stats: { safety: 10, control: 18, team: 10, stress: -8 },
             flags: { defusedWell: true },
@@ -628,7 +628,7 @@ window.CASE_01 = {
             next: "node6_wheel"
           },
           {
-            label: "「大哥你先深呼吸冷靜下來，我們是來幫你檢查傷口的，你太太很擔心你，只要你配合量個血壓沒事我們馬上就走好不好？」",
+            label: "「大哥深呼吸，你太太很擔心，配合量血壓沒事就走。」",
             instructorHint: "逼真誘答（語氣極溫和，但踩中兩個高頻盲點：① 主動提起正在爭吵的『太太』戳中刺激引信；② 未設安全界線就急著要求量血壓，手冊 p.108–109）。",
             stats: { safety: -12, control: -22, team: -5, stress: 18 },
             flags: { defusedWell: false },
@@ -642,7 +642,7 @@ window.CASE_01 = {
             next: "node6_wheel"
           },
           {
-            label: "「好好好我們不打擾你，你坐著別動，我過去十秒鐘幫你快速把個脈、看一下手有沒有流血，確定沒事我們就收隊！」",
+            label: "「你坐著別動，我過去十秒鐘把脈看一下手傷就收隊。」",
             instructorHint: "逼真誘答（看似退讓安撫，卻未經同意跨入兩公尺攻擊半徑並試圖肢體碰觸，極易誘發防衛攻擊，手冊 p.108, p.224）。",
             stats: { safety: -22, control: -18, team: -5, stress: 18 },
             flags: { defusedWell: false },
@@ -658,7 +658,7 @@ window.CASE_01 = {
         ],
         volunteer: [
           {
-            label: "不和住戶對話，立刻大聲喊出來提醒位置：「顧學長、高剛警員！茶几右下角有一把推出刀片的美工刀！」同時把玄關退路空出來。",
+            label: "不和住戶對話，大喊通報茶几有刀並讓出玄關退路。",
             instructorHint: "正確（教科書 p.334「大聲通報、回覆確認」＋維持 One Voice 與門口退路暢通）。",
             stats: { safety: 12, control: 15, team: 18, stress: -5 },
             flags: { spottedKnife: true, defusedWell: true },
@@ -672,7 +672,7 @@ window.CASE_01 = {
             next: "node6_wheel"
           },
           {
-            label: "擔心大喊出來反而提醒住戶抓刀，趁他正專心跟學長講話時，自己放輕腳步繞過去把報紙下的美工刀先悄悄收走。",
+            label: "怕喊出來反提醒對方抓刀，趁他分心繞過去先悄悄收刀。",
             instructorHint: "逼真誘答（怕刺激對方的想法很常見，但無防穿刺裝備擅自靠近紅區徒手收刀且未通知隊友風險極高，手冊 p.114）。",
             stats: { safety: -25, control: -18, team: -15, stress: 22 },
             flags: { spottedKnife: false, exitClear: false },
@@ -686,7 +686,7 @@ window.CASE_01 = {
             next: "node6_wheel"
           },
           {
-            label: "立刻溫和開口轉移住戶注意力：「大哥我幫你拿杯溫水好不好？先坐回沙發休息一下，我們大家只是想幫你檢查手傷。」",
+            label: "溫和開口問要不要喝溫水轉移注意，讓大家先穩住場面。",
             instructorHint: "逼真誘答（看似體貼轉移焦點，卻破壞 One Voice 單一窗口且讓現場沒人知道茶几上藏著打開的美工刀，手冊 p.110, p.114）。",
             stats: { safety: -14, control: -15, team: -15, stress: 16 },
             flags: { spottedKnife: false },
@@ -734,7 +734,7 @@ window.CASE_01 = {
       roleChoices: {
         emt: [
           {
-            label: "大喊「有刀！快撤！」立刻沿著預留退路往門外拉開距離，必要時把急救包舉在身前擋一下，交給高剛警員處理。",
+            label: "喊「有刀！快撤！」沿預留退路撤出門外，交警員處理。",
             instructorHint: "正確（手冊 p.111 防禦與撤退優先於反擊、p.113 撤至冷區交武裝警力排除）。",
             checkExitAndGear: true,
             stats: { safety: 15, control: 15, team: 15, stress: -5 },
@@ -747,14 +747,14 @@ window.CASE_01 = {
             next: "ending_evaluation"
           },
           {
-            label: "見郝衝離茶几太近怕他閃不及，立刻從側後方上前試圖扣住住戶持刀手腕，配合高剛警員一起把刀壓下來！",
+            label: "怕郝衝閃不及，從側後方上前扣住持刀手腕助警壓制。",
             instructorHint: "觸發 BE-3〈熱血反傷與血體液暴露〉（出於救隊友心切仍違背手冊 p.111 撤退優先於反擊與 p.224 案例二徒手架住反傷）。",
             stats: { safety: -60, control: -20, stress: 30 },
             mistake: "突發 A（致命紅線）：面對持械攻擊貿然徒手衝上前奪刀架住，違反撤退優先於反擊原則（手冊 p.111, p.224）。",
             triggerBE: "be3_barehand_knife"
           },
           {
-            label: "舉起雙手掌心朝外穩住原地，保持冷靜沉聲喊道：「大哥把刀放下，我們馬上退開不靠近你，別衝動！」",
+            label: "舉起雙手掌心朝外穩站原地，沉聲喊大哥冷靜把刀放下。",
             instructorHint: "逼真誘答（看似標準降階姿勢，但對方已持刀逼近屬『危機階段』，停在原地不動光講話極易被揮砍，必須邊說邊立即後撤，手冊 p.106, p.110）。",
             stats: { safety: -28, control: -15, stress: 25 },
             mistake: "突發 A：對方已持刀逼近卻停留原地企圖以口頭安撫化解，未立即拉開動態安全距離撤退（手冊 p.106, p.110）。",
@@ -769,7 +769,7 @@ window.CASE_01 = {
         ],
         volunteer: [
           {
-            label: "立刻大喊「有刀！全隊往門外撤！」牢牢拉開玄關大門並側身讓出樓梯通道，接應老顧與郝衝撤離並準備通報。",
+            label: "喊「有刀快撤！」牢牢拉開玄關大門側身讓道接應撤離。",
             instructorHint: "正確（協勤最佳掩護：不衝進紅區添亂，第一時間撐開撤離動線接應前線安全退至冷區，手冊 p.111, p.113）。",
             checkExitAndGear: true,
             stats: { safety: 15, control: 15, team: 18, stress: -5 },
@@ -782,14 +782,14 @@ window.CASE_01 = {
             next: "ending_evaluation"
           },
           {
-            label: "見屋內郝衝差點躲不及，順手舉起硬殼急救包衝進客廳想從側面擋開住戶手臂，替隊友爭取後撤空檔！",
+            label: "見郝衝躲不及，舉硬殼急救包衝進客廳擋開對方手臂。",
             instructorHint: "觸發 BE-3〈熱血反傷與血體液暴露〉（雖出於掩護同袍與拿急救包，但無防穿刺裝備主動衝向利器極易重傷且妨礙警力，手冊 p.111, p.224）。",
             stats: { safety: -60, control: -20, stress: 30 },
             mistake: "突發 A（致命紅線）：未著防穿刺裝備主動衝進持械紅區試圖擋刀架人（手冊 p.111, p.224）。",
             triggerBE: "be3_barehand_knife"
           },
           {
-            label: "站在玄關門框中間高聲向屋裡喊：「大哥冷靜別拿刀！我們全部往後退了，千萬別傷到自己！」試圖幫學長分散注意。",
+            label: "站玄關門框中高聲向屋裡喊話安撫，替學長分散注意。",
             instructorHint: "逼真誘答（看似幫學長分神喊話，卻正好堵在狹窄玄關門口擋住屋內警消緊急後撤動線，手冊 p.111）。",
             stats: { safety: -22, control: -15, team: -15, stress: 22 },
             mistake: "突發 A：緊急撤退瞬間站於窄門正中央喊話，反而阻礙屋內警消撤離通道（手冊 p.111）。",
@@ -822,7 +822,7 @@ window.CASE_01 = {
       roleChoices: {
         emt: [
           {
-            label: "堅決不關門！立刻側退至玄關厚實的水泥門柱後方掩護，同時喊門外協勤把圍觀鄰居與太太帶往樓梯下安全處。",
+            label: "絕不關門！退水泥門柱後掩護，喊門外帶開鄰居與太太。",
             instructorHint: "正確（手冊 p.70, p.111：絕不關門斷退路、找水泥牆等硬『掩護 Cover』、疏散圍觀與家屬）。",
             stats: { safety: 15, control: 15, team: 15, stress: -5 },
             response: {
@@ -834,14 +834,14 @@ window.CASE_01 = {
             next: "ending_evaluation"
           },
           {
-            label: "看鄰居越圍越多顯然是刺激他的主因，先暫時把大門虛掩帶上隔開外頭視線，同時安撫夫妻倆先坐下來談。",
+            label: "看鄰居圍觀最刺激他，先把大門虛掩隔開視線再好好談。",
             instructorHint: "觸發 BE-5〈自斷後路〉（看似合理的移除刺激源做法，但虛掩帶門反鎖會讓全隊陷入密閉危局，應改於門外疏散鄰居，手冊 p.111）。",
             stats: { safety: -55, control: -25, stress: 30 },
             mistake: "突發 B（致命紅線）：為隔開圍觀者而順從帶上大門，導致團隊受困密閉高風險空間（手冊 p.111）。",
             triggerBE: "be5_shut_door"
           },
           {
-            label: "不關大門，但動作飛快閃進客廳一旁的塑膠折疊拉門與長窗簾後面，先避開他的視線與投擲鎖定再重整站位。",
+            label: "不關門，立刻閃進客廳塑膠折疊拉門與窗簾後躲避視線。",
             instructorHint: "逼真誘答（記得不關門，但誤將僅遮視線的『掩蔽 Concealment』當成能物理擋擊的『掩護 Cover』，手冊 p.70, p.111）。",
             stats: { safety: -20, control: -10, stress: 18 },
             mistake: "突發 B：誤把無法擋擊的塑膠拉門與窗簾「掩蔽（Concealment）」當成「掩護（Cover）」（手冊 p.70, p.111）。",
@@ -856,7 +856,7 @@ window.CASE_01 = {
         ],
         volunteer: [
           {
-            label: "絕不關門！揮手請圍觀鄰居先退回三樓，立刻護著衝出來的太太退至樓梯水泥轉角牆後方，同時把大門留給屋內隊友撤退。",
+            label: "絕不關門！揮手請圍觀鄰居退三樓、護太太退水泥牆後。",
             instructorHint: "正確（守住不關門底線、管理圍觀者與隔離干擾源，並選用水泥牆作硬掩護 Cover，手冊 p.70, p.111）。",
             stats: { safety: 15, control: 15, team: 18, stress: -5 },
             response: {
@@ -868,14 +868,14 @@ window.CASE_01 = {
             next: "ending_evaluation"
           },
           {
-            label: "看住戶因為鄰居圍觀快要砸東西，先從門外順手把鐵門虛掩帶上幫屋裡隔開視線，自己守在外面等學長叫開門。",
+            label: "看鄰居圍觀快惹怒他，從門外把鐵門虛掩隔開外頭視線。",
             instructorHint: "觸發 BE-5〈自斷後路〉（老舊防盜門帶上即可能扣鎖且封死屋內人員撤退路線，應疏散門外鄰居而非關門，手冊 p.111）。",
             stats: { safety: -55, control: -25, stress: 30 },
             mistake: "突發 B（致命紅線）：為隔絕鄰居視線將玄關大門帶上，封死屋內隊友緊急退路（手冊 p.111）。",
             triggerBE: "be5_shut_door"
           },
           {
-            label: "不關大門，但趕緊拉著受驚的太太就近蹲躲到梯廳角落的大瓦楞紙箱與曬衣布簾後面，先避開住戶視線。",
+            label: "不關門，趕緊拉受驚太太蹲躲到梯廳大紙箱與布簾後方。",
             instructorHint: "逼真誘答（記得不關門也護了家屬，但紙箱布簾僅是『掩蔽 Concealment』擋不住飛砸重物，須退至水泥牆『掩護 Cover』，手冊 p.70, p.111）。",
             stats: { safety: -20, control: -10, stress: 18 },
             mistake: "突發 B：誤把紙箱布簾「掩蔽（Concealment）」當成可擋衝擊的「掩護（Cover）」（手冊 p.70, p.111）。",
@@ -908,7 +908,7 @@ window.CASE_01 = {
       roleChoices: {
         emt: [
           {
-            label: "「先戴好手套口罩測血糖跟血氧！如果要上擔架固定，讓他平躺朝上、約束帶綁在床架上，派一個人專門盯呼吸！」",
+            label: "戴防護先測血糖血氧！仰躺綁床架並派專人緊盯呼吸。",
             instructorHint: "正確（教科書 p.338 低血糖常表現為行為異常、p.337 仰臥面朝上＋綁床架非床欄；手冊 p.112 防體位性窒息）。",
             checkStandardPPE: true,
             stats: { safety: 15, control: 18, team: 15, stress: -8 },
@@ -921,14 +921,14 @@ window.CASE_01 = {
             next: "ending_evaluation"
           },
           {
-            label: "「他掙扎力氣太大怕翻倒擔架，先請警員協助面朝下壓穩並固定四肢快速帶離客廳，到一樓冷區再翻正面評估！」",
+            label: "掙扎太兇怕翻床，先面朝下壓穩固定帶到一樓再翻正面。",
             instructorHint: "觸發 BE-6〈體位性窒息危機〉（看似『先撤冷區再翻正』很有效率，但嚴禁面朝下趴姿約束運送，極易在搬運途中窒息猝死，手冊 p.112）。",
             stats: { safety: -20, control: -55, team: -20, stress: 30 },
             mistake: "突發 C（致命紅線）：為求快速撤離採面朝下趴姿約束運送，引發體位性窒息風險且漏判低血糖（手冊 p.112）。",
             triggerBE: "be6_positional_asphyxia"
           },
           {
-            label: "「客廳燈光太暗又怕有玻璃，先用約束帶快速繞在擔架床欄上穩住他抬下樓，進救護車空間亮一點再來測血糖跟血氧！」",
+            label: "屋裡太暗又有玻璃，先綁擔架床欄抬下樓上車再測血糖。",
             instructorHint: "逼真誘答（看似考量照明與玻璃很有道理，但踩了兩個實務地雷：① 延誤致命低血糖即時處置；② 約束帶綁在活動床欄不穩且難快拆，手冊 p.112；教科書 p.337）。",
             stats: { safety: -18, control: -22, team: -10, stress: 18 },
             mistake: "突發 C：延誤低血糖即時評估，且將約束帶誤固定於活動床欄（應固定於床架並可快速移除，手冊 p.112；教科書 p.337）。",
@@ -943,7 +943,7 @@ window.CASE_01 = {
         ],
         volunteer: [
           {
-            label: "立刻遞出血糖機與約束帶提醒學長：「他有糖尿病又狂冒冷汗，要不要先測血糖？固定時我們讓他朝上平躺綁在床架，我幫你看著呼吸！」",
+            label: "遞出血糖機提醒先測血糖，提議仰躺綁床架由我盯呼吸。",
             instructorHint: "正確（協勤發揮守望相助與器材支援價值：提醒低血糖線索＋提醒仰臥綁床架與盯呼吸，手冊 p.112, p.114；教科書 p.337–338）。",
             checkStandardPPE: true,
             stats: { safety: 15, control: 18, team: 18, stress: -8 },
@@ -956,14 +956,14 @@ window.CASE_01 = {
             next: "ending_evaluation"
           },
           {
-            label: "看他踢打得太兇怕學長被踹傷，幫忙上前建議：「學長，先請警員讓他背銬面朝下壓穩固定帶下樓，進救護車比較安全再翻正面吧！」",
+            label: "看他踢打太兇，建議先背銬面朝下固定搬上車再翻正面。",
             instructorHint: "觸發 BE-6〈體位性窒息危機〉（即便預計上車再翻正，面朝下趴姿約束搬運過程即可能造成窒息猝死，手冊 p.112, p.114）。",
             stats: { safety: -20, control: -55, team: -20, stress: 30 },
             mistake: "突發 C（致命紅線）：建議並協助採面朝下背銬趴姿搬運，造成體位性窒息危機（手冊 p.112）。",
             triggerBE: "be6_positional_asphyxia"
           },
           {
-            label: "為了幫學長爭取上車時間，趕緊拿約束帶先幫他把雙手穩穩繞綁在擔架兩側的活動床欄上，提議到車上亮處再驗血糖。",
+            label: "為爭取時間先將雙手綁床欄，提議上車亮處再驗血糖。",
             instructorHint: "逼真誘答（出於熱心分勞，但約束帶不可固定於活動床欄，且糖尿病冒冷汗應提醒現場即刻測血糖，教科書 p.337–338）。",
             stats: { safety: -18, control: -22, team: -10, stress: 18 },
             mistake: "突發 C：將約束帶誤綁於活動床欄且未提醒即刻評估糖尿病低血糖（教科書 p.337–338）。",
@@ -996,7 +996,7 @@ window.CASE_01 = {
       roleChoices: {
         emt: [
           {
-            label: "保持面向狗不轉身！把硬殼急救包橫在身前擋開，退過門檻順手帶門把狗隔在屋內，拿手電筒照亮樓梯雜物一步一步退回三樓。",
+            label: "面向狗用急救包擋開、退過門帶門阻隔，開手電筒下樓。",
             instructorHint: "正確（手冊 p.29 犬隻危害、p.110–111 以器材與門扇阻隔防禦、光源不足開照明防踩空雜物梯）。",
             stats: { safety: 15, control: 15, team: 16, stress: -5 },
             response: {
@@ -1008,14 +1008,14 @@ window.CASE_01 = {
             next: "ending_evaluation"
           },
           {
-            label: "狗已經撲到眼前來不及開燈，立刻轉身帶隊照剛才上來的路快速衝下四樓樓梯，先脫離咬擊範圍再說！",
+            label: "狗撲到眼前來不及開燈，轉身憑記憶快速衝下樓梯避咬。",
             instructorHint: "觸發 BE-7〈摸黑踩空摔傷／犬咬危機〉（背對快跑會刺激犬隻追咬，且無照明衝進雜物樓梯極易踩空翻滾重傷，手冊 p.29, p.110–111）。",
             stats: { safety: -58, control: -20, stress: 30 },
             mistake: "突發 D（致命失誤）：面對未拴犬隻背對奔跑且未照明確認昏暗雜物梯動線，導致踩空摔傷（手冊 p.29, p.110–111）。",
             triggerBE: "be7_dog_stairs"
           },
           {
-            label: "趁狗剛衝出來還沒站穩，靠著身上厚手套彎腰去抓牠脖子上的項圈把狗拉住，好讓後方隊友安全撤出門外。",
+            label: "靠厚手套趁狗沒站穩彎腰抓項圈拉住，掩護隊友先撤離。",
             instructorHint: "逼真誘答（看似靠厚手套掩護隊友很英勇，但受驚大型犬咬合力極強，絕不可徒手抓扯，應以器材／門扇阻隔撤離，手冊 p.29, p.111）。",
             stats: { safety: -24, control: -15, team: -10, stress: 20 },
             mistake: "突發 D：試圖徒手抓扯受驚大型犬項圈而非以器材或門扇阻隔撤離（手冊 p.29, p.111）。",
@@ -1030,7 +1030,7 @@ window.CASE_01 = {
         ],
         volunteer: [
           {
-            label: "立刻開手電筒照亮昏暗階梯與鞋櫃邊緣，喊住大家「看腳下別跑！」並扶穩門把，等學長退過門檻後反手帶門把狗擋在屋內。",
+            label: "開手電筒照亮昏暗階梯與鞋櫃喊別跑，待學長退出帶門。",
             instructorHint: "正確（協勤最佳掩護：搶先照明雜物梯防隊友踩空，並配合帶門阻隔犬隻，手冊 p.29, p.110–111）。",
             stats: { safety: 15, control: 15, team: 18, stress: -5 },
             response: {
@@ -1042,14 +1042,14 @@ window.CASE_01 = {
             next: "ending_evaluation"
           },
           {
-            label: "為了立刻幫屋內隊友清出樓梯空間，轉身憑記憶快速往三樓樓梯下衝並回頭喊大家快跟上！",
+            label: "為幫學長清空樓梯空間，轉身憑記憶先快步衝回三樓。",
             instructorHint: "觸發 BE-7〈摸黑踩空摔傷／犬咬危機〉（雖出於讓路好意，但熄燈雜物梯憑記憶快跑極易絆倒滾落重傷，手冊 p.110–111）。",
             stats: { safety: -58, control: -20, stress: 30 },
             mistake: "突發 D（致命失誤）：熄燈後未先開照明確認雜物梯便轉身快跑，導致踩空摔傷（手冊 p.110–111）。",
             triggerBE: "be7_dog_stairs"
           },
           {
-            label: "家裡養的狗通常聽得懂安撫，站在門邊蹲低伸手安撫牠、想順手拉住項圈，幫學長解圍。",
+            label: "家犬聽得懂安撫，在門邊蹲低伸手安撫並試著拉住項圈。",
             instructorHint: "逼真誘答（平常對溫馴寵物有效，但在主人情緒失控高壓現場犬隻會強烈護主攻擊陌生人，應以門扇阻隔撤離，手冊 p.29）。",
             stats: { safety: -24, control: -15, team: -10, stress: 20 },
             mistake: "突發 D：對高壓現場下受驚護主犬隻伸手安撫抓項圈，暴露於嚴重咬傷風險（手冊 p.29）。",

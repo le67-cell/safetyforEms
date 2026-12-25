@@ -8,13 +8,13 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "1.3.0",
+  version: "1.4.0",
 
   /**
    * 教官模式 PIN 碼（避免學員手機自學時誤開劇透或跳關）
-   * 預設為 1190，教官可自行更改為任意 4~8 碼數字。
+   * 教官可自行於此處更改為任意 4~8 碼數字。
    */
-  instructorPin: "1190",
+  instructorPin: "7119",
 
   /**
    * 預設玩家代號（武俠諧音梗）

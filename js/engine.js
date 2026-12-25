@@ -522,13 +522,20 @@
       $("screen-" + s).classList.toggle("hidden", s !== name);
     });
     const inGame = name !== "title";
+    document.body.classList.toggle("is-playing", name === "play");
     $("btn-home").classList.toggle("hidden", !inGame);
+    if ($("m-btn-home")) $("m-btn-home").classList.toggle("hidden", !inGame);
     $("btn-undo").classList.toggle("hidden", name !== "play" || !state || state.history.length === 0);
+
+    // 切換畫面時自動收合手機展開中的詳細 HUD
+    const hudEl = $("hud-bar");
+    if (hudEl) hudEl.classList.remove("is-mobile-expanded");
+    if ($("btn-hud-expand")) $("btn-hud-expand").setAttribute("aria-expanded", "false");
 
     if (AUDIO && name === "title") {
       AUDIO.setTrack("station");
     }
-    if (name === "be" || name === "summary") {
+    if (name === "be" || name === "summary" || name === "play") {
       window.scrollTo({ top: 0, behavior: "instant" });
     }
   }
@@ -845,6 +852,29 @@
       });
       rack.appendChild(btn);
     });
+
+    // 同步手機單行迷你 HUD 數值與裝備完成數
+    const shortMap = {
+      safety: (statLabels.safety || "安全防護").slice(0, 2),
+      control: (statLabels.control || "現場掌控").slice(-2),
+      team: (statLabels.team || "團隊協作").slice(-2)
+    };
+    if ($("m-lbl-safety")) $("m-lbl-safety").textContent = shortMap.safety;
+    if ($("m-lbl-control")) $("m-lbl-control").textContent = shortMap.control;
+    if ($("m-lbl-team")) $("m-lbl-team").textContent = shortMap.team;
+    if ($("m-val-safety")) $("m-val-safety").textContent = String(state.stats.safety);
+    if ($("m-val-control")) $("m-val-control").textContent = String(state.stats.control);
+    if ($("m-val-team")) $("m-val-team").textContent = String(state.stats.team);
+    if ($("m-val-stress")) $("m-val-stress").textContent = String(state.stats.stress);
+    const mSm = getStressMeta(state.stats.stress);
+    if ($("m-stress-tag")) $("m-stress-tag").textContent = mSm.shortTag;
+    if ($("m-chip-stress")) {
+      $("m-chip-stress").classList.remove("stress-low", "stress-mid", "stress-high");
+      $("m-chip-stress").classList.add("stress-" + mSm.tier);
+    }
+    const ppeCat = getPpeCatalog();
+    const ppeOnCount = ppeCat.filter((it) => state.ppe[it.id] === "on").length;
+    if ($("m-ppe-count")) $("m-ppe-count").textContent = `檢核 ${ppeOnCount}/${ppeCat.length}`;
 
     $("btn-undo").classList.toggle("hidden", state.history.length === 0);
   }
@@ -2308,15 +2338,78 @@
       const lbl = $("font-size-label");
       if (btn) btn.classList.toggle("is-active-toggle", largeTextOn);
       if (lbl) lbl.textContent = largeTextOn ? "標準字" : "大字";
+      if ($("m-font-size-state")) $("m-font-size-state").textContent = largeTextOn ? "目前：大字級" : "目前：標準字";
     }
     syncFontSizeUI();
 
+    function toggleFontSize() {
+      largeTextOn = !largeTextOn;
+      syncFontSizeUI();
+      saveUiPrefs({ largeText: largeTextOn });
+      if (AUDIO) AUDIO.playSfx("select");
+    }
+
     if ($("btn-font-size")) {
-      $("btn-font-size").addEventListener("click", () => {
-        largeTextOn = !largeTextOn;
-        syncFontSizeUI();
-        saveUiPrefs({ largeText: largeTextOn });
+      $("btn-font-size").addEventListener("click", toggleFontSize);
+    }
+
+    // 手機單行 HUD 展開／收合切換
+    if ($("btn-hud-expand") && $("hud-bar")) {
+      $("btn-hud-expand").addEventListener("click", () => {
+        const exp = $("hud-bar").classList.toggle("is-mobile-expanded");
+        $("btn-hud-expand").setAttribute("aria-expanded", exp ? "true" : "false");
         if (AUDIO) AUDIO.playSfx("select");
+      });
+    }
+
+    // 手機精簡選單抽屜按鈕串接
+    if ($("btn-mobile-menu")) {
+      $("btn-mobile-menu").addEventListener("click", () => {
+        syncFontSizeUI();
+        openModal("modal-mobile-menu");
+      });
+    }
+    if ($("m-btn-font-size")) {
+      $("m-btn-font-size").addEventListener("click", () => {
+        toggleFontSize();
+      });
+    }
+    if ($("m-btn-audio-settings")) {
+      $("m-btn-audio-settings").addEventListener("click", () => {
+        closeModal("modal-mobile-menu");
+        if (AUDIO) syncAudioUI(AUDIO.getPrefs());
+        openModal("modal-audio");
+      });
+    }
+    if ($("m-btn-profiles")) {
+      $("m-btn-profiles").addEventListener("click", () => {
+        closeModal("modal-mobile-menu");
+        renderProfilesModal();
+        openModal("modal-profiles");
+      });
+    }
+    if ($("m-btn-codex")) {
+      $("m-btn-codex").addEventListener("click", () => {
+        closeModal("modal-mobile-menu");
+        renderCodexModal(activeCase.id);
+        openModal("modal-codex");
+      });
+    }
+    if ($("m-btn-home")) {
+      $("m-btn-home").addEventListener("click", () => {
+        closeModal("modal-mobile-menu");
+        renderTitleScreen();
+        showScreen("title");
+      });
+    }
+    if ($("m-btn-instructor")) {
+      $("m-btn-instructor").addEventListener("click", () => {
+        closeModal("modal-mobile-menu");
+        renderInstructorModal();
+        openModal("modal-instructor");
+        if (!instructor.unlocked) {
+          setTimeout(() => $("input-inst-pin").focus(), 50);
+        }
       });
     }
 

@@ -24,7 +24,7 @@
 
       <div class="top-actions">
         <span id="instructor-badge" class="instructor-active-pill hidden">教官模式</span>
-        <button id="btn-font-size" class="tool-btn" type="button" title="一鍵切換標準字級與大字級（無需密碼，自動記憶）">
+        <button id="btn-font-size" class="tool-btn desktop-only-tool" type="button" title="一鍵切換標準字級與大字級（無需密碼，自動記憶）">
           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 19L9.5 5L15 19"></path>
             <path d="M6.2 14.5H12.8"></path>
@@ -32,6 +32,13 @@
             <path d="M15.5 11H21.5"></path>
           </svg>
           <span id="font-size-label">大字</span>
+        </button>
+        <button id="btn-undo" class="tool-btn hidden" type="button" title="回溯上一個關鍵選擇">
+          <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 14 4 9 9 4"></polyline>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+          <span>回溯</span>
         </button>
         <button id="btn-audio-toggle" class="tool-btn audio-muted" type="button" title="預設靜音，點擊開啟／關閉背景音樂與音效">
           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -41,7 +48,7 @@
           </svg>
           <span>靜音</span>
         </button>
-        <button id="btn-audio-settings" class="tool-btn" type="button" title="調整背景音樂、音效音量與動態效果">
+        <button id="btn-audio-settings" class="tool-btn desktop-only-tool" type="button" title="調整背景音樂、音效音量與動態效果">
           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="4" y1="6" x2="20" y2="6"></line>
             <circle cx="9" cy="6" r="2"></circle>
@@ -52,14 +59,7 @@
           </svg>
           <span>音量</span>
         </button>
-        <button id="btn-undo" class="tool-btn hidden" type="button" title="回溯上一個關鍵選擇">
-          <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="9 14 4 9 9 4"></polyline>
-            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
-          </svg>
-          <span>回溯</span>
-        </button>
-        <button id="btn-profiles" class="tool-btn" type="button" title="檢視常駐執勤小隊人物誌">
+        <button id="btn-profiles" class="tool-btn desktop-only-tool" type="button" title="檢視常駐執勤小隊人物誌">
           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
             <circle cx="9" cy="7" r="4"></circle>
@@ -68,7 +68,7 @@
           </svg>
           <span>人物</span>
         </button>
-        <button id="btn-codex" class="tool-btn" type="button" title="檢視已解鎖結局與事件圖鑑">
+        <button id="btn-codex" class="tool-btn desktop-only-tool" type="button" title="檢視已解鎖結局與事件圖鑑">
           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
@@ -77,7 +77,7 @@
           </svg>
           <span>圖鑑</span>
         </button>
-        <button id="btn-instructor" class="tool-btn" type="button" title="開啟課堂教官模式（需 PIN 碼）">
+        <button id="btn-instructor" class="tool-btn desktop-only-tool" type="button" title="開啟課堂教官模式（需 PIN 碼）">
           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="8" cy="15" r="4"></circle>
             <path d="M10.85 12.15L19 4"></path>
@@ -86,12 +86,20 @@
           </svg>
           <span>教官</span>
         </button>
-        <button id="btn-home" class="tool-btn hidden" type="button" title="返回開局標題頁">
+        <button id="btn-home" class="tool-btn desktop-only-tool hidden" type="button" title="返回開局標題頁">
           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 10.5L12 3l9 7.5"></path>
             <path d="M5 9.5V20h14V9.5"></path>
           </svg>
           <span>首頁</span>
+        </button>
+        <button id="btn-mobile-menu" class="tool-btn mobile-only-tool" type="button" title="開啟字級、人物、圖鑑與設定選單">
+          <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+          </svg>
+          <span>選單</span>
         </button>
       </div>
     </header>
@@ -168,8 +176,21 @@
          畫面二：遊戲主舞台（Play Screen）
          ========================================================= -->
     <main id="screen-play" class="screen screen-play hidden">
-      <!-- 狀態列＋四項個人防護裝備 HUD -->
-      <section class="hud-bar ink-panel" aria-label="即時狀態與個人防護裝備欄">
+      <!-- 狀態列＋四項個人防護裝備 HUD（手機端預設收合為單行迷你條，點「檢核」可展開） -->
+      <section id="hud-bar" class="hud-bar ink-panel" aria-label="即時狀態與個人防護裝備欄">
+        <div id="hud-mobile-summary" class="hud-mobile-summary">
+          <div class="mhud-chips">
+            <span class="mhud-chip"><em id="m-lbl-safety">安全</em><b id="m-val-safety">80</b></span>
+            <span class="mhud-chip"><em id="m-lbl-control">掌控</em><b id="m-val-control">50</b></span>
+            <span class="mhud-chip"><em id="m-lbl-team">協作</em><b id="m-val-team">60</b></span>
+            <span id="m-chip-stress" class="mhud-chip mhud-stress stress-low"><em>壓</em><i id="m-stress-tag">穩</i><b id="m-val-stress">20</b></span>
+          </div>
+          <button id="btn-hud-expand" class="mhud-expand-btn" type="button" aria-expanded="false" title="展開或收合詳細裝備檢核欄">
+            <span id="m-ppe-count">檢核 0/4</span>
+            <span class="mhud-caret" aria-hidden="true">▾</span>
+          </button>
+        </div>
+
         <div class="hud-identity">
           <div class="hud-avatar-wrap">
             <img id="hud-avatar-img" src="assets/characters/player_avatar.png" alt="執勤頭像" />
@@ -536,9 +557,9 @@
           <button class="modal-close" data-close-modal="modal-instructor" type="button" aria-label="關閉">✕</button>
         </div>
 
-        <!-- 未解鎖狀態：輸入 PIN 碼 -->
+        <!-- 未解鎖狀態：輸入 PIN 碼（絕不於畫面洩漏密碼） -->
         <div id="inst-lock-view" class="inst-lock-view">
-          <p class="modal-desc">為避免學員手機自學時誤開劇透或跳關，請輸入教官 PIN 碼解鎖課堂工具（預設 <code>1190</code>，可於 <code>js/config.js</code> 修改）。</p>
+          <p class="modal-desc">此為課堂教官專用控制工具，請輸入教官 PIN 碼解鎖。</p>
           <div class="pin-row">
             <input id="input-inst-pin" class="ink-input" type="password" inputmode="numeric" maxlength="10" placeholder="請輸入教官 PIN 碼" />
             <button id="btn-unlock-inst" class="primary-btn" type="button">解鎖</button>
@@ -756,6 +777,52 @@
         <p class="profiles-ethics-note">※ 為避免提前劇透案情與對個案產生刻板印象，人物誌僅收錄常駐執勤小隊 4 名成員；各卷病患、家屬與院端人員皆採匿名去識別化方式於臨場出場。</p>
         <div class="inst-footer">
           <button class="primary-btn" data-close-modal="modal-profiles" type="button">關閉</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         彈窗 7：手機版精簡功能選單（收合頂欄工具釋放遊戲視窗空間）
+         ========================================================= -->
+    <div id="modal-mobile-menu" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title">
+      <div class="modal-box ink-panel modal-compact">
+        <div class="modal-head">
+          <h3 id="mobile-menu-title" class="modal-title-inline">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+            <span>執勤功能選單</span>
+          </h3>
+          <button class="modal-close" data-close-modal="modal-mobile-menu" type="button" aria-label="關閉">✕</button>
+        </div>
+        <div class="mobile-menu-list">
+          <button id="m-btn-font-size" class="mobile-menu-btn" type="button">
+            <span>切換字體大小</span>
+            <strong id="m-font-size-state">目前：標準字</strong>
+          </button>
+          <button id="m-btn-audio-settings" class="mobile-menu-btn" type="button">
+            <span>音量與動畫設定</span>
+            <span>調整 BGM／音效</span>
+          </button>
+          <button id="m-btn-profiles" class="mobile-menu-btn" type="button">
+            <span>常駐小隊人物誌</span>
+            <span>4 名固定班底</span>
+          </button>
+          <button id="m-btn-codex" class="mobile-menu-btn" type="button">
+            <span>演練圖鑑與紀錄</span>
+            <span>檢視各卷進度</span>
+          </button>
+          <button id="m-btn-home" class="mobile-menu-btn hidden" type="button">
+            <span>返回首頁／切換卷宗</span>
+            <span>進度自動暫存</span>
+          </button>
+          <div class="mobile-menu-divider"></div>
+          <button id="m-btn-instructor" class="mobile-menu-btn mobile-menu-inst" type="button">
+            <span>課堂教官工具</span>
+            <span>需 PIN 碼</span>
+          </button>
         </div>
       </div>
     </div>
