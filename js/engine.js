@@ -16,7 +16,7 @@
   "use strict";
 
   const CFG = window.GAME_CONFIG;
-  const CASES = [window.CASE_01, window.CASE_02].filter(Boolean);
+  const CASES = [window.CASE_01, window.CASE_02, window.CASE_03].filter(Boolean);
   window.GAME_CASES = CASES;
   const AUDIO = window.AUDIO_ENGINE;
   const LEGACY_SAVE_KEY = "ems_hero_save_v1";
@@ -48,7 +48,10 @@
     helmet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a8 8 0 0 1 16 0v2H4v-2z"/><path d="M2.5 16h19"/><path d="M12 6v5M9 19c1.5 1.2 4.5 1.2 6 0"/></svg>`,
     strap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="6" height="8" rx="1.5"/><rect x="15" y="8" width="6" height="8" rx="1.5"/><path d="M9 12h6"/><path d="M12 9v6"/><path d="M6 4v4M18 4v4M6 16v4M18 16v4"/></svg>`,
     lock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.4"/></svg>`,
-    airway: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>`
+    airway: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>`,
+    ambulance: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h12v9H2z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/><path d="M8 9.5v4M6 11.5h4"/></svg>`,
+    cone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l6 16H6L12 3z"/><path d="M4 19h16"/><path d="M9.3 10h5.4M7.8 14h8.4"/></svg>`,
+    shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>`
   };
 
   function getCaseById(caseId) {
@@ -857,6 +860,7 @@
     return {
       requiredCount: reqCount,
       controlBonus: bonus,
+      controlLabel: getStatLabels().control || "現場掌控",
       foundIds: state.hazardsFound.slice(),
       completed: completed,
       timedMode: hazardTimedMode,
@@ -1040,7 +1044,6 @@
           <span class="role-card-tier">${role.badge}</span>
         </div>
         <p class="role-card-desc">${role.summary}</p>
-        <div class="role-card-redline">紅線：${role.redline}</div>
       `;
       btn.addEventListener("click", () => {
         selectedTitleRoleId = role.id;
@@ -1971,7 +1974,36 @@
       }
     }
 
-    // 結尾插圖：平安歸隊顯示「全員返隊合影（含主角與所有弟兄）」；若由事故結局中止則顯示對應警示定格
+    // 隱藏跨專業默契彩蛋（例如卷三林芝薇熱豆漿＋未來加入救護志工伏筆）
+    const jrEl = $("summary-junior-epilogue");
+    if (jrEl) {
+      const ep = activeCase.juniorEpilogue;
+      const reqOk =
+        ep &&
+        !endedViaBE &&
+        (!ep.forbidFlag || !state.flags[ep.forbidFlag]) &&
+        (Array.isArray(ep.requiredFlags)
+          ? ep.requiredFlags.every((fk) => Boolean(state.flags[fk]))
+          : typeof ep.minValue === "number"
+            ? Number(state.flags[ep.flagKey] || 0) >= ep.minValue
+            : Boolean(state.flags[ep.flagKey]));
+      if (reqOk) {
+        jrEl.innerHTML = `
+          <img class="junior-epilogue-avatar" alt="${ep.speakerName || "搭檔"}" />
+          <div class="junior-epilogue-body">
+            <span class="junior-epilogue-badge">${ep.badge || "跨專業默契彩蛋"}</span>
+            <p class="junior-epilogue-text">${interpolate(ep.text)}</p>
+          </div>`;
+        const jImg = jrEl.querySelector(".junior-epilogue-avatar");
+        if (jImg && ep.avatarKey) applyAssetSlot(jImg, "characters", ep.avatarKey);
+        jrEl.classList.remove("hidden");
+      } else {
+        jrEl.classList.add("hidden");
+        jrEl.innerHTML = "";
+      }
+    }
+
+    // 結尾插圖：平安歸隊顯示該卷專屬返隊合影（含主角與所有弟兄）；若由事故結局中止則顯示對應警示定格
     const sumCgImg = $("summary-cg-img");
     const sumCgCap = $("summary-cg-caption");
     if (sumCgImg) {
@@ -1980,9 +2012,9 @@
         sumCgImg.alt = "事故復盤警示插圖";
         if (sumCgCap) sumCgCap.textContent = "演練定格 — 每次出錯留在演練裡，就是為了真實出勤全部弟兄平安回家";
       } else {
-        applyAssetSlot(sumCgImg, "endings", "ending_safe_return");
+        applyAssetSlot(sumCgImg, "endings", activeCase.endingCgKey || "ending_safe_return");
         sumCgImg.alt = "全員平安返隊結尾插圖";
-        if (sumCgCap) sumCgCap.textContent = `${CFG.appTitle}｜${CFG.appSubtitleEn} — 清晨歸隊，全部弟兄平安回家`;
+        if (sumCgCap) sumCgCap.textContent = activeCase.endingCgCaption || `${CFG.appTitle}｜${CFG.appSubtitleEn} — 清晨歸隊，全部弟兄平安回家`;
       }
     }
 

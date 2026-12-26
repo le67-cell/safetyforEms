@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "1.5.1",
+  version: "1.6.0",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
 
@@ -67,7 +67,11 @@ window.GAME_CONFIG = {
       family_anxious: "assets/characters/family_anxious.png",
       player_avatar: "assets/characters/player_avatar.png",
       c2_friend_anxious: "assets/characters/c2_friend_anxious.png",
-      c2_er_doctor: "assets/characters/c2_er_doctor.png"
+      c2_er_doctor: "assets/characters/c2_er_doctor.png",
+      c3_nurse_casual: "assets/characters/c3_nurse_casual.png",
+      c3_nurse_vest: "assets/characters/c3_nurse_vest.png",
+      c3_nurse_hospital: "assets/characters/c3_nurse_hospital.png",
+      c3_bystander_umbrella: "assets/characters/c3_bystander_umbrella.png"
     },
     scenes: {
       station_night: "assets/scenes/station_night.jpg",
@@ -77,7 +81,9 @@ window.GAME_CONFIG = {
       station_dawn: "assets/scenes/station_dawn.jpg",
       c2_restaurant_2f: "assets/scenes/c2_restaurant_2f.jpg",
       c2_narrow_stairs: "assets/scenes/c2_narrow_stairs.jpg",
-      c2_ambulance_er: "assets/scenes/c2_ambulance_er.jpg"
+      c2_ambulance_er: "assets/scenes/c2_ambulance_er.jpg",
+      c3_rainy_road_crash: "assets/scenes/c3_rainy_road_crash.jpg",
+      c3_er_ambulance_bay: "assets/scenes/c3_er_ambulance_bay.jpg"
     },
     endings: {
       be1_hotzone: "assets/endings/be1_hotzone.jpg",
@@ -93,7 +99,13 @@ window.GAME_CONFIG = {
       c2_be2_waist_injury: "assets/endings/c2_be2_waist_injury.jpg",
       c2_be3_hide_incident: "assets/endings/c2_be3_hide_incident.jpg",
       c2_be4_stretcher_unlock: "assets/endings/c2_be4_stretcher_unlock.jpg",
-      c2_be5_missed_deterioration: "assets/endings/c2_be5_missed_deterioration.jpg"
+      c2_be5_missed_deterioration: "assets/endings/c2_be5_missed_deterioration.jpg",
+      c3_be1_intersection_crash: "assets/endings/c3_be1_intersection_crash.jpg",
+      c3_be2_crush_zone: "assets/endings/c3_be2_crush_zone.jpg",
+      c3_be3_no_vest_lane: "assets/endings/c3_be3_no_vest_lane.jpg",
+      c3_be4_ev_thermal: "assets/endings/c3_be4_ev_thermal.jpg",
+      c3_be5_reentry_gear: "assets/endings/c3_be5_reentry_gear.jpg",
+      c3_ending_er_dawn: "assets/endings/c3_ending_er_dawn.jpg"
     }
   },
 
@@ -144,6 +156,17 @@ window.GAME_CONFIG = {
       duty: "高風險暴力、失控住宅或交通戒護案件之警消合作窗口，負責先期排除暴力威脅與現場警戒。",
       traits: "剛直盡責、臨場警戒心高；有時執法口吻偏硬，需要救護同仁私下溝通分工與互補降階。",
       quote: "「這現場有風險，你們站我身後，等我確認安全再接手處置。」"
+    },
+    {
+      id: "nurse",
+      name: "林芝薇",
+      alias: "急診小師妹（諧音：見微知著）",
+      roleBadge: "轄區急診室護理師（未來志工夥伴）",
+      spriteKey: "c3_nurse_hospital",
+      isAvatar: false,
+      duty: "轄區醫院急診室護理師，於第三卷雨夜路口下班路過協助傷患結緣，後續卷次亦將以跨專業夥伴與救護志工身分持續協作。",
+      traits: "細心敏銳、臨床判斷紮實且遵守院外感控規範；遇緊急傷患熱心向前，亦虛心配合消防團隊的現場安全指揮。",
+      quote: "「急診室靠團隊、大馬路更靠先把防線守好——下次招救護志工，記得算我一個！」"
     }
   ],
 
