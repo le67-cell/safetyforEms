@@ -435,7 +435,7 @@ body.projector-mode .app-shell {
 
 .volume-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 11px;
 }
 
@@ -1540,6 +1540,152 @@ body.projector-mode .choice-btn {
 }
 
 /* ==========================================================================
+   ISBAR 依序組句交班元件
+   ========================================================================== */
+.isbar-composer {
+  background: rgba(244, 236, 222, 0.92);
+  border: 1.5px solid #bfa784;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.isbar-composer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.isbar-slots-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.isbar-progress-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #3a2d21;
+}
+
+.isbar-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.isbar-slot-pill {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1.5px dashed #9d8768;
+  background: rgba(255, 255, 255, 0.65);
+  color: #7c674f;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transition: all 0.14s ease;
+}
+
+.isbar-slot-pill.is-filled {
+  border-style: solid;
+  border-color: var(--seal-red);
+  background: var(--seal-red);
+  color: #fff8f0;
+}
+
+.isbar-arrow {
+  font-size: 0.78rem;
+  color: #8f7b62;
+}
+
+.isbar-ctrl-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.isbar-mini-btn {
+  padding: 4px 10px;
+  min-height: 30px;
+  font-size: 0.82rem;
+  color: #3b2e22;
+  border-color: #b79f7d;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.isbar-mini-btn:hover:not(:disabled) {
+  background: #fff5e6;
+  border-color: var(--seal-red);
+  color: var(--seal-red-dark);
+}
+
+.isbar-mini-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.isbar-submit-btn {
+  padding: 5px 14px;
+  min-height: 32px;
+  font-size: 0.88rem;
+}
+
+.isbar-submit-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+.isbar-preview {
+  background: #fffdf8;
+  border: 1px solid #d5c2a4;
+  border-radius: 7px;
+  padding: 7px 10px;
+  font-size: 0.92rem;
+  line-height: 1.48;
+  color: #241b14;
+  min-height: 38px;
+}
+
+.isbar-placeholder {
+  color: #7b6953;
+  font-size: 0.88rem;
+}
+
+.isbar-chunk {
+  display: inline;
+  margin-right: 4px;
+}
+
+.isbar-chunk b {
+  color: var(--seal-red);
+  margin-right: 2px;
+}
+
+.isbar-seg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.isbar-seg-btn.is-picked {
+  border-color: var(--jade-green);
+  background: #edf7f1;
+}
+
+.isbar-key.is-picked {
+  background: var(--jade-green);
+  color: #ffffff;
+}
+
+/* ==========================================================================
    事故結局（BE）嚴肅教官復盤頁面
    ========================================================================== */
 .be-card {
@@ -1780,7 +1926,7 @@ body.projector-mode .choice-btn {
   align-items: start;
 }
 
-/* 實況野球風正五邊形能力雷達圖＋獨立壓力負荷警戒條 */
+/* 正五邊形五維能力雷達圖＋獨立壓力負荷警戒條 */
 .summary-radar-wrap {
   width: 100%;
   max-width: 400px;
@@ -3114,6 +3260,11 @@ body.reduced-motion .hud-ecg-line {
   background: rgba(217, 155, 38, 0.12);
 }
 
+.codex-item.hidden-unlocked {
+  border-color: rgba(92, 214, 157, 0.7);
+  background: rgba(38, 128, 108, 0.22);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ink-ripple,
   .choice-btn,
@@ -3431,6 +3582,64 @@ body.reduced-motion .app-shell.anim-crisis-shake {
   }
   .screen-play.is-tactical-layout .tactical-tip {
     display: none;
+  }
+  .screen-play.is-isbar-layout .stage-wrap {
+    flex: 0 0 auto;
+    min-height: 92px;
+    max-height: 16dvh;
+  }
+  .screen-play.is-isbar-layout .dialogue-text {
+    font-size: 0.84rem;
+    line-height: 1.32;
+    margin-bottom: 4px;
+  }
+  .isbar-composer {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .isbar-progress-label {
+    font-size: 0.76rem;
+  }
+  .isbar-slot-pill {
+    width: 19px;
+    height: 19px;
+    font-size: 0.68rem;
+  }
+  .isbar-arrow {
+    font-size: 0.66rem;
+  }
+  .isbar-mini-btn {
+    padding: 2px 7px;
+    min-height: 24px;
+    font-size: 0.72rem;
+  }
+  .isbar-submit-btn {
+    padding: 3px 10px;
+    min-height: 26px;
+    font-size: 0.76rem;
+  }
+  .isbar-preview {
+    padding: 4px 7px;
+    font-size: 0.76rem;
+    line-height: 1.32;
+    min-height: 28px;
+    max-height: 54px;
+    overflow-y: auto;
+  }
+  .isbar-placeholder {
+    font-size: 0.74rem;
+  }
+  .isbar-seg-list {
+    gap: 4px;
+  }
+  .isbar-seg-btn {
+    padding: 5px 8px !important;
+    font-size: 0.81rem !important;
+    line-height: 1.28 !important;
+  }
+  .isbar-seg-btn .choice-tag {
+    font-size: 0.68rem;
+    padding: 1px 6px;
   }
   .hazard-scan-bar {
     padding: 3px 7px;

@@ -533,6 +533,13 @@
         playTone(940, "sine", now, 0.038, 0.11, sfxGain, 0.003);
         break;
       }
+      case "coAlarm": {
+        // 隨身氣體偵測器高頻急促三連蜂鳴警報（寫實但不拉長耳鳴）
+        [0, 0.14, 0.28, 0.56, 0.7].forEach((offset) => {
+          playTone(2850, "square", now + offset, 0.085, 0.16, sfxGain, 0.003);
+        });
+        break;
+      }
       case "hazardFound": {
         // 進門前找碴鎖定提示音
         playTone(659.25, "sine", now, 0.12, 0.16, sfxGain, 0.006);

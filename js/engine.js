@@ -16,7 +16,7 @@
   "use strict";
 
   const CFG = window.GAME_CONFIG;
-  const CASES = [window.CASE_01, window.CASE_02, window.CASE_03].filter(Boolean);
+  const CASES = [window.CASE_01, window.CASE_02, window.CASE_03, window.CASE_04].filter(Boolean);
   window.GAME_CASES = CASES;
   const AUDIO = window.AUDIO_ENGINE;
   const LEGACY_SAVE_KEY = "ems_hero_save_v1";
@@ -51,7 +51,11 @@
     airway: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>`,
     ambulance: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h12v9H2z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/><path d="M8 9.5v4M6 11.5h4"/></svg>`,
     cone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l6 16H6L12 3z"/><path d="M4 19h16"/><path d="M9.3 10h5.4M7.8 14h8.4"/></svg>`,
-    shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>`
+    shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>`,
+    detector: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><rect x="9" y="7" width="6" height="4" rx="1"/><circle cx="12" cy="16" r="1.6"/><path d="M3.5 8.5a5 5 0 0 0 0 7M20.5 8.5a5 5 0 0 1 0 7"/></svg>`,
+    evac: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
+    medical: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg>`,
+    oxygen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="15" rx="3"/><path d="M10 6V4a2 2 0 0 1 4 0v2"/><path d="M9 3h6"/><circle cx="12" cy="13.5" r="2.2"/></svg>`
   };
 
   function getCaseById(caseId) {
@@ -103,6 +107,7 @@
       rewindCount: 0,
       drawnEventId: null,
       selectedTacticalSpot: null, // 儲存 geomId（如 'safe' / 'head_lead'）
+      isbarPickedIds: [], // ISBAR 排序組句節點已點選段落 ID
       choiceOrders: {}, // 每局每個節點的隨機洗牌索引陣列，避免同節點重繪亂跳
       pendingResponse: null,
       activeBE: null,
@@ -133,13 +138,14 @@
 
   function normalizeCodexEntry(parsed) {
     if (!parsed || typeof parsed !== "object") {
-      return { beIds: [], eventIds: [], nearMissIds: [], clearedTiers: [], runs: 0 };
+      return { beIds: [], eventIds: [], nearMissIds: [], clearedTiers: [], hiddenUnlocked: false, runs: 0 };
     }
     return {
       beIds: Array.isArray(parsed.beIds) ? parsed.beIds : [],
       eventIds: Array.isArray(parsed.eventIds) ? parsed.eventIds : [],
       nearMissIds: Array.isArray(parsed.nearMissIds) ? parsed.nearMissIds : [],
       clearedTiers: Array.isArray(parsed.clearedTiers) ? parsed.clearedTiers : [],
+      hiddenUnlocked: Boolean(parsed.hiddenUnlocked),
       runs: Number(parsed.runs) || 0
     };
   }
@@ -499,7 +505,7 @@
       .join("");
 
     return `
-    <svg class="radar-svg" viewBox="0 0 390 322" role="img" aria-label="實況野球風五維能力正五邊形雷達圖" xmlns="http://www.w3.org/2000/svg">
+    <svg class="radar-svg" viewBox="0 0 390 322" role="img" aria-label="五維能力正五邊形雷達圖" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <radialGradient id="radarFillSafe" cx="50%" cy="50%" r="65%">
           <stop offset="0%" stop-color="#52b788" stop-opacity="0.22"/>
@@ -1210,6 +1216,7 @@
     state.rewindCount = (state.rewindCount || 0) + 1;
     state.drawnEventId = prev.drawnEventId;
     state.selectedTacticalSpot = prev.selectedTacticalSpot;
+    state.isbarPickedIds = [];
     state.pendingResponse = null;
     state.activeBE = null;
     state.isEnded = false;
@@ -1278,6 +1285,7 @@
     stageWrap.classList.toggle("has-overlay", mode === "tactical" || mode === "wheel");
     playScreen.classList.toggle("is-tactical-layout", mode === "tactical");
     playScreen.classList.toggle("is-wheel-layout", mode === "wheel");
+    playScreen.classList.toggle("is-isbar-layout", mode === "isbar");
 
     // 若警消已完成防穿刺背心著裝，且老顧正在嚴肅警戒時，仍維持標準執勤立繪為主，
     // 亦可在選配槽存在時顯示對應表情（此處嚴格使用劇本指定槽位）
@@ -1390,6 +1398,7 @@
         } else {
           state.nodeId = nextId;
           state.selectedTacticalSpot = null;
+          state.isbarPickedIds = [];
           saveGameSnapshot();
           renderCurrentNode();
         }
@@ -1398,8 +1407,15 @@
       return;
     }
 
-    // 2) 判斷該節點類型：整備 / 戰術圖 / 轉盤 / 一般分支或過場
-    const mode = node.type === "tactical" ? "tactical" : node.type === "wheel" ? "wheel" : "dialogue";
+    // 2) 判斷該節點類型：整備 / 戰術圖 / 轉盤 / ISBAR 組句交班 / 一般分支或過場
+    const mode =
+      node.type === "tactical"
+        ? "tactical"
+        : node.type === "wheel"
+        ? "wheel"
+        : node.type === "isbar_order"
+        ? "isbar"
+        : "dialogue";
 
     // 先依每局隨機洗牌取得選項（讓戰術圖標籤與選項列表 100% 同步）
     const rawChoices = node.roleChoices ? node.roleChoices[state.roleTier] : node.choices;
@@ -1418,6 +1434,12 @@
     const choicesEl = $("choices-container");
     choicesEl.innerHTML = "";
     choicesEl.classList.remove("grid-2col");
+
+    // --- 節點類型：ISBAR 依序組句交班（每局隨機洗牌段落，逐段湊成完整回報） ---
+    if (node.type === "isbar_order") {
+      renderIsbarOrderNode(node, choicesEl);
+      return;
+    }
 
     // --- 節點類型：出勤前整備（多選 2 次行動，每局隨機洗牌） ---
     if (node.type === "prep") {
@@ -1530,6 +1552,179 @@
 
   function sidForIdx(choices, sid) {
     return sid;
+  }
+
+  // -------------------------------------------------------------------------
+  // ISBAR 依序組句交班（逐段點選湊成完整回報，符合正確順序即答對）
+  // -------------------------------------------------------------------------
+  function renderIsbarOrderNode(node, choicesEl) {
+    const cfg = node.roleIsbar ? node.roleIsbar[state.roleTier] : node.isbarConfig;
+    if (!cfg || !Array.isArray(cfg.segments)) return;
+    choicesEl.innerHTML = "";
+
+    if (!Array.isArray(state.isbarPickedIds)) state.isbarPickedIds = [];
+    const validIds = new Set(cfg.segments.map((s) => s.id));
+    state.isbarPickedIds = state.isbarPickedIds.filter((id) => validIds.has(id));
+
+    const orderedSegs = getShuffledItems(`${state.nodeId}_${state.roleTier}_isbar`, cfg.segments);
+    const total = cfg.correctOrder ? cfg.correctOrder.length : cfg.segments.length;
+    const segById = {};
+    cfg.segments.forEach((s) => {
+      segById[s.id] = s;
+    });
+
+    const picked = state.isbarPickedIds;
+    const allPicked = picked.length >= total;
+
+    // 1) 上方組句進度條與即時預覽區
+    const composer = document.createElement("div");
+    composer.className = "isbar-composer";
+    const stepPillsHtml = Array.from({ length: total }, (_, idx) => {
+      const pid = picked[idx];
+      return `<span class="isbar-slot-pill ${pid ? "is-filled" : ""}">${idx + 1}</span>`;
+    }).join('<span class="isbar-arrow" aria-hidden="true">→</span>');
+
+    const assembledHtml =
+      picked.length === 0
+        ? `<span class="isbar-placeholder">依序點選下方 ${total} 個短句，從頭到尾湊成完整交班回報…</span>`
+        : picked
+            .map((pid, idx) => {
+              const s = segById[pid];
+              return `<span class="isbar-chunk"><b>${idx + 1}.</b>${interpolate(s ? s.text : "")}</span>`;
+            })
+            .join(" ");
+
+    composer.innerHTML = `
+      <div class="isbar-composer-head">
+        <div class="isbar-slots-row" aria-label="交班順序進度">
+          <span class="isbar-progress-label">交班組句（${picked.length}/${total}）</span>
+          <div class="isbar-pills">${stepPillsHtml}</div>
+        </div>
+        <div class="isbar-ctrl-btns">
+          <button type="button" class="ghost-btn isbar-mini-btn" id="btn-isbar-undo" ${picked.length === 0 ? "disabled" : ""}>退回一段</button>
+          <button type="button" class="ghost-btn isbar-mini-btn" id="btn-isbar-reset" ${picked.length === 0 ? "disabled" : ""}>重排</button>
+          <button type="button" class="primary-btn isbar-submit-btn ${allPicked ? "is-ready" : ""}" id="btn-isbar-submit" ${allPicked ? "" : "disabled"}>確認交班 →</button>
+        </div>
+      </div>
+      <div class="isbar-preview" id="isbar-preview">${assembledHtml}</div>
+    `;
+    choicesEl.appendChild(composer);
+
+    const undoBtn = composer.querySelector("#btn-isbar-undo");
+    const resetBtn = composer.querySelector("#btn-isbar-reset");
+    const submitBtn = composer.querySelector("#btn-isbar-submit");
+
+    if (undoBtn) {
+      undoBtn.addEventListener("click", () => {
+        if (state.isbarPickedIds.length === 0) return;
+        if (AUDIO) AUDIO.playSfx("hover");
+        state.isbarPickedIds.pop();
+        renderIsbarOrderNode(node, choicesEl);
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        if (state.isbarPickedIds.length === 0) return;
+        if (AUDIO) AUDIO.playSfx("hover");
+        state.isbarPickedIds = [];
+        renderIsbarOrderNode(node, choicesEl);
+      });
+    }
+    if (submitBtn) {
+      submitBtn.addEventListener("click", () => {
+        if (state.isbarPickedIds.length < total) return;
+        if (AUDIO) AUDIO.playSfx("select");
+        handleIsbarSubmit(node, cfg, segById);
+      });
+    }
+
+    // 2) 下方 5 張打散的簡短段落卡片（1-2 行，零字母劇透；教官開提詞才顯示 ISBAR 代碼）
+    const listWrap = document.createElement("div");
+    listWrap.className = "isbar-seg-list";
+    orderedSegs.forEach((seg, idx) => {
+      const pickedIdx = picked.indexOf(seg.id);
+      const isPicked = pickedIdx !== -1;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-btn isbar-seg-btn" + (isPicked ? " is-picked" : "");
+      btn.dataset.segId = seg.id;
+      btn.dataset.choiceIndex = String(idx + 1);
+      btn.innerHTML = `
+        <span class="choice-cursor" aria-hidden="true">▸</span>
+        <div class="choice-main">
+          <span class="choice-key isbar-key ${isPicked ? "is-picked" : ""}">${isPicked ? String(pickedIdx + 1) : "•"}</span>
+          <span>${interpolate(seg.text)}</span>
+          ${isPicked ? `<span class="choice-tag tag-done">第 ${pickedIdx + 1} 句</span>` : ""}
+        </div>
+        ${instructor.showHints && seg.instructorHint ? `<div class="choice-hint">[教官提詞] ${seg.instructorHint}</div>` : ""}
+      `;
+      btn.addEventListener("mouseenter", () => {
+        if (AUDIO) AUDIO.playSfx("hover");
+      });
+      btn.addEventListener("click", () => {
+        const pos = state.isbarPickedIds.indexOf(seg.id);
+        if (pos !== -1) {
+          state.isbarPickedIds.splice(pos, 1);
+          if (AUDIO) AUDIO.playSfx("hover");
+        } else if (state.isbarPickedIds.length < total) {
+          state.isbarPickedIds.push(seg.id);
+          if (AUDIO) AUDIO.playSfx("select");
+        }
+        renderIsbarOrderNode(node, choicesEl);
+      });
+      listWrap.appendChild(btn);
+    });
+    choicesEl.appendChild(listWrap);
+  }
+
+  function handleIsbarSubmit(node, cfg, segById) {
+    pushHistory();
+    const picked = (state.isbarPickedIds || []).slice();
+    const expected = cfg.correctOrder || cfg.segments.map((s) => s.id);
+    const isCorrect =
+      picked.length === expected.length && picked.every((id, idx) => id === expected[idx]);
+
+    const assembledSentence = picked
+      .map((id) => interpolate((segById[id] && segById[id].text) || ""))
+      .join("");
+    const correctOutline = expected
+      .map((id, i) => {
+        const s = segById[id];
+        return `${i + 1}. ${s ? s.stepLabel || id : id}`;
+      })
+      .join(" → ");
+
+    state.isbarPickedIds = [];
+    const outcome = isCorrect ? cfg.onSuccess : cfg.onWrongOrder;
+    const deltas = applyEffects({
+      stats: outcome.stats,
+      ppeOn: outcome.ppeOn,
+      ppeNote: outcome.ppeNote,
+      flags: outcome.flags,
+      competency: outcome.competency,
+      mistake: outcome.mistake
+    });
+
+    if (AUDIO) {
+      AUDIO.playSfx(isCorrect ? "statUp" : "statDown");
+    }
+
+    const resp = outcome.response || {};
+    const finalRespText = interpolate(resp.text || "")
+      .replace(/\{\{assembled\}\}/g, assembledSentence)
+      .replace(/\{\{correctOutline\}\}/g, correctOutline);
+
+    state.pendingResponse = {
+      speaker: resp.speaker || "doctor",
+      scene: resp.scene || node.scene,
+      leftChar: resp.leftChar !== undefined ? resp.leftChar : node.leftChar,
+      rightChar: resp.rightChar !== undefined ? resp.rightChar : node.rightChar,
+      activeSide: resp.activeSide || "right",
+      text: finalRespText,
+      nextNodeId: outcome.next || "ending_evaluation"
+    };
+    saveGameSnapshot();
+    renderCurrentNode(deltas);
   }
 
   // -------------------------------------------------------------------------
@@ -1974,20 +2169,27 @@
       }
     }
 
-    // 隱藏跨專業默契彩蛋（例如卷三林芝薇熱豆漿＋未來加入救護志工伏筆）
-    const jrEl = $("summary-junior-epilogue");
-    if (jrEl) {
-      const ep = activeCase.juniorEpilogue;
-      const reqOk =
-        ep &&
+    // 隱藏跨專業默契彩蛋（支援嚴格零失誤條件＋條件解鎖專屬結尾大圖與圖鑑紀錄）
+    const ep = activeCase.juniorEpilogue;
+    const epUnlocked = Boolean(
+      ep &&
         !endedViaBE &&
+        (!ep.requireZeroMistakes || state.mistakes.length === 0) &&
         (!ep.forbidFlag || !state.flags[ep.forbidFlag]) &&
         (Array.isArray(ep.requiredFlags)
           ? ep.requiredFlags.every((fk) => Boolean(state.flags[fk]))
           : typeof ep.minValue === "number"
             ? Number(state.flags[ep.flagKey] || 0) >= ep.minValue
-            : Boolean(state.flags[ep.flagKey]));
-      if (reqOk) {
+            : Boolean(state.flags[ep.flagKey]))
+    );
+    if (epUnlocked && !codex.hiddenUnlocked) {
+      codex.hiddenUnlocked = true;
+      saveCodex(codex, activeCase.id);
+    }
+
+    const jrEl = $("summary-junior-epilogue");
+    if (jrEl) {
+      if (epUnlocked) {
         jrEl.innerHTML = `
           <img class="junior-epilogue-avatar" alt="${ep.speakerName || "搭檔"}" />
           <div class="junior-epilogue-body">
@@ -2003,7 +2205,7 @@
       }
     }
 
-    // 結尾插圖：平安歸隊顯示該卷專屬返隊合影（含主角與所有弟兄）；若由事故結局中止則顯示對應警示定格
+    // 結尾插圖：若解鎖條件型專屬結尾圖則優先顯示；否則依本卷預設返隊圖；事故結局顯示對應警示定格
     const sumCgImg = $("summary-cg-img");
     const sumCgCap = $("summary-cg-caption");
     if (sumCgImg) {
@@ -2012,13 +2214,18 @@
         sumCgImg.alt = "事故復盤警示插圖";
         if (sumCgCap) sumCgCap.textContent = "演練定格 — 每次出錯留在演練裡，就是為了真實出勤全部弟兄平安回家";
       } else {
-        applyAssetSlot(sumCgImg, "endings", activeCase.endingCgKey || "ending_safe_return");
+        const finalCgKey = (epUnlocked && ep && ep.unlockEndingCgKey) || activeCase.endingCgKey || "ending_safe_return";
+        const finalCgCap =
+          (epUnlocked && ep && ep.unlockEndingCgCaption) ||
+          activeCase.endingCgCaption ||
+          `${CFG.appTitle}｜${CFG.appSubtitleEn} — 清晨歸隊，全部弟兄平安回家`;
+        applyAssetSlot(sumCgImg, "endings", finalCgKey);
         sumCgImg.alt = "全員平安返隊結尾插圖";
-        if (sumCgCap) sumCgCap.textContent = activeCase.endingCgCaption || `${CFG.appTitle}｜${CFG.appSubtitleEn} — 清晨歸隊，全部弟兄平安回家`;
+        if (sumCgCap) sumCgCap.textContent = finalCgCap;
       }
     }
 
-    // 實況野球風正五邊形五維雷達圖（全軸正向：越往外拉滿越好）
+    // 正五邊形五維雷達圖（全軸正向：越往外數值越高代表越穩健）
     const axes = getFiveAxisMetrics();
     const radarEl = $("summary-radar");
     if (radarEl) {
@@ -2623,6 +2830,7 @@
           state.roleTier = r.tier;
           state.roleLabel = r.label;
           state.selectedTacticalSpot = null;
+          state.isbarPickedIds = [];
           state.pendingResponse = null;
         }
         saveGameSnapshot();
@@ -2650,6 +2858,7 @@
         state.pendingResponse = null;
         state.activeBE = null;
         state.selectedTacticalSpot = null;
+        state.isbarPickedIds = [];
         if (ch.id === (activeCase.wheelNodeId || "node6_wheel")) {
           state.drawnEventId = null;
         }
@@ -2737,11 +2946,25 @@
       })
       .join("");
 
+    const hiddenEp = viewCase.juniorEpilogue && viewCase.juniorEpilogue.codexHiddenTitle ? viewCase.juniorEpilogue : null;
+    const hiddenBlock = hiddenEp
+      ? `<div class="codex-group">
+        <h4>隱藏跨卷彩蛋（${codex.hiddenUnlocked ? "1 / 1" : "0 / 1"}）</h4>
+        <div class="codex-grid">
+          <div class="codex-item ${codex.hiddenUnlocked ? "hidden-unlocked" : ""}">
+            <strong>${codex.hiddenUnlocked ? UI_ICONS.check : UI_ICONS.lockQ}<span>${codex.hiddenUnlocked ? hiddenEp.codexHiddenTitle : "尚未解鎖隱藏跨卷彩蛋"}</span></strong>
+            <span>${codex.hiddenUnlocked ? hiddenEp.badge || "已達成嚴格條件解鎖專屬結尾" : hiddenEp.codexHiddenHint || "達成完美通關與關鍵處置條件即可解鎖"}</span>
+          </div>
+        </div>
+      </div>`
+      : "";
+
     $("codex-content").innerHTML = `
       <div class="codex-vol-tabs" role="tablist" aria-label="選擇檢視卷次圖鑑">${tabsHtml}</div>
       <div class="codex-group">
         <h4>${viewCase.title}｜累計完成：${codex.runs} 次｜${codex.clearedTiers.includes("emt") ? "已通關 警消(EMT)" : "未通關 警消(EMT)"} ／ ${codex.clearedTiers.includes("volunteer") ? "已通關 救護協勤" : "未通關 救護協勤"}</h4>
       </div>
+      ${hiddenBlock}
       <div class="codex-group">
         <h4>可控突發事件收集（${codex.eventIds.length} / ${totalEvents}）</h4>
         <div class="codex-grid">${eventCards}</div>

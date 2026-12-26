@@ -173,6 +173,9 @@ window.TACTICAL_MAPS = {
     if (mapId === "road2lane") {
       return this.renderRoad2Lane(tier, selectedGeomId, spotLabels, onSelectGeom, options);
     }
+    if (mapId === "apt_co_balcony") {
+      return this.renderAptCoBalcony(tier, selectedGeomId, spotLabels, onSelectGeom, options);
+    }
     return this.renderApt4F(tier, selectedGeomId, spotLabels, onSelectGeom, options);
   },
 
@@ -825,6 +828,208 @@ window.TACTICAL_MAPS = {
       </svg>
 
       <div class="tactical-tip">點選圖上 <strong>A／B／C</strong> 可直接預覽${isEmt ? "救護車停放角度與緩衝距離" : "警戒哨 EMT 頭像站位"}${isZoomed ? "；關閉放大窗後點選對應選項即可執行" : "，或點右上角「放大檢視」看全尺寸大圖"}。</div>
+    </div>`;
+
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = html.trim();
+    const el = wrapper.firstElementChild;
+    this.bindCommonEvents(el, onSelectGeom, opts, hz);
+    return el;
+  },
+
+  /**
+   * 第四卷《寒夜急病：99% 的假象》節點 4：台灣北部冬季封閉違建陽台公寓俯視戰術圖
+   * - 呈現「玄關室外新鮮空氣區 → 門窗緊閉客廳 → 浴室 → 緊鄰陽台之阿嬤臥室 → 加蓋鋁窗封閉＋曬滿厚重冬衣＋室外型熱水器之增建陽台」
+   * - 內建 2 處環境掃視找碴熱點（`hz_heater` 封閉陽台室外型熱水器與滿掛冬衣、`hz_vent_window` 倒灌進臥室床頭的氣窗）
+   * - 點選 A/B/C 顯示 EMT 圓形大頭頭像 ICON 與空間幾何／氣體路徑預覽（零劇透）
+   */
+  renderAptCoBalcony: function (tier, selectedGeomId, spotLabels, onSelectGeom, options) {
+    const opts = options || {};
+    const isZoomed = Boolean(opts.isZoomed);
+    const uid = isZoomed ? "cz" : "cm";
+    const isEmt = tier === "emt";
+    const labels =
+      spotLabels ||
+      (isEmt
+        ? { outdoor_scba: "A", crack_door_only: "B", enter_balcony: "C" }
+        : { muster_outside: "A", open_room_win: "B", shut_heater_self: "C" });
+
+    const spots = isEmt
+      ? [
+          { geomId: "outdoor_scba", x: 108, y: 204 },
+          { geomId: "crack_door_only", x: 256, y: 176 },
+          { geomId: "enter_balcony", x: 526, y: 112 }
+        ]
+      : [
+          { geomId: "muster_outside", x: 108, y: 204 },
+          { geomId: "open_room_win", x: 356, y: 274 },
+          { geomId: "shut_heater_self", x: 526, y: 112 }
+        ];
+
+    const spotSvg = spots
+      .map((sp) => this.renderSpotMarker(uid, sp, labels[sp.geomId] || "?", selectedGeomId === sp.geomId, "選擇處置位置", true))
+      .join("");
+
+    let previewOverlay = "";
+    if (selectedGeomId === "outdoor_scba" || selectedGeomId === "muster_outside") {
+      previewOverlay = `
+        <path d="M224 204 L138 204" fill="none" stroke="#52b788" stroke-width="3.2" stroke-dasharray="7 5" marker-end="url(#arrowGreen-${uid})"/>
+        <rect x="24" y="340" width="234" height="28" rx="6" fill="#12100e" fill-opacity="0.94" stroke="#52b788" stroke-width="1.3"/>
+        <text x="141" y="359" text-anchor="middle" class="tac-preview-label" fill="#9be0bc">退守室外新鮮空氣區＋請求 SCBA</text>
+      `;
+    } else if (selectedGeomId === "crack_door_only" || selectedGeomId === "open_room_win") {
+      previewOverlay = `
+        <path d="M474 166 Q418 220 356 268" fill="none" stroke="#d99b26" stroke-width="2.8" stroke-dasharray="6 4"/>
+        <rect x="218" y="340" width="218" height="28" rx="6" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.3"/>
+        <text x="327" y="359" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">停留在室內門邊或臥室開窗區域</text>
+      `;
+    } else if (selectedGeomId === "enter_balcony" || selectedGeomId === "shut_heater_self") {
+      previewOverlay = `
+        <circle cx="526" cy="112" r="44" fill="#c93b33" fill-opacity="0.18" stroke="#f58c84" stroke-width="2" stroke-dasharray="5 4"/>
+        <rect x="364" y="340" width="246" height="28" rx="6" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.3"/>
+        <text x="487" y="359" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">無空氣呼吸器直接踏入封閉陽台</text>
+      `;
+    }
+
+    const zoomBtnHtml = isZoomed
+      ? ""
+      : `<button type="button" class="tactical-zoom-btn" title="開啟全螢幕大圖檢視公寓與違建陽台配置">
+           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+             <circle cx="11" cy="11" r="7"></circle>
+             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+             <line x1="11" y1="8" x2="11" y2="14"></line>
+             <line x1="8" y1="11" x2="14" y2="11"></line>
+           </svg>
+           <span>放大檢視</span>
+         </button>`;
+
+    const hz = opts.hazardScan || null;
+    const foundIds = hz && Array.isArray(hz.foundIds) ? hz.foundIds : [];
+    const hzDone = Boolean(hz && hz.completed);
+    const hzExpired = Boolean(hz && hz.expired && !hzDone);
+    const hzTimerOn = Boolean(hz && hz.timedMode);
+    const hzRemain = hz && typeof hz.secondsLeft === "number" ? hz.secondsLeft : 8;
+
+    let hazardBarHtml = "";
+    let hazardHotspotsSvg = "";
+    if (hz) {
+      const bonusLbl = hz.controlLabel || "鑑別洞察";
+      const statusText = hzDone
+        ? `掃視完成（${foundIds.length}/${hz.requiredCount}）— ${bonusLbl} +${hz.controlBonus}！已找出陽台熱水器與臥室氣窗兩處異狀`
+        : hzExpired
+          ? `時間到（找出 ${foundIds.length}/${hz.requiredCount}）— 仍可直接點選下方處置`
+          : `環境掃視：點圖找出 ${hz.requiredCount} 處異常環境（已找 ${foundIds.length}/${hz.requiredCount}）`;
+
+      const timerBtnHtml = hzDone
+        ? ""
+        : `<button type="button" class="hazard-mode-btn ${hzTimerOn ? "is-timed" : ""}" data-hazard-mode-toggle="1" title="切換課堂無倒數模式或限時 8 秒挑戰">
+             ${hzTimerOn ? (hzExpired ? "重試 8 秒" : `限時 ${hzRemain}s`) : "限時 8 秒"}
+           </button>`;
+
+      hazardBarHtml = `
+        <div class="hazard-scan-bar ${hzDone ? "is-complete" : hzExpired ? "is-expired" : ""}">
+          <span class="hazard-scan-status">${statusText}</span>
+          ${timerBtnHtml}
+        </div>`;
+
+      const h1Found = foundIds.includes("hz_heater");
+      const h2Found = foundIds.includes("hz_vent_window");
+      hazardHotspotsSvg = `
+        <g class="tac-hazard ${h1Found ? "is-found" : ""}" data-hazard-id="hz_heater" role="button" tabindex="0" aria-label="檢視封閉違建陽台內室外型燃氣熱水器與滿掛冬衣">
+          <circle cx="564" cy="70" r="24" class="tac-hazard-hit" />
+          <rect x="553" y="54" width="22" height="30" rx="4" fill="${h1Found ? "#1f4f3c" : "#6b2620"}" stroke="${h1Found ? "#7ee2b8" : "#ffe08a"}" stroke-width="2"/>
+          <circle cx="564" cy="70" r="${h1Found ? 19 : 14}" class="tac-hazard-ring" />
+          ${h1Found ? `<rect x="404" y="24" width="204" height="22" rx="5" fill="#102119" stroke="#5cd69d" stroke-width="1.3"/><text x="506" y="39" text-anchor="middle" class="tac-micro-label" fill="#9cf2cb">✓ 室外型熱水器＋滿掛冬衣</text>` : ""}
+        </g>
+        <g class="tac-hazard ${h2Found ? "is-found" : ""}" data-hazard-id="hz_vent_window" role="button" tabindex="0" aria-label="檢視緊貼阿嬤床頭的後陽台倒灌氣窗">
+          <circle cx="472" cy="212" r="24" class="tac-hazard-hit" />
+          <line x1="472" y1="194" x2="472" y2="230" stroke="${h2Found ? "#5cd69d" : "#f58c84"}" stroke-width="5" stroke-dasharray="5 3"/>
+          <circle cx="472" cy="212" r="${h2Found ? 18 : 13}" class="tac-hazard-ring" />
+          ${h2Found ? `<rect x="456" y="244" width="158" height="22" rx="5" fill="#102119" stroke="#5cd69d" stroke-width="1.3"/><text x="535" y="259" text-anchor="middle" class="tac-micro-label" fill="#9cf2cb">✓ 廢氣倒灌臥室氣窗</text>` : ""}
+        </g>`;
+    }
+
+    const seniorOutdoor = this.renderAvatarToken(
+      uid, "seniorCo", "assets/characters/senior_calm.png",
+      74, 118, 20, "#75d4a8", "#1e4a3b", "顧",
+      "老顧（室外）", "#111d18", "#52b788", "#a2ebd0", 98
+    );
+
+    const html = `
+    <div class="tactical-card ${isZoomed ? "is-zoomed" : ""}" aria-label="台灣冬季封閉違建陽台公寓戰術圖">
+      <div class="tactical-header">
+        <span class="tactical-title">【環境戰術圖】二樓公寓與加蓋封閉違建陽台</span>
+        <div class="tactical-header-right">
+          <span class="tactical-legend">
+            <span class="lg-item"><i class="lg-dot lg-exit"></i>室外新鮮空氣區</span>
+            <span class="lg-item"><i class="lg-dot lg-police"></i>隊員位置</span>
+            <span class="lg-item"><i class="lg-dot lg-hazard"></i>封閉違建熱水器／倒灌區</span>
+          </span>
+          ${zoomBtnHtml}
+        </div>
+      </div>
+      ${hazardBarHtml}
+
+      <svg class="tactical-svg" viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowGreen-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#52b788"/>
+          </marker>
+          <marker id="arrowGas-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f58c84"/>
+          </marker>
+          <pattern id="gridCo-${uid}" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#c8beaa" stroke-width="0.6" opacity="0.14"/>
+          </pattern>
+        </defs>
+
+        <rect width="640" height="420" rx="10" fill="#161514"/>
+        <rect width="640" height="420" rx="10" fill="url(#gridCo-${uid})"/>
+
+        <!-- 左側：玄關外開放梯廳與 1F 室外新鮮空氣區 -->
+        <rect x="16" y="20" width="166" height="310" rx="8" fill="#1a2c24" stroke="#52b788" stroke-width="2.2" stroke-dasharray="6 4"/>
+        <text x="99" y="52" text-anchor="middle" class="tac-zone-text" fill="#98f0c0">室外新鮮空氣區</text>
+        <text x="99" y="74" text-anchor="middle" class="tac-micro-label" fill="#bfead2">通風梯廳・往 1F 救護車</text>
+
+        <!-- 中央與右側：門窗緊閉二樓公寓室內 -->
+        <rect x="200" y="20" width="272" height="310" rx="6" fill="#231f1c" stroke="#c4b59b" stroke-width="4"/>
+        <!-- 玄關大門開口 -->
+        <line x1="200" y1="176" x2="200" y2="232" stroke="#161514" stroke-width="6"/>
+        <line x1="200" y1="176" x2="232" y2="152" stroke="#e0a635" stroke-width="4.5" stroke-linecap="round"/>
+
+        <!-- 客廳區域（中上） -->
+        <text x="278" y="54" text-anchor="middle" class="tac-furn-text" fill="#e6d9c3">客廳（鋁窗緊閉）</text>
+        <!-- 浴室（右下小隔間） -->
+        <rect x="204" y="246" width="106" height="82" fill="#212933" stroke="#6c849c" stroke-width="2"/>
+        <text x="257" y="284" text-anchor="middle" class="tac-micro-label" fill="#b8d4ff">浴室（熱水聲）</text>
+        <text x="257" y="306" text-anchor="middle" class="tac-micro-label" fill="#89a8c9">水蒸氣瀰漫</text>
+
+        <!-- 阿嬤臥室（中右側，緊貼違建後陽台） -->
+        <rect x="314" y="138" width="156" height="190" fill="#2d201e" stroke="#d98b6c" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="392" y="166" text-anchor="middle" class="tac-furn-text" fill="#f7cab8">阿嬤臥室</text>
+        <text x="392" y="190" text-anchor="middle" class="tac-micro-label" fill="#f59a92">偵測器警報 115 ppm!</text>
+        <rect x="348" y="216" width="96" height="44" rx="6" fill="#47332d" stroke="#a67f72" stroke-width="1.6"/>
+        <text x="396" y="243" text-anchor="middle" class="tac-micro-label" fill="#f0dfd8">臥床（靠氣窗）</text>
+
+        <!-- 最右側：台灣特有加蓋鋁窗封閉＋曬滿厚重冬衣之違建陽台 -->
+        <rect x="472" y="20" width="150" height="310" rx="6" fill="#3b1b1a" stroke="#e5736a" stroke-width="3.2"/>
+        <text x="547" y="156" text-anchor="middle" class="tac-furn-text" fill="#ffb8b2">違建封閉陽台</text>
+        <text x="547" y="178" text-anchor="middle" class="tac-micro-label" fill="#f5d27a">加蓋鋁窗全封死</text>
+        <text x="547" y="198" text-anchor="middle" class="tac-micro-label" fill="#f5b3ad">曬滿厚重濕冬衣</text>
+
+        <!-- 廢氣由違建陽台倒灌進臥室示意虛線 -->
+        <path d="M542 94 Q504 148 446 212" fill="none" stroke="#f58c84" stroke-width="2.6" stroke-dasharray="5 4" marker-end="url(#arrowGas-${uid})"/>
+
+        <!-- 底部環境條件提示條 -->
+        <text x="20" y="402" text-anchor="start" class="tac-micro-label" fill="#e6ddd0">※ 屋內門窗緊閉、氣體偵測器讀數已破百｜請先看清現場格局再決定怎麼處理</text>
+
+        ${seniorOutdoor}
+        ${previewOverlay}
+        ${hazardHotspotsSvg}
+        ${spotSvg}
+      </svg>
+
+      <div class="tactical-tip">點選圖上 <strong>A／B／C</strong> 可預覽 EMT 頭像位置與處置動線${isZoomed ? "；關閉放大窗後點選對應選項即可執行" : "，或點右上角「放大檢視」看全尺寸大圖"}。</div>
     </div>`;
 
     const wrapper = document.createElement("div");

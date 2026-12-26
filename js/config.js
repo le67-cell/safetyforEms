@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "1.6.0",
+  version: "1.7.0",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
 
@@ -71,7 +71,9 @@ window.GAME_CONFIG = {
       c3_nurse_casual: "assets/characters/c3_nurse_casual.png",
       c3_nurse_vest: "assets/characters/c3_nurse_vest.png",
       c3_nurse_hospital: "assets/characters/c3_nurse_hospital.png",
-      c3_bystander_umbrella: "assets/characters/c3_bystander_umbrella.png"
+      c3_bystander_umbrella: "assets/characters/c3_bystander_umbrella.png",
+      c4_grandma_weak: "assets/characters/c4_grandma_weak.png",
+      c4_family_winter: "assets/characters/c4_family_winter.png"
     },
     scenes: {
       station_night: "assets/scenes/station_night.jpg",
@@ -83,7 +85,9 @@ window.GAME_CONFIG = {
       c2_narrow_stairs: "assets/scenes/c2_narrow_stairs.jpg",
       c2_ambulance_er: "assets/scenes/c2_ambulance_er.jpg",
       c3_rainy_road_crash: "assets/scenes/c3_rainy_road_crash.jpg",
-      c3_er_ambulance_bay: "assets/scenes/c3_er_ambulance_bay.jpg"
+      c3_er_ambulance_bay: "assets/scenes/c3_er_ambulance_bay.jpg",
+      c4_winter_apt_balcony: "assets/scenes/c4_winter_apt_balcony.jpg",
+      c4_er_triage_counter: "assets/scenes/c4_er_triage_counter.jpg"
     },
     endings: {
       be1_hotzone: "assets/endings/be1_hotzone.jpg",
@@ -105,7 +109,13 @@ window.GAME_CONFIG = {
       c3_be3_no_vest_lane: "assets/endings/c3_be3_no_vest_lane.jpg",
       c3_be4_ev_thermal: "assets/endings/c3_be4_ev_thermal.jpg",
       c3_be5_reentry_gear: "assets/endings/c3_be5_reentry_gear.jpg",
-      c3_ending_er_dawn: "assets/endings/c3_ending_er_dawn.jpg"
+      c3_ending_er_dawn: "assets/endings/c3_ending_er_dawn.jpg",
+      c4_be1_detector_off: "assets/endings/c4_be1_detector_off.jpg",
+      c4_be2_stay_indoors: "assets/endings/c4_be2_stay_indoors.jpg",
+      c4_be3_spark_reentry: "assets/endings/c4_be3_spark_reentry.jpg",
+      c4_be4_spo2_trap: "assets/endings/c4_be4_spo2_trap.jpg",
+      c4_be5_missed_family: "assets/endings/c4_be5_missed_family.jpg",
+      c4_ending_er_handover: "assets/endings/c4_ending_er_handover.jpg"
     }
   },
 
@@ -161,12 +171,12 @@ window.GAME_CONFIG = {
       id: "nurse",
       name: "林芝薇",
       alias: "急診小師妹（諧音：見微知著）",
-      roleBadge: "轄區急診室護理師（未來志工夥伴）",
+      roleBadge: "轄區急診室護理師",
       spriteKey: "c3_nurse_hospital",
       isAvatar: false,
-      duty: "轄區醫院急診室護理師，於第三卷雨夜路口下班路過協助傷患結緣，後續卷次亦將以跨專業夥伴與救護志工身分持續協作。",
+      duty: "轄區醫院急診室護理師，於第三卷雨夜路口下班路過協助傷患結緣，第四卷起於急診檢傷台與救護小隊跨專業交班協作。",
       traits: "細心敏銳、臨床判斷紮實且遵守院外感控規範；遇緊急傷患熱心向前，亦虛心配合消防團隊的現場安全指揮。",
-      quote: "「急診室靠團隊、大馬路更靠先把防線守好——下次招救護志工，記得算我一個！」"
+      quote: "「急診室靠團隊、現場更靠先把防線守好——每次看你們穩穩把人送進來，我都學到好多！」"
     }
   ],
 
