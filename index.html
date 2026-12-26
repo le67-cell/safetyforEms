@@ -10,6 +10,7 @@
 </head>
 <body>
   <div id="stress-vignette" class="stress-vignette" aria-hidden="true"></div>
+  <div id="mute-hint-toast" class="mute-hint-toast hidden" role="status">開啟右上角音效，可聽即時心跳與無線電</div>
   <div id="app" class="app-shell">
     <!-- =========================================================
          頂部工具列與標題（所有畫面共用精簡頂欄）
@@ -184,7 +185,10 @@
             <span class="mhud-chip"><em id="m-lbl-safety">安全</em><b id="m-val-safety">80</b></span>
             <span class="mhud-chip"><em id="m-lbl-control">掌控</em><b id="m-val-control">50</b></span>
             <span class="mhud-chip"><em id="m-lbl-team">協作</em><b id="m-val-team">60</b></span>
-            <span id="m-chip-stress" class="mhud-chip mhud-stress stress-low"><em>壓</em><i id="m-stress-tag">穩</i><b id="m-val-stress">20</b></span>
+            <span id="m-chip-stress" class="mhud-chip mhud-stress stress-low">
+              <svg class="mhud-ecg-ico" viewBox="0 0 20 12" aria-hidden="true"><polyline points="0,6 4,6 6,2 9,10 12,4 14,6 20,6"/></svg>
+              <em>壓</em><i id="m-stress-tag">穩</i><b id="m-val-stress">20</b>
+            </span>
           </div>
           <button id="btn-hud-expand" class="mhud-expand-btn" type="button" aria-expanded="false" title="展開或收合詳細裝備檢核欄">
             <span id="m-ppe-count">檢核 0/4</span>
@@ -225,11 +229,18 @@
             <div class="stat-head">
               <span id="label-stress">壓力負荷</span>
               <span class="stress-head-right">
+                <span id="hud-bpm-text" class="hud-bpm" title="模擬生理心率">74 bpm</span>
                 <em id="hud-stress-tag" class="stress-pill">穩</em>
                 <b id="val-stress">20</b>
               </span>
             </div>
             <div class="stat-track"><div id="bar-stress" class="stat-fill fill-stress-low" style="width:20%"></div></div>
+            <div class="hud-ecg-strip" aria-hidden="true">
+              <svg class="hud-ecg-svg" viewBox="0 0 112 16" preserveAspectRatio="none">
+                <polyline class="hud-ecg-bg" points="0,9 112,9" />
+                <polyline class="hud-ecg-line" points="0,9 16,9 21,7 25,9 32,9 36,12 41,2 46,15 50,9 58,9 64,6 70,9 112,9" />
+              </svg>
+            </div>
             <span id="delta-stress" class="stat-delta"></span>
           </div>
         </div>
@@ -409,6 +420,14 @@
             <span id="speaker-title" class="speaker-role">派遣無線電</span>
             <span id="prep-counter" class="prep-counter hidden"></span>
           </div>
+          <div id="crisis-timer-bar" class="crisis-timer-bar hidden" role="timer" aria-live="off">
+            <div class="crisis-timer-row">
+              <span id="crisis-timer-label" class="crisis-timer-label">現場高壓迫近・請迅速決斷</span>
+              <strong id="crisis-timer-sec" class="crisis-timer-sec">15s</strong>
+            </div>
+            <div class="crisis-timer-track"><div id="crisis-timer-fill" class="crisis-timer-fill" style="width:100%"></div></div>
+          </div>
+          <div id="crisis-urge-note" class="crisis-urge-note hidden" role="alert"></div>
           <div id="dialogue-text" class="dialogue-text"></div>
           <div id="choices-container" class="choices-container"></div>
         </section>
@@ -600,7 +619,11 @@
             </label>
             <label class="toggle-row">
               <input id="chk-inst-sfx-only" type="checkbox" />
-              <span><strong>課堂講解音效模式</strong>（關閉背景音樂避免干擾口頭講評，僅保留按鈕與羅盤音效）</span>
+              <span><strong>課堂講解音效模式</strong>（關閉背景音樂避免干擾口頭講評，僅保留按鈕、心跳與羅盤音效）</span>
+            </label>
+            <label class="toggle-row">
+              <input id="chk-disable-crisis-timer" type="checkbox" />
+              <span><strong>停用高壓突發 15 秒催促倒數</strong>（課堂慢速講解與提問討論用）</span>
             </label>
           </div>
 

@@ -8,8 +8,9 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "1.5.0",
+  version: "1.5.1",
   handbookEdition: "2026 年 7 月初版",
+  crisisTimerSeconds: 15,
 
   /**
    * 教官模式 PIN 碼（避免學員手機自學時誤開劇透或跳關）

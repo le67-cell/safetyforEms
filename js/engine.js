@@ -259,6 +259,7 @@
     unlocked: false,
     projectorMode: false,
     showHints: false,
+    disableCrisisTimer: false,
     wheelLock: "random" // 'random' | 'A' | 'B' | 'C' | 'D'
   };
 
@@ -527,6 +528,13 @@
   let hazardSecondsLeft = 8;
   let hazardExpired = false;
   let hazardInterval = null;
+  let prevStressTier = "low";
+  let muteHintShown = false;
+  let muteHintTimer = null;
+  let crisisInterval = null;
+  let crisisSecondsLeft = 0;
+  let crisisTimerNodeId = null;
+  let crisisUrgedNodes = {};
 
   function clearTypewriter(fillNow) {
     if (typewriterTimer) {
@@ -572,13 +580,139 @@
     }
   }
 
+  function computeDisplayBpm(stressVal) {
+    const s = clamp(Number(stressVal) || 0, 0, 100);
+    if (s <= 35) return 68 + Math.round(s * 0.45); // 68–84 bpm
+    if (s < 70) return 88 + Math.round((s - 36) * 0.72); // 88–112 bpm
+    return 116 + Math.round((s - 70) * 0.8); // 116–140 bpm
+  }
+
+  function showMuteHintOnce() {
+    if (muteHintShown || !AUDIO || !AUDIO.getPrefs().muted) return;
+    muteHintShown = true;
+    const toast = $("mute-hint-toast");
+    if (!toast) return;
+    toast.classList.remove("hidden");
+    if (muteHintTimer) clearTimeout(muteHintTimer);
+    muteHintTimer = setTimeout(() => {
+      toast.classList.add("hidden");
+    }, 4200);
+  }
+
+  function isSuddenCrisisNode(nodeId) {
+    if (!activeCase || !Array.isArray(activeCase.wheelEvents) || !nodeId) return false;
+    return activeCase.wheelEvents.some((ev) => ev.targetNode === nodeId);
+  }
+
+  function stopCrisisTimer(hideUrge) {
+    if (crisisInterval) {
+      clearInterval(crisisInterval);
+      crisisInterval = null;
+    }
+    crisisTimerNodeId = null;
+    const bar = $("crisis-timer-bar");
+    if (bar) {
+      bar.classList.add("hidden");
+      bar.classList.remove("is-urgent");
+    }
+    if (hideUrge && $("crisis-urge-note")) {
+      $("crisis-urge-note").classList.add("hidden");
+      $("crisis-urge-note").textContent = "";
+    }
+  }
+
+  function startCrisisTimerIfNeeded(nodeId) {
+    stopCrisisTimer(false);
+    const urgeEl = $("crisis-urge-note");
+    if (
+      !state ||
+      state.pendingResponse ||
+      !isSuddenCrisisNode(nodeId) ||
+      state.stats.stress < 70 ||
+      instructor.disableCrisisTimer ||
+      crisisUrgedNodes[nodeId]
+    ) {
+      if (urgeEl && !crisisUrgedNodes[nodeId]) {
+        urgeEl.classList.add("hidden");
+        urgeEl.textContent = "";
+      }
+      return;
+    }
+
+    const totalSec = Math.max(3, Number(CFG.crisisTimerSeconds) || 15);
+    crisisSecondsLeft = totalSec;
+    crisisTimerNodeId = nodeId;
+    const bar = $("crisis-timer-bar");
+    const secEl = $("crisis-timer-sec");
+    const fillEl = $("crisis-timer-fill");
+    const lblEl = $("crisis-timer-label");
+    if (!bar || !secEl || !fillEl) return;
+
+    if (lblEl) lblEl.textContent = "高壓突發迫近・請迅速決斷";
+    secEl.textContent = `${crisisSecondsLeft}s`;
+    fillEl.style.width = "100%";
+    bar.classList.remove("hidden", "is-urgent");
+
+    crisisInterval = setInterval(() => {
+      if (
+        !state ||
+        state.nodeId !== crisisTimerNodeId ||
+        state.pendingResponse ||
+        $("screen-play").classList.contains("hidden") ||
+        instructor.disableCrisisTimer
+      ) {
+        stopCrisisTimer(false);
+        return;
+      }
+      crisisSecondsLeft -= 1;
+      if (crisisSecondsLeft <= 0) {
+        stopCrisisTimer(false);
+        crisisUrgedNodes[nodeId] = true;
+        const deltas = applyEffects({ stats: { control: -5, stress: 8 } });
+        if (urgeEl) {
+          urgeEl.textContent = "「快一點！現場已經撐不住了！」猶豫拖慢了反應節奏（掌控 -5、壓力 +8）— 立刻做出處置！";
+          urgeEl.classList.remove("hidden");
+        }
+        saveGameSnapshot();
+        renderHUD(deltas);
+        triggerCrisisShake();
+        if (AUDIO) {
+          AUDIO.playSfx("crisisImpact");
+          AUDIO.vibrateImpact([60, 75, 50]);
+        }
+        return;
+      }
+      secEl.textContent = `${crisisSecondsLeft}s`;
+      fillEl.style.width = `${Math.max(0, Math.round((crisisSecondsLeft / totalSec) * 100))}%`;
+      if (crisisSecondsLeft <= 5) {
+        bar.classList.add("is-urgent");
+        if (AUDIO) AUDIO.playSfx("timerTick");
+      }
+    }, 1000);
+  }
+
   function syncStressEffects() {
     const onPlay = !$("screen-play").classList.contains("hidden");
-    const isHigh = Boolean(onPlay && state && state.stats && state.stats.stress >= 70);
+    const stressVal = state && state.stats ? state.stats.stress : 0;
+    const isHigh = Boolean(onPlay && stressVal >= 70);
+    const isMid = Boolean(onPlay && stressVal >= 40 && stressVal < 70);
+    const nextTier = isHigh ? "high" : isMid ? "mid" : "low";
+    const tierRank = { low: 0, mid: 1, high: 2 };
+
+    document.body.classList.toggle("mid-stress-alert", isMid);
     document.body.classList.toggle("high-stress-alert", isHigh);
-    if (AUDIO && typeof AUDIO.setHighStress === "function") {
+
+    if (AUDIO && typeof AUDIO.setStressLevel === "function") {
+      AUDIO.setStressLevel(stressVal, onPlay);
+    } else if (AUDIO && typeof AUDIO.setHighStress === "function") {
       AUDIO.setHighStress(isHigh);
     }
+
+    if (onPlay && tierRank[nextTier] > tierRank[prevStressTier]) {
+      if (AUDIO) AUDIO.vibrateImpact(nextTier === "high" ? [55, 70, 45] : [35, 55, 25]);
+      showMuteHintOnce();
+    }
+    prevStressTier = onPlay ? nextTier : "low";
   }
 
   function triggerCrisisShake() {
@@ -596,7 +730,10 @@
   // -------------------------------------------------------------------------
   function showScreen(name) {
     clearTypewriter(true);
-    if (name !== "play") stopHazardTimer();
+    if (name !== "play") {
+      stopHazardTimer();
+      stopCrisisTimer(true);
+    }
     ["title", "play", "be", "summary"].forEach((s) => {
       $("screen-" + s).classList.toggle("hidden", s !== name);
     });
@@ -951,6 +1088,7 @@
           stressBox.classList.add("stress-" + sm.tier);
         }
         if (stressTag) stressTag.textContent = sm.shortTag;
+        if ($("hud-bpm-text")) $("hud-bpm-text").textContent = `${computeDisplayBpm(val)} bpm`;
         if (stressBar) {
           stressBar.className = "stat-fill " + sm.barClass;
           stressBar.style.width = val + "%";
@@ -1072,6 +1210,8 @@
     state.pendingResponse = null;
     state.activeBE = null;
     state.isEnded = false;
+    crisisUrgedNodes = {};
+    stopCrisisTimer(true);
     saveGameSnapshot();
     showScreen("play");
     renderCurrentNode();
@@ -1211,12 +1351,16 @@
       hazardExpired = false;
       hazardSecondsLeft = 8;
     }
+    if (!isSuddenCrisisNode(state.nodeId)) {
+      stopCrisisTimer(true);
+    }
     syncTrackForNode(state.nodeId);
     renderHUD(lastDeltas);
     $("prep-counter").classList.add("hidden");
 
     // 1) 若正在顯示上一個選擇的「即時回應對話」
     if (state.pendingResponse) {
+      stopCrisisTimer(true);
       const resp = state.pendingResponse;
       renderStage(
         resp.scene || node.scene,
@@ -1371,10 +1515,14 @@
         }
       });
       btn.addEventListener("click", () => {
+        stopCrisisTimer(true);
         runWithPickAnim(btn, choicesEl, "select", () => handleChoice(node, ch));
       });
       choicesEl.appendChild(btn);
     });
+
+    // 方案 B：僅在壓力 >= 70 且進入轉盤突發事件時，啟動 15 秒非致命催促倒數條
+    startCrisisTimerIfNeeded(state.nodeId);
   }
 
   function sidForIdx(choices, sid) {
@@ -1613,10 +1761,14 @@
     if (!ev) return;
     pushHistory();
     state.nodeId = ev.targetNode;
+    delete crisisUrgedNodes[ev.targetNode];
     saveGameSnapshot();
     renderCurrentNode();
     triggerCrisisShake();
-    if (AUDIO) AUDIO.playSfx("heartbeat");
+    if (AUDIO) {
+      AUDIO.playSfx("crisisImpact");
+      AUDIO.vibrateImpact([55, 70, 45]);
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -1685,6 +1837,7 @@
     if (AUDIO) {
       AUDIO.setTrack("silence");
       AUDIO.playSfx("beAlarm");
+      AUDIO.vibrateImpact([80, 70, 80]);
       setTimeout(() => AUDIO.playSfx("stamp"), 140);
     }
     const beCard = document.querySelector("#screen-be .be-card");
@@ -2405,6 +2558,9 @@
     if (AUDIO && $("chk-inst-sfx-only")) {
       $("chk-inst-sfx-only").checked = AUDIO.getPrefs().classroomSfxOnly;
     }
+    if ($("chk-disable-crisis-timer")) {
+      $("chk-disable-crisis-timer").checked = Boolean(instructor.disableCrisisTimer);
+    }
 
     // 動態依當前卷次重建突發羅盤鎖定選單
     const selLock = $("sel-wheel-lock");
@@ -2720,7 +2876,12 @@
 
     // 頂部一鍵開關靜音＆音量面板
     $("btn-audio-toggle").addEventListener("click", () => {
-      if (AUDIO) AUDIO.toggleMute();
+      if (AUDIO) {
+        AUDIO.toggleMute();
+        if (!AUDIO.getPrefs().muted && $("mute-hint-toast")) {
+          $("mute-hint-toast").classList.add("hidden");
+        }
+      }
     });
     $("btn-audio-settings").addEventListener("click", () => {
       if (AUDIO) syncAudioUI(AUDIO.getPrefs());
@@ -2774,11 +2935,23 @@
       });
     }
 
+    // 點擊靜音提醒氣泡可直接取消靜音並關閉提示
+    if ($("mute-hint-toast")) {
+      $("mute-hint-toast").addEventListener("click", () => {
+        $("mute-hint-toast").classList.add("hidden");
+        if (AUDIO && AUDIO.getPrefs().muted) {
+          AUDIO.toggleMute();
+        }
+      });
+    }
+
     // 開始新局
     $("btn-start-game").addEventListener("click", () => {
       const roleObj = activeCase.roles.find((r) => r.id === selectedTitleRoleId) || activeCase.roles[0];
       const nameVal = $("input-player-name").value;
       state = createInitialState(roleObj, nameVal);
+      crisisUrgedNodes = {};
+      prevStressTier = "low";
       saveGameSnapshot();
       showScreen("play");
       if (AUDIO) {
@@ -2861,6 +3034,7 @@
     $("btn-lock-inst").addEventListener("click", () => {
       instructor.unlocked = false;
       instructor.showHints = false;
+      instructor.disableCrisisTimer = false;
       instructor.wheelLock = "random";
       try {
         sessionStorage.removeItem(INST_SESSION_KEY);
@@ -2883,6 +3057,17 @@
         renderCurrentNode();
       }
     });
+
+    if ($("chk-disable-crisis-timer")) {
+      $("chk-disable-crisis-timer").addEventListener("change", (e) => {
+        instructor.disableCrisisTimer = e.target.checked;
+        if (instructor.disableCrisisTimer) {
+          stopCrisisTimer(false);
+        } else if (state && !$("screen-play").classList.contains("hidden")) {
+          startCrisisTimerIfNeeded(state.nodeId);
+        }
+      });
+    }
 
     $("sel-wheel-lock").addEventListener("change", (e) => {
       instructor.wheelLock = e.target.value;

@@ -59,6 +59,11 @@
 
   let currentTrack = "silence"; // 'station' | 'tension' | 'victory' | 'silence'
   let highStressFlag = false;
+  let stressLevel = 20;
+  let stressActive = false;
+  let stressBpm = 0;
+  let stressTier = "low";
+  let stressTimer = null;
   let bgmTimer = null;
   let bgmStep = 0;
   let customAudioEl = null;
@@ -217,9 +222,112 @@
     src.stop(startTime + duration + 0.02);
   }
 
-  function playHeartbeatPair(startTime, vol, dest) {
-    playSoftDrum(74, 38, startTime, 0.22, vol, dest);
-    playSoftDrum(62, 34, startTime + 0.19, 0.2, vol * 0.72, dest);
+  /**
+   * 手機與筆電喇叭皆清楚可聽見的多層次「撲通—撲通」真實心跳合成
+   * - 疊加 110–180Hz 胸腔中低頻悶擊泛音（突破手機小喇叭 <100Hz 物理衰減盲區）
+   * - 輔以極短低通血脈衝刷感，不加刺耳高頻耳鳴
+   */
+  function playFilteredTrianglePunch(freqStart, freqEnd, cutoff, startTime, duration, vol, dest) {
+    if (!ctx || !dest) return;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freqStart, startTime);
+    osc.frequency.exponentialRampToValueAtTime(freqEnd, startTime + duration);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(cutoff, startTime);
+    filter.Q.setValueAtTime(1.4, startTime);
+
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(vol, startTime + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.025);
+  }
+
+  function playHeartbeatPair(startTime, vol, dest, bpm) {
+    if (!ctx || !dest) return;
+    const fast = (bpm || 96) >= 115;
+    const dubDelay = fast ? 0.155 : 0.185;
+
+    // 第一拍「撲」（S1）：低頻底鼓＋手機可聽胸腔中低頻泛音＋極微血脈衝刷
+    playSoftDrum(96, 46, startTime, 0.19, vol * 0.85, dest);
+    playFilteredTrianglePunch(172, 114, 380, startTime, 0.135, vol * 0.68, dest);
+    playFilteredNoise(215, 1.8, startTime, 0.052, vol * 0.2, dest);
+
+    // 第二拍「通」（S2）：收緊略高、乾淨俐落
+    playSoftDrum(84, 42, startTime + dubDelay, 0.155, vol * 0.66, dest);
+    playFilteredTrianglePunch(152, 104, 340, startTime + dubDelay, 0.11, vol * 0.52, dest);
+    playFilteredNoise(240, 2.0, startTime + dubDelay, 0.038, vol * 0.14, dest);
+  }
+
+  function computeStressSpec(val) {
+    const s = Math.max(0, Math.min(100, Number(val) || 0));
+    if (s < 40) {
+      return { tier: "low", shouldBeat: false, bpm: 0, intervalMs: 0, gain: 0 };
+    }
+    if (s < 70) {
+      const r = (s - 40) / 29;
+      const bpm = Math.round(88 + r * 18); // 88–106 BPM
+      return {
+        tier: "mid",
+        shouldBeat: true,
+        bpm: bpm,
+        intervalMs: Math.round(60000 / bpm),
+        gain: 0.26 + r * 0.14
+      };
+    }
+    const r = Math.min(1, (s - 70) / 30);
+    const bpm = Math.round(116 + r * 22); // 116–138 BPM
+    return {
+      tier: "high",
+      shouldBeat: true,
+      bpm: bpm,
+      intervalMs: Math.round(60000 / bpm),
+      gain: 0.46 + r * 0.16
+    };
+  }
+
+  function stopStressHeartbeatLoop() {
+    if (stressTimer) {
+      clearTimeout(stressTimer);
+      stressTimer = null;
+    }
+  }
+
+  function syncStressHeartbeatLoop() {
+    stopStressHeartbeatLoop();
+    const spec = computeStressSpec(stressLevel);
+    stressTier = spec.tier;
+    stressBpm = stressActive && spec.shouldBeat ? spec.bpm : 0;
+
+    if (!stressActive || !spec.shouldBeat || prefs.muted || prefs.sfxVolume <= 0.001) {
+      return;
+    }
+    const c = ensureContext();
+    if (!c) return;
+
+    const scheduleBeat = () => {
+      const curSpec = computeStressSpec(stressLevel);
+      stressTier = curSpec.tier;
+      if (!stressActive || !curSpec.shouldBeat || prefs.muted || prefs.sfxVolume <= 0.001 || !ctx || !sfxGain) {
+        stressBpm = 0;
+        stopStressHeartbeatLoop();
+        return;
+      }
+      stressBpm = curSpec.bpm;
+      const now = ctx.currentTime + 0.015;
+      playHeartbeatPair(now, curSpec.gain, sfxGain, curSpec.bpm);
+      stressTimer = setTimeout(scheduleBeat, curSpec.intervalMs);
+    };
+
+    scheduleBeat();
   }
 
   // -------------------------------------------------------------------------
@@ -339,13 +447,15 @@
           playFilteredNoise(1850, 2.6, now + 0.4, 0.11, 0.024, bgmGain);
         }
       } else if (trackName === "tension") {
-        // 現場警覺與高壓心跳（壓力 >= 70 時節奏加快、低頻心跳加重）
-        playHeartbeatPair(now, highStressFlag ? 0.24 : 0.14, bgmGain);
-        if (bgmStep % 3 === 0) {
-          playTone(highStressFlag ? 98.0 : 110.0, "triangle", now, 0.9, highStressFlag ? 0.055 : 0.035, bgmGain, 0.12);
+        // 現場警覺氛圍：沉靜低頻底音與偶發無線電靜噪（生理心跳改由獨立高壓引擎驅動，避免重複打架）
+        if (bgmStep % 2 === 0) {
+          playTone(highStressFlag ? 98.0 : 110.0, "triangle", now, 1.15, highStressFlag ? 0.055 : 0.038, bgmGain, 0.14);
+        }
+        if (bgmStep % 4 === 1) {
+          playTone(highStressFlag ? 146.83 : 164.81, "sine", now + 0.15, 0.95, 0.028, bgmGain, 0.18);
         }
         if (bgmStep % 5 === 2) {
-          playFilteredNoise(1500, 3.0, now + 0.32, 0.09, 0.022, bgmGain);
+          playFilteredNoise(1500, 3.0, now + 0.32, 0.09, 0.024, bgmGain);
         }
       } else if (trackName === "victory") {
         // 08:00 清晨平安返隊：溫潤現代大調和弦墊音
@@ -407,7 +517,20 @@
         break;
       }
       case "heartbeat": {
-        playHeartbeatPair(now, 0.3, sfxGain);
+        playHeartbeatPair(now, 0.48, sfxGain, 124);
+        break;
+      }
+      case "crisisImpact": {
+        // 危機瞬間低沉胸腔重擊＋短促悶氣切入（無持續刺耳耳鳴）
+        playSoftDrum(118, 42, now, 0.36, 0.56, sfxGain);
+        playFilteredTrianglePunch(196, 98, 420, now, 0.28, 0.42, sfxGain);
+        playFilteredNoise(320, 1.4, now + 0.01, 0.14, 0.24, sfxGain);
+        playHeartbeatPair(now + 0.18, 0.46, sfxGain, 130);
+        break;
+      }
+      case "timerTick": {
+        // 最後 5 秒高壓催促短促監測音
+        playTone(940, "sine", now, 0.038, 0.11, sfxGain, 0.003);
         break;
       }
       case "hazardFound": {
@@ -484,7 +607,10 @@
       return prefs.reducedMotion || sysReduced;
     },
     unlock: function () {
-      if (!prefs.muted) ensureContext();
+      if (!prefs.muted) {
+        ensureContext();
+        syncStressHeartbeatLoop();
+      }
     },
     toggleMute: function () {
       prefs.muted = !prefs.muted;
@@ -492,13 +618,15 @@
       if (!prefs.muted) {
         ensureContext();
         applyGainValues();
-        if (currentTrack !== "silence") {
+        if (currentTrack !== "silence" && !prefs.classroomSfxOnly) {
           startSynthBgm(currentTrack);
         }
+        syncStressHeartbeatLoop();
         playSfx("select");
       } else {
         applyGainValues();
         stopBgmLoop();
+        stopStressHeartbeatLoop();
       }
       return prefs.muted;
     },
@@ -511,6 +639,7 @@
       prefs.sfxVolume = clamp01(v);
       savePrefs();
       applyGainValues();
+      syncStressHeartbeatLoop();
     },
     setBgmStyle: function (style) {
       const next = style === "wuxia" ? "wuxia" : "modern";
@@ -524,13 +653,51 @@
     getBgmStyle: function () {
       return prefs.bgmStyle;
     },
+    setStressLevel: function (val, isActivePlay) {
+      const clamped = Math.max(0, Math.min(100, Number(val) || 0));
+      const nextActive = Boolean(isActivePlay);
+      const prevSpec = computeStressSpec(stressLevel);
+      const nextSpec = computeStressSpec(clamped);
+      const changed = clamped !== stressLevel || nextActive !== stressActive;
+      stressLevel = clamped;
+      stressActive = nextActive;
+      highStressFlag = Boolean(nextActive && clamped >= 70);
+      if (changed || (nextActive && nextSpec.shouldBeat && !stressTimer && !prefs.muted)) {
+        if (!nextActive || !nextSpec.shouldBeat || prevSpec.tier !== nextSpec.tier || !stressTimer) {
+          syncStressHeartbeatLoop();
+        } else {
+          stressBpm = nextSpec.bpm;
+        }
+      }
+      if (prefs.bgmStyle === "modern" && currentTrack === "tension" && !prefs.muted && !prefs.classroomSfxOnly) {
+        if (prevSpec.tier !== nextSpec.tier) startSynthBgm("tension");
+      }
+    },
+    getStressState: function () {
+      const spec = computeStressSpec(stressLevel);
+      return {
+        active: Boolean(stressActive && spec.shouldBeat),
+        tier: spec.tier,
+        bpm: stressActive && spec.shouldBeat ? spec.bpm : 0,
+        stress: stressLevel
+      };
+    },
     setHighStress: function (flag) {
       const next = Boolean(flag);
-      if (highStressFlag === next) return;
-      highStressFlag = next;
-      if (prefs.bgmStyle === "modern" && currentTrack === "tension" && !prefs.muted && !prefs.classroomSfxOnly) {
-        startSynthBgm("tension");
-      }
+      if (highStressFlag === next && stressActive === next) return;
+      this.setStressLevel(next ? 80 : 20, next);
+    },
+    vibrateImpact: function (pattern) {
+      if (prefs.reducedMotion) return;
+      try {
+        if (
+          typeof navigator !== "undefined" &&
+          typeof navigator.vibrate === "function" &&
+          (!navigator.userActivation || navigator.userActivation.hasBeenActive)
+        ) {
+          navigator.vibrate(pattern || [40, 65, 30]);
+        }
+      } catch (_) {}
     },
     setClassroomSfxOnly: function (flag) {
       prefs.classroomSfxOnly = Boolean(flag);
