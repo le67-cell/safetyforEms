@@ -106,6 +106,55 @@ window.TACTICAL_MAPS = {
            <span>放大檢視</span>
          </button>`;
 
+    // 進門前找碴熱點互動（2 個潛在危險因子：茶几反光異物、半開房門死角）
+    const hz = opts.hazardScan || null;
+    const foundIds = hz && Array.isArray(hz.foundIds) ? hz.foundIds : [];
+    const hzDone = Boolean(hz && hz.completed);
+    const hzExpired = Boolean(hz && hz.expired && !hzDone);
+    const hzTimerOn = Boolean(hz && hz.timedMode);
+    const hzRemain = hz && typeof hz.secondsLeft === "number" ? hz.secondsLeft : 8;
+
+    let hazardBarHtml = "";
+    let hazardHotspotsSvg = "";
+    if (hz) {
+      const statusText = hzDone
+        ? `掃視完成（${foundIds.length}/${hz.requiredCount}）— 現場掌控 +${hz.controlBonus}！已預判茶几暗藏異物與房門死角`
+        : hzExpired
+          ? `時間到（找出 ${foundIds.length}/${hz.requiredCount}）— 仍可直接點選下方站位`
+          : `進門前掃視：點圖找 ${hz.requiredCount} 個隱藏風險（已找 ${foundIds.length}/${hz.requiredCount}）`;
+
+      const timerBtnHtml = hzDone
+        ? ""
+        : `<button type="button" class="hazard-mode-btn ${hzTimerOn ? "is-timed" : ""}" data-hazard-mode-toggle="1" title="切換課堂無倒數模式或限時 8 秒挑戰">
+             ${hzTimerOn ? (hzExpired ? "重試 8 秒" : `限時 ${hzRemain}s`) : "限時 8 秒"}
+           </button>`;
+
+      hazardBarHtml = `
+        <div class="hazard-scan-bar ${hzDone ? "is-complete" : hzExpired ? "is-expired" : ""}">
+          <span class="hazard-scan-status">${statusText}</span>
+          ${timerBtnHtml}
+        </div>`;
+
+      const h1Found = foundIds.includes("hz_table");
+      const h2Found = foundIds.includes("hz_darkroom");
+      hazardHotspotsSvg = `
+        <!-- 熱點 1：茶几右側酒瓶旁反光異物 -->
+        <g class="tac-hazard ${h1Found ? "is-found" : ""}" data-hazard-id="hz_table" role="button" tabindex="0" aria-label="檢視茶几反光異物">
+          <circle cx="398" cy="218" r="24" class="tac-hazard-hit" />
+          <path d="M389 222 L406 210 L409 214 L392 226 Z" fill="${h1Found ? "#7ee2b8" : "#ffe08a"}" stroke="#1a140e" stroke-width="1"/>
+          <circle cx="398" cy="218" r="${h1Found ? 18 : 13}" class="tac-hazard-ring" />
+          ${h1Found ? `<rect x="336" y="168" width="124" height="22" rx="5" fill="#102119" stroke="#5cd69d" stroke-width="1.3"/><text x="398" y="183" text-anchor="middle" class="tac-micro-label" fill="#9cf2cb">✓ 茶几反光利器</text>` : ""}
+        </g>
+        <!-- 熱點 2：左下角半開未關妥房門死角 -->
+        <g class="tac-hazard ${h2Found ? "is-found" : ""}" data-hazard-id="hz_darkroom" role="button" tabindex="0" aria-label="檢視左下昏暗房門死角">
+          <circle cx="133" cy="304" r="26" class="tac-hazard-hit" />
+          <line x1="106" y1="298" x2="156" y2="298" stroke="${h2Found ? "#5cd69d" : "#f58c84"}" stroke-width="4" stroke-dasharray="4 3"/>
+          <circle cx="133" cy="304" r="${h2Found ? 17 : 13}" class="tac-hazard-ring" />
+          ${h2Found ? `<rect x="58" y="318" width="150" height="22" rx="5" fill="#102119" stroke="#5cd69d" stroke-width="1.3"/><text x="133" y="333" text-anchor="middle" class="tac-micro-label" fill="#9cf2cb">✓ 未關妥房門死角</text>` : ""}
+        </g>
+      `;
+    }
+
     const html = `
     <div class="tactical-card ${isZoomed ? "is-zoomed" : ""}" aria-label="四樓客廳俯視戰術圖">
       <div class="tactical-header">
@@ -120,6 +169,7 @@ window.TACTICAL_MAPS = {
           ${zoomBtnHtml}
         </div>
       </div>
+      ${hazardBarHtml}
 
       <svg class="tactical-svg" viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg">
         <defs>
@@ -154,9 +204,9 @@ window.TACTICAL_MAPS = {
         <text x="480" y="123" text-anchor="middle" class="tac-micro-label" fill="#9be0bc">玄關鐵門（敞開）</text>
 
         <!-- 左下角：廚房／臥室昏暗死角 -->
-        <rect x="48" y="298" width="170" height="96" rx="5" fill="#2e1c1c" stroke="#ad4d47" stroke-width="2" stroke-dasharray="5 3"/>
-        <text x="133" y="338" text-anchor="middle" class="tac-furn-text" fill="#f5b3ad">廚房／臥室</text>
-        <text x="133" y="366" text-anchor="middle" class="tac-micro-label" fill="#e59790">昏暗死角（疑有利器）</text>
+        <rect x="48" y="298" width="170" height="98" rx="5" fill="#2e1c1c" stroke="#ad4d47" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="133" y="360" text-anchor="middle" class="tac-furn-text" fill="#f5b3ad">廚房／臥室</text>
+        <text x="133" y="383" text-anchor="middle" class="tac-micro-label" fill="#e59790">昏暗死角（疑有利器）</text>
 
         <!-- 下方中央：深色沙發 -->
         <rect x="236" y="344" width="212" height="52" rx="8" fill="#38322d" stroke="#7d7164" stroke-width="2"/>
@@ -164,7 +214,7 @@ window.TACTICAL_MAPS = {
 
         <!-- 客廳中央：實木茶几與碎玻璃 -->
         <rect x="246" y="196" width="180" height="48" rx="5" fill="#4f3c2d" stroke="#997c60" stroke-width="2"/>
-        <text x="336" y="226" text-anchor="middle" class="tac-furn-text">實木茶几（酒瓶）</text>
+        <text x="314" y="226" text-anchor="middle" class="tac-furn-text">實木茶几</text>
         <circle cx="452" cy="246" r="18" fill="#c93b33" opacity="0.26" stroke="#e5736a" stroke-width="1.6" stroke-dasharray="4 3"/>
         <rect x="416" y="268" width="72" height="24" rx="5" fill="#241313" fill-opacity="0.92" stroke="#c95b54" stroke-width="1.1"/>
         <text x="452" y="285" text-anchor="middle" class="tac-micro-label" fill="#ffb8b2">碎玻璃</text>
@@ -202,6 +252,7 @@ window.TACTICAL_MAPS = {
         </g>
 
         ${previewOverlay}
+        ${hazardHotspotsSvg}
         ${spotSvg}
       </svg>
 
@@ -232,6 +283,29 @@ window.TACTICAL_MAPS = {
       zoomBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         opts.onZoom();
+      });
+    }
+
+    el.querySelectorAll(".tac-hazard").forEach((hNode) => {
+      const onTap = (e) => {
+        if (e) e.stopPropagation();
+        const hid = hNode.getAttribute("data-hazard-id");
+        if (hz && typeof hz.onClickHazard === "function") hz.onClickHazard(hid);
+      };
+      hNode.addEventListener("click", onTap);
+      hNode.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onTap(e);
+        }
+      });
+    });
+
+    const modeBtn = el.querySelector("[data-hazard-mode-toggle]");
+    if (modeBtn && hz && typeof hz.onToggleTimer === "function") {
+      modeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        hz.onToggleTimer();
       });
     }
 

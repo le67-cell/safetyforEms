@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+  <div id="stress-vignette" class="stress-vignette" aria-hidden="true"></div>
   <div id="app" class="app-shell">
     <!-- =========================================================
          頂部工具列與標題（所有畫面共用精簡頂欄）
@@ -422,7 +423,7 @@
         <div class="be-head">
           <div id="be-stamp" class="be-seal">闖入<br />熱區</div>
           <div class="be-head-text">
-            <span class="be-eyebrow">安全警戒・事故復盤（非責備・重流程改善）</span>
+            <span class="be-eyebrow">現場狀況定格・先喘口氣再回頭看</span>
             <h2 id="be-title" class="be-title">事故結局</h2>
           </div>
         </div>
@@ -434,20 +435,28 @@
 
         <div class="be-body">
           <div class="be-block">
-            <h3>【現場事故經過】</h3>
+            <h3>【剛剛那一秒發生了什麼】</h3>
             <p id="be-summary"></p>
             <p id="be-gear-extra" class="be-extra-alert hidden"></p>
           </div>
 
-          <div class="be-block be-rules">
-            <h3>【踩踏紅線與官方手冊依據】</h3>
-            <ul id="be-rules-list"></ul>
-          </div>
-
-          <div class="be-block be-just">
-            <h3>【公正文化（Just Culture）教官講評】</h3>
+          <div class="be-block be-just be-senior-talk">
+            <div class="senior-talk-head">
+              <img class="senior-talk-avatar" src="assets/characters/senior_calm.png" alt="顧安泉（老顧）" />
+              <div>
+                <h3>老顧拍拍你肩膀</h3>
+                <span class="senior-talk-sub">返隊車庫・先喝口水慢慢聊</span>
+              </div>
+            </div>
             <p id="be-just-text"></p>
           </div>
+
+          <details id="be-manual-details" class="be-block be-rules manual-details">
+            <summary class="manual-details-summary">
+              <span>展開手冊條文與頁碼依據（《救護安全手冊》2026.07 初版／參考教科書）</span>
+            </summary>
+            <ul id="be-rules-list"></ul>
+          </details>
         </div>
 
         <div class="be-actions">
@@ -472,9 +481,13 @@
           <div id="summary-seal" class="summary-seal">平安<br />返隊</div>
           <div class="summary-title-col">
             <span id="summary-tag" class="pill-tag">活著返隊・第一卷結算評語</span>
-            <h2 id="summary-rank" class="summary-rank">平安返隊・現場控場宗師</h2>
+            <h2 id="summary-rank" class="summary-rank">08:00 準時交班・全員平安下莊</h2>
             <p id="summary-meta" class="summary-meta"></p>
-            <p id="summary-comment" class="summary-comment"></p>
+            <div class="summary-senior-note">
+              <img class="senior-note-avatar" src="assets/characters/senior_smile.png" alt="顧安泉（老顧）" />
+              <p id="summary-comment" class="summary-comment"></p>
+            </div>
+            <div id="summary-nearmiss-banner" class="summary-nearmiss-banner hidden"></div>
           </div>
         </div>
 
@@ -494,13 +507,19 @@
           </div>
 
           <div class="summary-box">
-            <h3>手冊五大核心考點檢核</h3>
+            <h3>這趟你守住了哪幾關？</h3>
             <ul id="summary-competencies" class="comp-list"></ul>
+            <details id="summary-manual-details" class="manual-details summary-manual-details">
+              <summary class="manual-details-summary">
+                <span>展開手冊條文與頁碼對照（教官講解／查閱用）</span>
+              </summary>
+              <ul id="summary-manual-list" class="manual-ref-list"></ul>
+            </details>
           </div>
         </div>
 
         <div class="summary-box summary-mistakes-box">
-          <h3>本趟失誤／幾近錯誤（Near-Miss）復盤紀錄</h3>
+          <h3>下趟上車記得帶走的提醒</h3>
           <ul id="summary-mistakes" class="mistakes-list"></ul>
         </div>
 
@@ -644,6 +663,23 @@
     </div>
 
     <!-- =========================================================
+         彈窗 2B：清除本機圖鑑二次確認視窗（防誤觸）
+         ========================================================= -->
+    <div id="modal-confirm-reset" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-reset-title">
+      <div class="modal-box ink-panel modal-compact">
+        <div class="modal-head">
+          <h3 id="confirm-reset-title">確認清除本機圖鑑紀錄？</h3>
+          <button class="modal-close" data-close-modal="modal-confirm-reset" type="button" aria-label="關閉">✕</button>
+        </div>
+        <p id="confirm-reset-msg" class="modal-desc">此操作會清除本卷在本機瀏覽器累積的突發事件、事故復盤與 Near-Miss 印章紀錄，且無法復原。</p>
+        <div class="inst-footer">
+          <button id="btn-confirm-reset-cancel" class="secondary-btn" data-close-modal="modal-confirm-reset" type="button">取消保留</button>
+          <button id="btn-confirm-reset-ok" class="primary-btn" type="button">確定清除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
          彈窗 3：個人防護裝備說明 / Google 表單設定提示
          ========================================================= -->
     <div id="modal-info" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
@@ -687,7 +723,11 @@
           </label>
           <label class="toggle-row">
             <input id="chk-audio-sfx-only" type="checkbox" />
-            <span><strong>僅保留互動音效、關閉背景音樂（BGM）</strong>（適合教室口頭講評）</span>
+            <span><strong>僅保留互動音效、關閉背景氛圍（BGM）</strong>（適合教室口頭講評）</span>
+          </label>
+          <label class="toggle-row">
+            <input id="chk-wuxia-bgm" type="checkbox" />
+            <span><strong>彩蛋配樂：江湖五聲音階模式</strong>（預設為現代警消待命與高壓心跳氛圍；勾選可切回武俠五聲音階 BGM）</span>
           </label>
         </div>
 
@@ -695,14 +735,14 @@
           <h4>獨立音量微調</h4>
           <div class="volume-row">
             <div class="volume-head">
-              <label for="range-bgm">背景音樂（武俠五聲音階 BGM）</label>
+              <label for="range-bgm">背景氛圍／配樂音量</label>
               <strong id="label-bgm-vol">35%</strong>
             </div>
             <input id="range-bgm" class="ink-range" type="range" min="0" max="100" step="5" value="35" />
           </div>
           <div class="volume-row" style="margin-bottom:4px;">
             <div class="volume-head">
-              <label for="range-sfx">互動與情境音效（游標／羅盤／派遣鈴／蓋印）</label>
+              <label for="range-sfx">互動與現場音效（119 派遣鈴／無線電／羅盤／蓋印）</label>
               <strong id="label-sfx-vol">55%</strong>
             </div>
             <input id="range-sfx" class="ink-range" type="range" min="0" max="100" step="5" value="55" />
@@ -713,7 +753,7 @@
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
               </svg>
-              <span>試聽派遣提示音</span>
+              <span>試聽 119 派遣鈴音</span>
             </button>
           </div>
         </div>
@@ -722,7 +762,7 @@
           <h4>視覺動畫偏好</h4>
           <label class="toggle-row">
             <input id="chk-reduced-motion" type="checkbox" />
-            <span><strong>精簡動畫模式</strong>（停用點擊墨暈、選項滑動與蓋印動態，適合老舊筆電或防暈眩）</span>
+            <span><strong>精簡動畫模式</strong>（停用打字機、高壓呼吸暗角脈衝、危機震動、墨暈與蓋印動態）</span>
           </label>
         </div>
 

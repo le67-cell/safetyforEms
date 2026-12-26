@@ -1,12 +1,12 @@
 /**
- * 救護安全活俠傳 — 純原生 Web Audio API 武俠水墨配樂與情境音效引擎
+ * 活著返隊｜All Buddies Come Back Home! — 純原生 Web Audio API 現場氛圍與情境音效引擎
  * =========================================================================
  * 特性：
  * - 預設靜音（defaultMuted: true），遵循瀏覽器自動播放規範且避免值班室／教室突發爆音
  * - 零外檔、零版權風險、100% 離線可用；亦支援 config.js 開啟 assets/audio/ 自訂 MP3
- * - 3 段武俠五聲音階柔和氛圍 BGM（station 深夜待命 / tension 四樓高壓 / victory 平安返隊 / silence 事故復盤）
- * - 9 種情境 SFX（hover, select, dispatch, equip, statUp, statDown, mapSpot, wheelTick, wheelStop, beAlarm, stamp）
- * - BGM / SFX 獨立音量、課堂「只留音效關 BGM」模式、localStorage 偏好持久化
+ * - 預設模式「modern」：現代警消待命氛圍、無線電輕微底噪、高壓低頻心跳脈衝、119 雙音派遣鈴
+ * - 彩蛋模式「wuxia」：保留原始武俠五聲音階 BGM（可於音量設定隨時切換並記憶）
+ * - 完整支援 BGM / SFX 獨立音量、課堂「只留音效關 BGM」與「精簡動畫模式」
  */
 (function () {
   "use strict";
@@ -16,9 +16,14 @@
     defaultMuted: true,
     defaultBgmVolume: 0.35,
     defaultSfxVolume: 0.55,
+    defaultBgmStyle: "modern",
     useCustomFiles: false,
     customFiles: {}
   };
+
+  function clamp01(v) {
+    return Math.max(0, Math.min(1, Number(v) || 0));
+  }
 
   function loadPrefs() {
     try {
@@ -29,6 +34,7 @@
           muted: typeof p.muted === "boolean" ? p.muted : CFG.defaultMuted,
           bgmVolume: typeof p.bgmVolume === "number" ? clamp01(p.bgmVolume) : CFG.defaultBgmVolume,
           sfxVolume: typeof p.sfxVolume === "number" ? clamp01(p.sfxVolume) : CFG.defaultSfxVolume,
+          bgmStyle: p.bgmStyle === "wuxia" ? "wuxia" : "modern",
           classroomSfxOnly: Boolean(p.classroomSfxOnly),
           reducedMotion: Boolean(p.reducedMotion)
         };
@@ -38,13 +44,10 @@
       muted: CFG.defaultMuted,
       bgmVolume: CFG.defaultBgmVolume,
       sfxVolume: CFG.defaultSfxVolume,
+      bgmStyle: CFG.defaultBgmStyle === "wuxia" ? "wuxia" : "modern",
       classroomSfxOnly: false,
       reducedMotion: false
     };
-  }
-
-  function clamp01(v) {
-    return Math.max(0, Math.min(1, Number(v) || 0));
   }
 
   let prefs = loadPrefs();
@@ -55,6 +58,7 @@
   let noiseBuffer = null;
 
   let currentTrack = "silence"; // 'station' | 'tension' | 'victory' | 'silence'
+  let highStressFlag = false;
   let bgmTimer = null;
   let bgmStep = 0;
   let customAudioEl = null;
@@ -91,7 +95,7 @@
     sfxGain.connect(masterGain);
     masterGain.connect(ctx.destination);
 
-    // 預建 1 秒柔和白噪緩衝（用於宣紙輕擦、木魚、蓋印聲）
+    // 預建 1 秒柔和白噪緩衝（用於無線電靜噪、扣具、蓋印聲）
     const sampleRate = ctx.sampleRate;
     noiseBuffer = ctx.createBuffer(1, sampleRate, sampleRate);
     const data = noiseBuffer.getChannelData(0);
@@ -119,8 +123,26 @@
   }
 
   // -------------------------------------------------------------------------
-  // 基礎樂器合成（低通撥弦古箏＋柔和低音鼓＋宣紙噪點）
+  // 基礎聲音合成元件
   // -------------------------------------------------------------------------
+  function playTone(freq, type, startTime, duration, vol, dest, attack) {
+    if (!ctx || !dest) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, startTime);
+
+    const atk = attack || 0.015;
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(vol, startTime + atk);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.03);
+  }
+
   function playPluck(freq, startTime, duration, vol, dest, brightness) {
     if (!ctx || !dest) return;
     const osc1 = ctx.createOscillator();
@@ -195,10 +217,14 @@
     src.stop(startTime + duration + 0.02);
   }
 
+  function playHeartbeatPair(startTime, vol, dest) {
+    playSoftDrum(74, 38, startTime, 0.22, vol, dest);
+    playSoftDrum(62, 34, startTime + 0.19, 0.2, vol * 0.72, dest);
+  }
+
   // -------------------------------------------------------------------------
-  // 3 段武俠五聲音階背景配樂排程器
+  // 彩蛋模式：武俠五聲音階 BGM 旋律陣列
   // -------------------------------------------------------------------------
-  // D 大調五聲音階（宮商角徵羽）：D4, E4, F#4, A4, B4, D5, E5, F#5, A5
   const STATION_MELODY = [
     293.66, 0, 329.63, 440.0, 0, 369.99, 329.63, 0,
     293.66, 440.0, 493.88, 0, 587.33, 0, 440.0, 0,
@@ -207,7 +233,6 @@
   ];
   const STATION_BASS = [146.83, 0, 0, 0, 110.0, 0, 0, 0];
 
-  // D 小調懸疑五聲：D4, F4, G4, A4, C5, D5
   const TENSION_MELODY = [
     293.66, 0, 349.23, 0, 329.63, 0, 261.63, 0,
     293.66, 0, 0, 440.0, 392.0, 0, 349.23, 0,
@@ -215,7 +240,6 @@
     293.66, 0, 349.23, 392.0, 440.0, 0, 0, 0
   ];
 
-  // 平安返隊明亮大調五聲
   const VICTORY_MELODY = [
     293.66, 369.99, 440.0, 587.33, 0, 659.25, 587.33, 440.0,
     493.88, 587.33, 739.99, 0, 659.25, 587.33, 440.0, 0,
@@ -244,7 +268,6 @@
     const c = ensureContext();
     if (!c) return;
 
-    // 若教官在 config.js 啟用外部自訂 MP3 檔案槽
     if (CFG.useCustomFiles && CFG.customFiles && CFG.customFiles[trackName]) {
       const a = new Audio(CFG.customFiles[trackName]);
       a.loop = true;
@@ -252,7 +275,6 @@
       a.muted = prefs.muted || prefs.classroomSfxOnly;
       customAudioEl = a;
       a.play().catch(() => {
-        // 外部檔案不存在或載入失敗時，自動無縫降級為內建合成配樂
         customAudioEl = null;
         startInternalPattern(trackName);
       });
@@ -264,37 +286,89 @@
 
   function startInternalPattern(trackName) {
     bgmStep = 0;
-    const stepMs = trackName === "tension" ? 420 : trackName === "victory" ? 390 : 480;
 
-    const tick = () => {
+    // 彩蛋：武俠五聲音階模式
+    if (prefs.bgmStyle === "wuxia") {
+      const stepMs = trackName === "tension" ? 420 : trackName === "victory" ? 390 : 480;
+      const tick = () => {
+        if (!ctx || prefs.muted || prefs.classroomSfxOnly || currentTrack !== trackName) return;
+        const now = ctx.currentTime + 0.02;
+        if (trackName === "station") {
+          const note = STATION_MELODY[bgmStep % STATION_MELODY.length];
+          const bass = STATION_BASS[bgmStep % STATION_BASS.length];
+          if (note > 0) playPluck(note, now, 1.35, 0.14, bgmGain, 1650);
+          if (bass > 0) playPluck(bass, now, 2.2, 0.12, bgmGain, 700);
+        } else if (trackName === "tension") {
+          const note = TENSION_MELODY[bgmStep % TENSION_MELODY.length];
+          if (bgmStep % 4 === 0) playSoftDrum(78, 42, now, 0.34, 0.22, bgmGain);
+          if (bgmStep % 8 === 6) playSoftDrum(96, 54, now, 0.22, 0.12, bgmGain);
+          if (note > 0) playPluck(note, now, 1.05, 0.11, bgmGain, 1250);
+        } else if (trackName === "victory") {
+          const note = VICTORY_MELODY[bgmStep % VICTORY_MELODY.length];
+          if (note > 0) playPluck(note, now, 1.5, 0.15, bgmGain, 2100);
+          if (bgmStep % 8 === 0) playPluck(146.83, now, 2.4, 0.13, bgmGain, 850);
+          if (bgmStep % 8 === 4) playPluck(220.0, now, 2.0, 0.1, bgmGain, 950);
+        }
+        bgmStep += 1;
+      };
+      tick();
+      bgmTimer = setInterval(tick, stepMs);
+      return;
+    }
+
+    // 預設：現代警消環境氛圍（深夜待命柔和低鳴 / 現場低頻心跳脈衝 / 清晨交班暖和弦）
+    const stepMs =
+      trackName === "tension"
+        ? highStressFlag
+          ? 760
+          : 1050
+        : trackName === "victory"
+          ? 1450
+          : 1600;
+
+    const modernTick = () => {
       if (!ctx || prefs.muted || prefs.classroomSfxOnly || currentTrack !== trackName) return;
       const now = ctx.currentTime + 0.02;
 
       if (trackName === "station") {
-        const note = STATION_MELODY[bgmStep % STATION_MELODY.length];
-        const bass = STATION_BASS[bgmStep % STATION_BASS.length];
-        if (note > 0) playPluck(note, now, 1.35, 0.14, bgmGain, 1650);
-        if (bass > 0) playPluck(bass, now, 2.2, 0.12, bgmGain, 700);
+        // 深夜分隊待命：沉穩低頻環境暖音＋偶發極輕微無線電靜噪
+        const baseFreq = bgmStep % 4 < 2 ? 110.0 : 130.81;
+        playTone(baseFreq, "sine", now, 1.8, 0.06, bgmGain, 0.25);
+        playTone(baseFreq * 1.5, "sine", now + 0.1, 1.6, 0.032, bgmGain, 0.3);
+        if (bgmStep % 6 === 3) {
+          playFilteredNoise(1850, 2.6, now + 0.4, 0.11, 0.024, bgmGain);
+        }
       } else if (trackName === "tension") {
-        const note = TENSION_MELODY[bgmStep % TENSION_MELODY.length];
-        if (bgmStep % 4 === 0) playSoftDrum(78, 42, now, 0.34, 0.22, bgmGain);
-        if (bgmStep % 8 === 6) playSoftDrum(96, 54, now, 0.22, 0.12, bgmGain);
-        if (note > 0) playPluck(note, now, 1.05, 0.11, bgmGain, 1250);
+        // 現場警覺與高壓心跳（壓力 >= 70 時節奏加快、低頻心跳加重）
+        playHeartbeatPair(now, highStressFlag ? 0.24 : 0.14, bgmGain);
+        if (bgmStep % 3 === 0) {
+          playTone(highStressFlag ? 98.0 : 110.0, "triangle", now, 0.9, highStressFlag ? 0.055 : 0.035, bgmGain, 0.12);
+        }
+        if (bgmStep % 5 === 2) {
+          playFilteredNoise(1500, 3.0, now + 0.32, 0.09, 0.022, bgmGain);
+        }
       } else if (trackName === "victory") {
-        const note = VICTORY_MELODY[bgmStep % VICTORY_MELODY.length];
-        if (note > 0) playPluck(note, now, 1.5, 0.15, bgmGain, 2100);
-        if (bgmStep % 8 === 0) playPluck(146.83, now, 2.4, 0.13, bgmGain, 850);
-        if (bgmStep % 8 === 4) playPluck(220.0, now, 2.0, 0.1, bgmGain, 950);
+        // 08:00 清晨平安返隊：溫潤現代大調和弦墊音
+        const chords = [
+          [261.63, 329.63, 392.0],
+          [293.66, 369.99, 440.0],
+          [220.0, 261.63, 329.63],
+          [196.0, 246.94, 293.66]
+        ];
+        const ch = chords[bgmStep % chords.length];
+        ch.forEach((f, idx) => {
+          playTone(f, "sine", now + idx * 0.04, 1.55, 0.052, bgmGain, 0.18);
+        });
       }
       bgmStep += 1;
     };
 
-    tick();
-    bgmTimer = setInterval(tick, stepMs);
+    modernTick();
+    bgmTimer = setInterval(modernTick, stepMs);
   }
 
   // -------------------------------------------------------------------------
-  // 9 種情境互動音效（SFX）
+  // 現代警消與情境互動音效（SFX）
   // -------------------------------------------------------------------------
   function playSfx(name) {
     if (prefs.muted || prefs.sfxVolume <= 0.001) return;
@@ -305,65 +379,81 @@
     switch (name) {
       case "hover": {
         const t = performance.now();
-        if (t - lastHoverAt < 65) return; // 防快速滑過連發刺耳
+        if (t - lastHoverAt < 65) return;
         lastHoverAt = t;
-        playFilteredNoise(1800, 3.2, now, 0.045, 0.09, sfxGain);
-        playPluck(660, now, 0.09, 0.055, sfxGain, 1500);
+        playFilteredNoise(2100, 3.5, now, 0.035, 0.07, sfxGain);
+        playTone(720, "sine", now, 0.055, 0.045, sfxGain, 0.006);
         break;
       }
       case "select": {
-        playFilteredNoise(1200, 2.0, now, 0.06, 0.12, sfxGain);
-        playPluck(440, now, 0.18, 0.16, sfxGain, 2200);
-        playPluck(587.33, now + 0.045, 0.24, 0.15, sfxGain, 2400);
+        playFilteredNoise(1400, 2.2, now, 0.045, 0.09, sfxGain);
+        playTone(523.25, "triangle", now, 0.11, 0.14, sfxGain, 0.008);
+        playTone(659.25, "sine", now + 0.04, 0.15, 0.12, sfxGain, 0.01);
         break;
       }
       case "dispatch": {
-        // 現代分隊柔和雙音階派遣鈴（不尖銳）
-        playPluck(587.33, now, 0.45, 0.22, sfxGain, 2800);
-        playPluck(880.0, now + 0.18, 0.65, 0.24, sfxGain, 3000);
-        playPluck(587.33, now + 0.46, 0.45, 0.18, sfxGain, 2600);
-        playPluck(880.0, now + 0.64, 0.75, 0.2, sfxGain, 2800);
+        // 現代 119 分隊派遣雙音警示鈴＋無線電開麥嘶聲
+        playFilteredNoise(2200, 1.8, now, 0.07, 0.12, sfxGain);
+        playTone(783.99, "triangle", now + 0.05, 0.24, 0.22, sfxGain, 0.008);
+        playTone(1046.5, "triangle", now + 0.28, 0.36, 0.24, sfxGain, 0.008);
+        playTone(783.99, "triangle", now + 0.68, 0.24, 0.18, sfxGain, 0.008);
+        playTone(1046.5, "triangle", now + 0.91, 0.42, 0.2, sfxGain, 0.008);
+        break;
+      }
+      case "radio": {
+        // 無線電通話按鍵與靜噪嘶聲
+        playTone(1350, "sine", now, 0.04, 0.12, sfxGain, 0.004);
+        playFilteredNoise(2400, 2.0, now + 0.02, 0.12, 0.14, sfxGain);
+        break;
+      }
+      case "heartbeat": {
+        playHeartbeatPair(now, 0.3, sfxGain);
+        break;
+      }
+      case "hazardFound": {
+        // 進門前找碴鎖定提示音
+        playTone(659.25, "sine", now, 0.12, 0.16, sfxGain, 0.006);
+        playTone(987.77, "sine", now + 0.08, 0.22, 0.18, sfxGain, 0.008);
         break;
       }
       case "equip": {
         // 裝備扣具咔噠＋上升確認音
-        playFilteredNoise(2400, 4.0, now, 0.05, 0.18, sfxGain);
-        playSoftDrum(180, 95, now, 0.09, 0.18, sfxGain);
-        playPluck(523.25, now + 0.06, 0.2, 0.16, sfxGain, 2400);
-        playPluck(659.25, now + 0.13, 0.28, 0.17, sfxGain, 2600);
+        playFilteredNoise(2600, 4.2, now, 0.045, 0.18, sfxGain);
+        playSoftDrum(180, 95, now, 0.08, 0.18, sfxGain);
+        playTone(587.33, "triangle", now + 0.05, 0.15, 0.14, sfxGain, 0.008);
+        playTone(783.99, "sine", now + 0.12, 0.2, 0.15, sfxGain, 0.008);
         break;
       }
       case "statUp": {
-        playPluck(587.33, now, 0.22, 0.13, sfxGain, 2400);
-        playPluck(739.99, now + 0.07, 0.28, 0.14, sfxGain, 2600);
+        playTone(587.33, "sine", now, 0.15, 0.12, sfxGain, 0.008);
+        playTone(783.99, "sine", now + 0.06, 0.2, 0.13, sfxGain, 0.008);
         break;
       }
       case "statDown": {
-        playSoftDrum(150, 72, now, 0.22, 0.2, sfxGain);
-        playPluck(261.63, now + 0.04, 0.26, 0.12, sfxGain, 900);
+        playSoftDrum(145, 70, now, 0.22, 0.2, sfxGain);
+        playTone(246.94, "triangle", now + 0.04, 0.22, 0.12, sfxGain, 0.01);
         break;
       }
       case "mapSpot": {
-        playPluck(784, now, 0.14, 0.13, sfxGain, 2200);
+        playTone(880, "sine", now, 0.1, 0.12, sfxGain, 0.006);
         break;
       }
       case "wheelTick": {
-        // 水墨木質羅盤喀啦聲
         playFilteredNoise(1400, 3.5, now, 0.035, 0.16, sfxGain);
         playSoftDrum(240, 110, now, 0.045, 0.15, sfxGain);
         break;
       }
       case "wheelStop": {
-        playSoftDrum(120, 48, now, 0.45, 0.32, sfxGain);
-        playPluck(440, now + 0.02, 0.7, 0.2, sfxGain, 1800);
-        playPluck(293.66, now + 0.05, 0.85, 0.18, sfxGain, 1400);
+        playSoftDrum(118, 46, now, 0.42, 0.32, sfxGain);
+        playTone(440, "triangle", now + 0.02, 0.55, 0.18, sfxGain, 0.01);
+        playTone(311.13, "sine", now + 0.05, 0.65, 0.16, sfxGain, 0.01);
         break;
       }
       case "beAlarm": {
-        // 嚴肅沉重低鳴警鐘（絕不輕浮）
-        playSoftDrum(96, 38, now, 0.9, 0.36, sfxGain);
-        playPluck(146.83, now + 0.02, 1.4, 0.22, sfxGain, 700);
-        playPluck(155.56, now + 0.05, 1.3, 0.16, sfxGain, 620); // 微不協和警示感
+        // 嚴肅沉重低鳴警鐘＋短促心跳衝擊
+        playSoftDrum(96, 38, now, 0.85, 0.36, sfxGain);
+        playTone(146.83, "triangle", now + 0.02, 1.15, 0.2, sfxGain, 0.015);
+        playTone(155.56, "sine", now + 0.05, 1.05, 0.15, sfxGain, 0.015);
         break;
       }
       case "stamp": {
@@ -422,6 +512,26 @@
       savePrefs();
       applyGainValues();
     },
+    setBgmStyle: function (style) {
+      const next = style === "wuxia" ? "wuxia" : "modern";
+      if (prefs.bgmStyle === next) return;
+      prefs.bgmStyle = next;
+      savePrefs();
+      if (!prefs.muted && !prefs.classroomSfxOnly && currentTrack !== "silence") {
+        startSynthBgm(currentTrack);
+      }
+    },
+    getBgmStyle: function () {
+      return prefs.bgmStyle;
+    },
+    setHighStress: function (flag) {
+      const next = Boolean(flag);
+      if (highStressFlag === next) return;
+      highStressFlag = next;
+      if (prefs.bgmStyle === "modern" && currentTrack === "tension" && !prefs.muted && !prefs.classroomSfxOnly) {
+        startSynthBgm("tension");
+      }
+    },
     setClassroomSfxOnly: function (flag) {
       prefs.classroomSfxOnly = Boolean(flag);
       savePrefs();
@@ -453,12 +563,8 @@
       return currentTrack;
     },
     playSfx: playSfx,
-    /**
-     * 伴隨 2.2s 水墨轉盤減速曲線觸發木質羅盤喀啦音
-     */
     playWheelSequence: function () {
       if (prefs.muted || prefs.sfxVolume <= 0.001) return;
-      // 模擬轉盤先快後慢 16 格喀啦聲，最後 2.2s 落定重鼓
       const offsets = [60, 125, 195, 270, 355, 450, 560, 685, 825, 985, 1165, 1365, 1590, 1840, 2060];
       offsets.forEach((ms) => {
         setTimeout(() => {

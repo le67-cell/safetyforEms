@@ -87,7 +87,7 @@
       roleTier: roleObj.tier, // 'emt' | 'volunteer'
       roleLabel: roleObj.label,
       nodeId: activeCase.startNode || "intro_dispatch",
-      stats: Object.assign({ safety: 80, control: 50, team: 60, stress: 20 }, activeCase.initialStats || {}),
+      stats: Object.assign({ safety: 60, control: 50, team: 60, stress: 20 }, activeCase.initialStats || {}),
       ppe: ppeInit,
       ppeNotes: {},
       prepDoneIds: [],
@@ -95,6 +95,9 @@
       competenciesHit: [],
       mistakes: [],
       beEncountered: [],
+      hazardsFound: [],
+      hazardBonusAwarded: false,
+      rewindCount: 0,
       drawnEventId: null,
       selectedTacticalSpot: null, // 儲存 geomId（如 'safe' / 'head_lead'）
       choiceOrders: {}, // 每局每個節點的隨機洗牌索引陣列，避免同節點重繪亂跳
@@ -127,11 +130,12 @@
 
   function normalizeCodexEntry(parsed) {
     if (!parsed || typeof parsed !== "object") {
-      return { beIds: [], eventIds: [], clearedTiers: [], runs: 0 };
+      return { beIds: [], eventIds: [], nearMissIds: [], clearedTiers: [], runs: 0 };
     }
     return {
       beIds: Array.isArray(parsed.beIds) ? parsed.beIds : [],
       eventIds: Array.isArray(parsed.eventIds) ? parsed.eventIds : [],
+      nearMissIds: Array.isArray(parsed.nearMissIds) ? parsed.nearMissIds : [],
       clearedTiers: Array.isArray(parsed.clearedTiers) ? parsed.clearedTiers : [],
       runs: Number(parsed.runs) || 0
     };
@@ -515,9 +519,84 @@
   }
 
   // -------------------------------------------------------------------------
+  // 高壓體感特效、打字機控制與進門前找碴計時器
+  // -------------------------------------------------------------------------
+  let typewriterTimer = null;
+  let typewriterFullText = "";
+  let hazardTimedMode = false;
+  let hazardSecondsLeft = 8;
+  let hazardExpired = false;
+  let hazardInterval = null;
+
+  function clearTypewriter(fillNow) {
+    if (typewriterTimer) {
+      clearInterval(typewriterTimer);
+      typewriterTimer = null;
+    }
+    const dlgEl = $("dialogue-text");
+    if (dlgEl) {
+      dlgEl.classList.remove("is-typing");
+      if (fillNow && typewriterFullText) {
+        dlgEl.textContent = typewriterFullText;
+      }
+    }
+  }
+
+  function setDialogueText(fullText, useTypewriter) {
+    clearTypewriter(false);
+    typewriterFullText = fullText || "";
+    const dlgEl = $("dialogue-text");
+    if (!dlgEl) return;
+    const reduced = AUDIO && AUDIO.isReducedMotion();
+    if (!useTypewriter || reduced || typewriterFullText.length < 4) {
+      dlgEl.textContent = typewriterFullText;
+      return;
+    }
+    dlgEl.textContent = "";
+    dlgEl.classList.add("is-typing");
+    let idx = 0;
+    typewriterTimer = setInterval(() => {
+      idx += 2;
+      if (idx >= typewriterFullText.length) {
+        clearTypewriter(true);
+      } else {
+        dlgEl.textContent = typewriterFullText.slice(0, idx);
+      }
+    }, 24);
+  }
+
+  function stopHazardTimer() {
+    if (hazardInterval) {
+      clearInterval(hazardInterval);
+      hazardInterval = null;
+    }
+  }
+
+  function syncStressEffects() {
+    const onPlay = !$("screen-play").classList.contains("hidden");
+    const isHigh = Boolean(onPlay && state && state.stats && state.stats.stress >= 70);
+    document.body.classList.toggle("high-stress-alert", isHigh);
+    if (AUDIO && typeof AUDIO.setHighStress === "function") {
+      AUDIO.setHighStress(isHigh);
+    }
+  }
+
+  function triggerCrisisShake() {
+    if (AUDIO && AUDIO.isReducedMotion()) return;
+    const appEl = $("app");
+    if (!appEl) return;
+    appEl.classList.remove("anim-crisis-shake");
+    void appEl.offsetWidth;
+    appEl.classList.add("anim-crisis-shake");
+    setTimeout(() => appEl.classList.remove("anim-crisis-shake"), 340);
+  }
+
+  // -------------------------------------------------------------------------
   // 畫面切換
   // -------------------------------------------------------------------------
   function showScreen(name) {
+    clearTypewriter(true);
+    if (name !== "play") stopHazardTimer();
     ["title", "play", "be", "summary"].forEach((s) => {
       $("screen-" + s).classList.toggle("hidden", s !== name);
     });
@@ -531,6 +610,8 @@
     const hudEl = $("hud-bar");
     if (hudEl) hudEl.classList.remove("is-mobile-expanded");
     if ($("btn-hud-expand")) $("btn-hud-expand").setAttribute("aria-expanded", "false");
+
+    syncStressEffects();
 
     if (AUDIO && name === "title") {
       AUDIO.setTrack("station");
@@ -621,12 +702,79 @@
     return map;
   }
 
+  function buildHazardScanOpts(node) {
+    if (!node || !node.hazardScan || !state) return null;
+    if (!Array.isArray(state.hazardsFound)) state.hazardsFound = [];
+    const cfg = node.hazardScan;
+    const reqCount = cfg.requiredCount || 2;
+    const bonus = cfg.controlBonus || 15;
+    const completed = state.hazardsFound.length >= reqCount;
+
+    const refreshBothMaps = () => {
+      refreshTacticalSvgOnly();
+      if ($("modal-map-zoom") && !$("modal-map-zoom").classList.contains("hidden")) {
+        renderTacticalZoomContent();
+      }
+    };
+
+    return {
+      requiredCount: reqCount,
+      controlBonus: bonus,
+      foundIds: state.hazardsFound.slice(),
+      completed: completed,
+      timedMode: hazardTimedMode,
+      secondsLeft: hazardSecondsLeft,
+      expired: hazardExpired,
+      onClickHazard: (hid) => {
+        if (!hid || (hazardTimedMode && hazardExpired)) return;
+        if (!state.hazardsFound.includes(hid)) {
+          state.hazardsFound.push(hid);
+          if (AUDIO) AUDIO.playSfx("hazardFound");
+          if (state.hazardsFound.length >= reqCount && !state.hazardBonusAwarded) {
+            state.hazardBonusAwarded = true;
+            state.flags.spottedKnife = true;
+            stopHazardTimer();
+            const deltas = applyEffects({ stats: { control: bonus } });
+            if (AUDIO) AUDIO.playSfx("statUp");
+            renderHUD(deltas);
+          }
+          saveGameSnapshot();
+          refreshBothMaps();
+        }
+      },
+      onToggleTimer: () => {
+        if (completed) return;
+        if (!hazardTimedMode || hazardExpired) {
+          hazardTimedMode = true;
+          hazardExpired = false;
+          hazardSecondsLeft = cfg.timerSeconds || 8;
+          stopHazardTimer();
+          hazardInterval = setInterval(() => {
+            hazardSecondsLeft -= 1;
+            if (hazardSecondsLeft <= 0) {
+              hazardSecondsLeft = 0;
+              hazardExpired = true;
+              stopHazardTimer();
+            }
+            refreshBothMaps();
+          }, 1000);
+        } else {
+          hazardTimedMode = false;
+          hazardExpired = false;
+          stopHazardTimer();
+        }
+        refreshBothMaps();
+      }
+    };
+  }
+
   function renderTacticalMapElement(node, labelMap, onSelect, opts) {
     const mapId = (node && node.mapId) || activeCase.tacticalMapId || "apt4f";
+    const mergedOpts = Object.assign({}, opts || {}, { hazardScan: buildHazardScanOpts(node) });
     if (typeof window.TACTICAL_MAPS.render === "function") {
-      return window.TACTICAL_MAPS.render(mapId, state.roleTier, state.selectedTacticalSpot, labelMap, onSelect, opts);
+      return window.TACTICAL_MAPS.render(mapId, state.roleTier, state.selectedTacticalSpot, labelMap, onSelect, mergedOpts);
     }
-    return window.TACTICAL_MAPS.renderApt4F(state.roleTier, state.selectedTacticalSpot, labelMap, onSelect, opts);
+    return window.TACTICAL_MAPS.renderApt4F(state.roleTier, state.selectedTacticalSpot, labelMap, onSelect, mergedOpts);
   }
 
   function openTacticalZoomModal() {
@@ -877,6 +1025,7 @@
     if ($("m-ppe-count")) $("m-ppe-count").textContent = `檢核 ${ppeOnCount}/${ppeCat.length}`;
 
     $("btn-undo").classList.toggle("hidden", state.history.length === 0);
+    syncStressEffects();
   }
 
   // -------------------------------------------------------------------------
@@ -894,6 +1043,8 @@
         flags: state.flags,
         competenciesHit: state.competenciesHit,
         mistakes: state.mistakes,
+        hazardsFound: state.hazardsFound || [],
+        hazardBonusAwarded: Boolean(state.hazardBonusAwarded),
         drawnEventId: state.drawnEventId,
         selectedTacticalSpot: state.selectedTacticalSpot
       })
@@ -913,6 +1064,9 @@
     state.flags = prev.flags;
     state.competenciesHit = prev.competenciesHit;
     state.mistakes = prev.mistakes;
+    state.hazardsFound = Array.isArray(prev.hazardsFound) ? prev.hazardsFound : [];
+    state.hazardBonusAwarded = Boolean(prev.hazardBonusAwarded);
+    state.rewindCount = (state.rewindCount || 0) + 1;
     state.drawnEventId = prev.drawnEventId;
     state.selectedTacticalSpot = prev.selectedTacticalSpot;
     state.pendingResponse = null;
@@ -1051,6 +1205,12 @@
     if (!node) return;
 
     kbdFocusIdx = -1;
+    if (!node.hazardScan) {
+      stopHazardTimer();
+      hazardTimedMode = false;
+      hazardExpired = false;
+      hazardSecondsLeft = 8;
+    }
     syncTrackForNode(state.nodeId);
     renderHUD(lastDeltas);
     $("prep-counter").classList.add("hidden");
@@ -1066,7 +1226,7 @@
         "dialogue"
       );
       renderSpeaker(resp.speaker || "senior");
-      $("dialogue-text").textContent = interpolate(resp.text);
+      setDialogueText(interpolate(resp.text), false);
 
       const choicesEl = $("choices-container");
       choicesEl.innerHTML = "";
@@ -1103,7 +1263,10 @@
     renderSpeaker(node.speaker);
 
     const textRaw = node.dynamicText ? node.dynamicText[state.roleTier] : node.text;
-    $("dialogue-text").textContent = interpolate(textRaw);
+    setDialogueText(interpolate(textRaw), Boolean(node.typewriter));
+    if (node.onEnterSfx && AUDIO) {
+      AUDIO.playSfx(node.onEnterSfx);
+    }
 
     const choicesEl = $("choices-container");
     choicesEl.innerHTML = "";
@@ -1297,8 +1460,8 @@
       } else {
         // 沒留退路又沒備手電筒 → 直接觸發 BE-4 受困死角
         applyEffects({
-          stats: { safety: -50, control: -15, stress: 25 },
-          mistake: "突發 A（致命連環失誤）：節點 4 深入死角斷了退路，且未檢查照明裝備，危機爆發時無路可撤（手冊 p.110–111）。"
+          stats: { safety: -60, control: -15, stress: 25 },
+          mistake: "前面站進沙發內側把退路堵死、手電筒也沒先測，等亮刀才想退已經出不去——進門第一步一定要先把退路站好。"
         });
         triggerBadEnding("be4_trapped");
         return;
@@ -1324,30 +1487,30 @@
 
     // 數值正負向輕微音效反饋
     if (AUDIO && deltas) {
-      if ((deltas.safety || 0) <= -15) AUDIO.playSfx("statDown");
-      else if ((deltas.safety || 0) >= 10 || (deltas.control || 0) >= 12) AUDIO.playSfx("statUp");
+      if ((deltas.safety || 0) <= -14) AUDIO.playSfx("statDown");
+      else if ((deltas.safety || 0) >= 6 || (deltas.control || 0) >= 12) AUDIO.playSfx("statUp");
     }
 
     // 特殊判定 2：突發 C 正確處置但未戴標準 PPE（口罩／手套）時補加提醒
     let respText = ch.response ? ch.response.text : "";
     if (ch.checkStandardPPE && (state.ppe.mask !== "on" || state.ppe.gloves !== "on")) {
       const ppeWarn =
-        "\n\n【標準防護提醒】雖然你成功識破低血糖陷阱並落實安全約束，但因為整備階段漏戴口罩或手套，接觸掙扎個案時仍暴露於吐口水／抓傷血體液風險（手冊 p.225），紀錄一筆幾近錯誤！";
+        "\n\n老顧補了一句：「這波判斷很準，不過剛才出門漏戴了口罩或手套，碰到劇烈掙扎的病人超容易被抓傷或噴到口水——下次上車先把基本防護戴滿！」";
       respText += ppeWarn;
       applyEffects({
         stats: { safety: -10 },
-        mistake: "突發 C（標準防護疏漏）：接觸躁動掙扎個案時未完整配戴口罩與手套，增加血體液／飛沫暴露風險（手冊 p.225）。"
+        mistake: "剛才出門漏戴口罩或手套，接觸躁動個案很容易被抓傷或噴到口水；下次上車前先把基本防護戴滿。"
       });
     }
 
     // 特殊判定 3（第二卷前因連動）：若車廂急煞前未落實輪腳鎖點／零飛射物，即使急煞當下沒解安全帶仍記錄 Near-Miss
     if (ch.checkStretcherLock && state.flags.stretcherLocked === false) {
       const lockWarn =
-        "\n\n【前因連動・幾近錯誤 Near-Miss】雖然急煞當下你乖乖繫好安全帶、沒衝動起身硬擋，但因為上車時漏了固定氧氣鋼瓶與雙鎖點拉測，鋼瓶仍滾落撞到擔架腳架！老顧捏了把冷汗：「差一點就變車內飛射物砸到人，這筆回去要報 Near-Miss！」";
+        "\n\n老顧捏了把冷汗：「急煞時你有乖乖繫好安全帶沒起身硬擋，做得很好！但剛才上車漏了固定氧氣鋼瓶跟拉測擔架鎖，鋼瓶還是滾出來撞到床腳——差點就變飛射物砸傷人了。」";
       respText += lockWarn;
       applyEffects({
         stats: { safety: -8, stress: 8 },
-        mistake: "突發 B（前因連動 Near-Miss）：上車時未確實固定車廂器材與拉測擔架鎖點，急煞時鋼瓶滑動撞擊擔架（手冊 p.77, p.98）。"
+        mistake: "上車時漏了拉測擔架鎖點與固定鋼瓶，遇到急煞器材就會在車廂亂飛；開車前一定要把裝備扣回座架。"
       });
     }
 
@@ -1452,15 +1615,19 @@
     state.nodeId = ev.targetNode;
     saveGameSnapshot();
     renderCurrentNode();
+    triggerCrisisShake();
+    if (AUDIO) AUDIO.playSfx("heartbeat");
   }
 
   // -------------------------------------------------------------------------
-  // 事故結局（BE）嚴肅教官復盤畫面
+  // 事故結局（BE）定格畫面（安全紅線強制歸 0、老顧拍肩人話復盤＋手冊條文收合）
   // -------------------------------------------------------------------------
   function triggerBadEnding(beId) {
     const be = activeCase.badEndings[beId];
     if (!be) return;
     state.activeBE = beId;
+    // 踩踏致命安全紅線時，安全防護直接歸零（若點擊回溯將還原快照）
+    state.stats.safety = 0;
     if (!state.beEncountered.includes(beId)) {
       state.beEncountered.push(beId);
     }
@@ -1471,6 +1638,7 @@
       saveCodex(codex, activeCase.id);
     }
     saveGameSnapshot();
+    renderHUD();
 
     const stampText = be.stamp.length === 4 ? be.stamp.slice(0, 2) + "\n" + be.stamp.slice(2) : be.stamp;
     $("be-stamp").innerHTML = stampText.replace("\n", "<br />");
@@ -1503,8 +1671,15 @@
       rulesList.appendChild(li);
     });
 
-    $("be-just-text").textContent = be.justCulture;
+    // 學員預設收合手冊條文、教官模式解鎖時自動展開方便教室引用
+    const beDetails = $("be-manual-details");
+    if (beDetails) {
+      beDetails.open = Boolean(instructor.unlocked);
+    }
+
+    $("be-just-text").textContent = interpolate(be.justCulture);
     showScreen("be");
+    triggerCrisisShake();
 
     // 嚴肅 BE 聲光演出：立刻靜音 BGM → 低鳴警鐘＋微震＋方印落章
     if (AUDIO) {
@@ -1524,8 +1699,23 @@
   }
 
   // -------------------------------------------------------------------------
-  // 結算稱號評定、公正文化總覽與 Google 表單回報
+  // 結算稱號評定、Near-Miss 趣味印章解鎖、返隊人話復盤與回報
   // -------------------------------------------------------------------------
+  function findUnlockedNearMiss(endedViaBE) {
+    if (endedViaBE || !state || !Array.isArray(activeCase.nearMissStamps)) return null;
+    const mCount = state.mistakes.length;
+    for (let i = 0; i < activeCase.nearMissStamps.length; i++) {
+      const nm = activeCase.nearMissStamps[i];
+      if (nm.flagKey && state.flags && state.flags[nm.flagKey]) {
+        return nm;
+      }
+      if (typeof nm.minMistakes === "number" && mCount >= nm.minMistakes) {
+        return nm;
+      }
+    }
+    return null;
+  }
+
   function evaluateRank(endedViaBE) {
     const s = state.stats;
     const mCount = state.mistakes.length;
@@ -1533,9 +1723,9 @@
     if (endedViaBE) {
       return (
         rc.be || {
-          seal: "安全\n警鐘",
-          title: "掛彩歸隊・安全警鐘（需重點復盤）",
-          comment: "本趟因踩踏關鍵安全紅線而於事故結局中止。依公正文化精神，請檢視上方失誤流程，善用回溯功能演練正確避險動線——活著返隊永遠比衝第一更重要。"
+          seal: "演練\n喊卡",
+          title: "這趟先喊卡・幸好只是演練",
+          comment: "老顧按住你肩膀：「幸好這只是演練，不是真的在現場。想幫人、想搶快我都懂，但我們受了傷就幫不了下一個病人——喘口氣，回溯再走一次看看哪裡能早點煞車。」"
         }
       );
     }
@@ -1543,34 +1733,44 @@
       if (state.roleTier === "emt") {
         return (
           rc.perfectEmt || {
-            seal: "平安\n典範",
-            title: "平安返隊・現場控場宗師",
-            comment: "完整落實 4S 整備、先警後救、L/V 站位、DEFUSE 降階與撤退優先原則，堪稱分隊安全文化表率！"
+            seal: "準時\n交班",
+            title: "08:00 準時交班・全員平安下莊",
+            comment: "老顧把鋁罐咖啡丟給你：「這趟穩。該等警察沒硬衝、進門先留退路、亮刀果斷帶人撤——救護跑久了你就懂，平安交班去吃早餐，比什麼英雄事蹟都實在。」"
           }
         );
       }
       return (
         rc.perfectVolunteer || {
-          seal: "守望\n之眼",
-          title: "守望之眼・最佳門口防線",
-          comment: "嚴守二級分工紅線與裝備認知，牢牢看守出口防反鎖並執行 One Voice 閉圈通報，讓第一線同仁無後顧之憂！"
+          seal: "準時\n交班",
+          title: "08:00 準時交班・最放心的門口搭檔",
+          comment: "老顧拍拍你肩膀：「今天多虧你守住門口跟死角，還記得開口提醒我。很多人以為來協勤就是要幫忙往前衝，其實幫大家顧好回家的路，才是最難也最值錢的。」"
         }
       );
+    }
+    const nmHit = findUnlockedNearMiss(false);
+    if (nmHit && (mCount >= 2 || (nmHit.flagKey && state.flags[nmHit.flagKey]))) {
+      return {
+        seal: nmHit.seal || "險過\n一關",
+        title: nmHit.title,
+        comment: nmHit.comment,
+        nearMissId: nmHit.id,
+        nearMissStamp: nmHit
+      };
     }
     if (s.safety >= 70 && mCount <= 1) {
       return (
         rc.good || {
-          seal: "平安\n返隊",
-          title: "穩健處置・安全返隊成員",
-          comment: "整體安全意識良好並平安完成任務；針對紀錄中的細微風險點稍作補強，面對突發變數會更加游刃有餘。"
+          seal: "平安\n下莊",
+          title: "平安下莊・差一點就更穩",
+          comment: "老顧遞給你一杯水：「人都有安全回來就好！剛才那個小細節我自己菜鳥時期也踩過一次，下次出車前多瞄一眼，就完全沒問題了。」"
         }
       );
     }
     return (
       rc.nearMiss || {
-        seal: "幾近\n錯誤",
-        title: "驚險脫困・幾近錯誤通報者",
-        comment: "雖最終未釀成致命傷亡，但過程出現多處高風險偏差（Near-Miss）。建議檢視未達成之手冊考點並切換身分再跑一輪加深肌肉記憶！"
+        seal: "八字\n夠重",
+        title: "八字夠重・差點上新聞",
+        comment: "老顧拉張塑膠椅坐你旁邊：「別臉臭啦，這趟人都沒事就是賺到。不過剛才那幾下真的算運氣好——趁記憶還新順一遍，下次就不會再冷汗直流了。」"
       }
     );
   }
@@ -1579,22 +1779,44 @@
     state.isEnded = true;
     clearSavedGame(activeCase.id);
 
+    const rank = evaluateRank(endedViaBE);
+    const nmHit = rank.nearMissStamp || findUnlockedNearMiss(endedViaBE);
+
     const codex = loadCodex(activeCase.id);
     codex.runs += 1;
     if (!endedViaBE && !codex.clearedTiers.includes(state.roleTier)) {
       codex.clearedTiers.push(state.roleTier);
     }
+    if (nmHit && !codex.nearMissIds.includes(nmHit.id)) {
+      codex.nearMissIds.push(nmHit.id);
+    }
     saveCodex(codex, activeCase.id);
 
-    const rank = evaluateRank(endedViaBE);
     const evObj = activeCase.wheelEvents.find((e) => e.id === state.drawnEventId);
     const evName = evObj ? evObj.title : "尚未進入突發轉盤";
+    const rw = state.rewindCount || 0;
+    const passTag = endedViaBE ? `事故中止（回溯 ${rw} 次）` : rw === 0 ? "一次通關" : `回溯修正 ${rw} 次`;
 
-    if ($("summary-tag")) $("summary-tag").textContent = `${CFG.appTitle}・${activeCase.volumeTag || "演練"}結算評語`;
+    if ($("summary-tag")) $("summary-tag").textContent = `${CFG.appTitle}・${activeCase.volumeTag || "演練"}返隊總結`;
     $("summary-seal").innerHTML = rank.seal.replace("\n", "<br />");
     $("summary-rank").textContent = rank.title;
-    $("summary-meta").textContent = `${activeCase.title}｜學員：${state.playerName}｜身分：${state.roleLabel}｜突發事件：${evName}`;
-    $("summary-comment").textContent = rank.comment;
+    $("summary-meta").textContent = `${activeCase.title}｜${state.playerName}（${state.roleLabel}）｜${evName}｜${passTag}`;
+    $("summary-comment").textContent = interpolate(rank.comment);
+
+    const seniorAv = document.querySelector(".senior-note-avatar");
+    if (seniorAv) {
+      applyAssetSlot(seniorAv, "characters", endedViaBE || nmHit ? "senior_calm" : "senior_smile");
+    }
+
+    const nmBanner = $("summary-nearmiss-banner");
+    if (nmBanner) {
+      if (nmHit) {
+        nmBanner.innerHTML = `<strong>解鎖趣味 Near-Miss 印章：【${nmHit.stampName || nmHit.title}】</strong> — ${nmHit.badgeNote || "已收錄進本卷圖鑑，趁記憶還新順一下流程就好，別把運氣當常態！"}`;
+        nmBanner.classList.remove("hidden");
+      } else {
+        nmBanner.classList.add("hidden");
+      }
+    }
 
     // 結尾插圖：平安歸隊顯示「全員返隊合影（含主角與所有弟兄）」；若由事故結局中止則顯示對應警示定格
     const sumCgImg = $("summary-cg-img");
@@ -1603,7 +1825,7 @@
       if (endedViaBE && state.activeBE) {
         applyAssetSlot(sumCgImg, "endings", state.activeBE);
         sumCgImg.alt = "事故復盤警示插圖";
-        if (sumCgCap) sumCgCap.textContent = "安全警鐘・事故復盤定格 — 每次演練都是為了讓全部弟兄平安回家";
+        if (sumCgCap) sumCgCap.textContent = "演練定格 — 每次出錯留在演練裡，就是為了真實出勤全部弟兄平安回家";
       } else {
         applyAssetSlot(sumCgImg, "endings", "ending_safe_return");
         sumCgImg.alt = "全員平安返隊結尾插圖";
@@ -1653,22 +1875,33 @@
       })
       .join("");
 
-    // 五大考點檢核
+    // 這趟守住了哪幾關？（人話版）＋ 教官／手冊條文收合附錄
     const compEl = $("summary-competencies");
     compEl.innerHTML = activeCase.competencies
       .map((c) => {
         const hit = state.competenciesHit.includes(c.id);
         return `<li>
-          <span class="${hit ? "comp-ok" : "comp-miss"}">${hit ? UI_ICONS.check : UI_ICONS.triangle}<span>${c.label}</span></span>
-          <span class="comp-ref">${c.ref}</span>
+          <span class="${hit ? "comp-ok" : "comp-miss"}">${hit ? UI_ICONS.check : UI_ICONS.triangle}<span>${c.plainLabel || c.label}</span></span>
+          <span class="comp-ref">${hit ? "有守住" : "下次留意"}</span>
         </li>`;
       })
       .join("");
 
-    // 失誤紀錄
+    const manualListEl = $("summary-manual-list");
+    if (manualListEl) {
+      manualListEl.innerHTML = activeCase.competencies
+        .map((c) => `<li><span>${c.label}</span><span>${c.ref}</span></li>`)
+        .join("");
+    }
+    const sumDetails = $("summary-manual-details");
+    if (sumDetails) {
+      sumDetails.open = Boolean(instructor.unlocked);
+    }
+
+    // 下趟上車記得帶走的提醒（人話版）
     const misEl = $("summary-mistakes");
     if (state.mistakes.length === 0) {
-      misEl.innerHTML = `<li class="no-mistake">${UI_ICONS.check}<span>本趟零重大安全紅線失誤，全程維持高度情境感知！</span></li>`;
+      misEl.innerHTML = `<li class="no-mistake">${UI_ICONS.check}<span>這趟沒踩雷——該慢的時候慢下來、該撤的時候沒逞強，保持這個節奏就對了。</span></li>`;
     } else {
       misEl.innerHTML = state.mistakes.map((m) => `<li>${m}</li>`).join("");
     }
@@ -1707,15 +1940,27 @@
     const axisSummary = axes
       .map((a) => `${a.label}:${a.value}(${getScoreGrade(a.value).letter})`)
       .join(" ");
+    const rw = state.rewindCount || 0;
+    const passModeText = endedViaBE
+      ? `事故中止（曾回溯 ${rw} 次）`
+      : rw === 0
+        ? "一次通關（0 次回溯）"
+        : `回溯修正通關（共回溯 ${rw} 次）`;
+    const passModeShort = endedViaBE ? `事故中止・回溯${rw}次` : rw === 0 ? "一次通關" : `回溯${rw}次`;
     return {
       playerName: state.playerName,
       roleLabel: state.roleLabel,
+      volumeTitle: activeCase.title,
+      eventTitle: evObj ? evObj.title : "尚未進入突發轉盤",
       caseAndEvent: `${activeCase.title}｜${evObj ? evObj.title : "未至轉盤"}`,
       endingTitle: rank.title,
+      rewindCount: rw,
+      passModeText: passModeText,
+      passModeShort: passModeShort,
       statsSummary: `${axisSummary}｜壓力負荷:${state.stats.stress}(${sm.fullTag})`,
       ppeSectionTitle: activeCase.ppeSectionTitle || "個人防護著裝",
       ppeSummary: ppeSummary,
-      mistakesLog: state.mistakes.length ? state.mistakes.join(" ； ") : "無重大安全失誤",
+      mistakesLog: state.mistakes.length ? state.mistakes.join(" ； ") : "這趟沒踩雷，保持節奏平安返隊",
       mistakesList: state.mistakes.slice(),
       axes: axes,
       stressVal: state.stats.stress,
@@ -1756,13 +2001,15 @@
     const p = buildReportPayload();
     const text = [
       `【${CFG.appTitle}｜${CFG.appSubtitleEn}・演練結算戰報】`,
-      `・學員代號：${p.playerName}`,
+      `・執勤卷宗：${p.volumeTitle}`,
+      `・執勤代號：${p.playerName}`,
       `・執勤身分：${p.roleLabel}`,
-      `・演練關卡：${p.caseAndEvent}`,
-      `・結算稱號：${p.endingTitle}`,
+      `・遭遇突發：${p.eventTitle}`,
+      `・通關方式：${p.passModeText}`,
+      `・最終結局：${p.endingTitle}`,
       `・狀態終值：${p.statsSummary}`,
-      `・防護裝備：${p.ppeSummary}`,
-      `・復盤紀錄：${p.mistakesLog}`
+      `・${p.ppeSectionTitle}：${p.ppeSummary}`,
+      `・下趟提醒：${p.mistakesLog}`
     ].join("\n");
 
     const fallbackCopy = () => {
@@ -1889,10 +2136,10 @@
       ctx.fillText(p.endingTitle, 148, 118, 410);
 
       ctx.fillStyle = "#4d4339";
-      ctx.font = "bold 18px sans-serif";
-      ctx.fillText(`學員：${p.playerName}   ｜   身分：${p.roleLabel}`, 52, 168, 500);
-      ctx.font = "16px sans-serif";
-      ctx.fillText(`關卡：${p.caseAndEvent}`, 52, 200, 500);
+      ctx.font = "bold 17.5px sans-serif";
+      ctx.fillText(`代號：${p.playerName}  ｜  ${p.roleLabel}  ｜  ${p.passModeShort}`, 52, 168, 500);
+      ctx.font = "15.5px sans-serif";
+      ctx.fillText(`卷宗：${p.caseAndEvent}`, 52, 200, 500);
 
       // 左欄分隔線
       ctx.strokeStyle = "rgba(43,37,32,0.26)";
@@ -1917,10 +2164,10 @@
       // 復盤紀錄（依真實像素寬度逐筆換行，絕不硬切斷詞與出現斷裂分號）
       ctx.fillStyle = "#7e1915";
       ctx.font = "bold 16px sans-serif";
-      ctx.fillText("本趟復盤紀錄：", 52, 342);
+      ctx.fillText("下趟上車提醒：", 52, 342);
       ctx.fillStyle = "#2b2520";
       ctx.font = "14.5px sans-serif";
-      const items = Array.isArray(p.mistakesList) && p.mistakesList.length ? p.mistakesList : ["無重大安全失誤，全程維持穩定風險感知。"];
+      const items = Array.isArray(p.mistakesList) && p.mistakesList.length ? p.mistakesList : ["這趟沒踩雷——該慢的時候慢下來、該撤的時候沒逞強，保持這個節奏就對了。"];
       const allLines = [];
       items.forEach((entry) => {
         const prefix = items.length > 1 || (p.mistakesList && p.mistakesList.length) ? "• " : "";
@@ -1936,10 +2183,11 @@
         ctx.fillText(ln, 52, 368 + idx * 23);
       });
 
-      // 底部出處
+      // 底部出處（對齊《救護安全手冊》版權頁實際日期：2026 年 7 月初版）
       ctx.fillStyle = "#6e6256";
-      ctx.font = "13.5px sans-serif";
-      ctx.fillText("全部弟兄，平安回家｜內政部消防署《救護安全手冊》對應｜" + new Date().toLocaleDateString("zh-TW"), 52, 526);
+      ctx.font = "13px sans-serif";
+      const ed = CFG.handbookEdition || "2026 年 7 月初版";
+      ctx.fillText(`全部弟兄，平安回家｜內政部消防署《救護安全手冊》（${ed}）與參考教科書對應`, 52, 526, 500);
 
       // 右側深墨底面板（五維正五邊形雷達圖＋獨立壓力警戒條）
       drawRoundRect(ctx, 574, 48, 354, 484, 12);
@@ -2290,6 +2538,17 @@
       })
       .join("");
 
+    const nmList = Array.isArray(viewCase.nearMissStamps) ? viewCase.nearMissStamps : [];
+    const nmCards = nmList
+      .map((nm) => {
+        const ok = codex.nearMissIds.includes(nm.id);
+        return `<div class="codex-item ${ok ? "nm-unlocked" : ""}">
+          <strong>${ok ? UI_ICONS.check : UI_ICONS.lockQ}<span>${ok ? (nm.stampName || nm.title) : "尚未解鎖趣味 Near-Miss 印章"}</span></strong>
+          <span>${ok ? nm.codexHint || nm.title : "在不觸發事故結局下出現特定幾近錯誤即可收集"}</span>
+        </div>`;
+      })
+      .join("");
+
     $("codex-content").innerHTML = `
       <div class="codex-vol-tabs" role="tablist" aria-label="選擇檢視卷次圖鑑">${tabsHtml}</div>
       <div class="codex-group">
@@ -2299,6 +2558,14 @@
         <h4>可控突發事件收集（${codex.eventIds.length} / ${totalEvents}）</h4>
         <div class="codex-grid">${eventCards}</div>
       </div>
+      ${
+        nmList.length
+          ? `<div class="codex-group">
+        <h4>趣味 Near-Miss 印章收集（${codex.nearMissIds.filter((id) => nmList.some((x) => x.id === id)).length} / ${nmList.length}）</h4>
+        <div class="codex-grid">${nmCards}</div>
+      </div>`
+          : ""
+      }
       <div class="codex-group">
         <h4>事故結局（BE）復盤圖鑑（${codex.beIds.length} / ${totalBE}）</h4>
         <div class="codex-grid">${beCards}</div>
@@ -2436,6 +2703,7 @@
       }
       $("chk-audio-unmute").checked = !p.muted;
       $("chk-audio-sfx-only").checked = p.classroomSfxOnly;
+      if ($("chk-wuxia-bgm")) $("chk-wuxia-bgm").checked = p.bgmStyle === "wuxia";
       if ($("chk-inst-sfx-only")) $("chk-inst-sfx-only").checked = p.classroomSfxOnly;
       $("chk-reduced-motion").checked = p.reducedMotion;
       $("range-bgm").value = String(Math.round(p.bgmVolume * 100));
@@ -2466,6 +2734,11 @@
     $("chk-audio-sfx-only").addEventListener("change", (e) => {
       if (AUDIO) AUDIO.setClassroomSfxOnly(e.target.checked);
     });
+    if ($("chk-wuxia-bgm")) {
+      $("chk-wuxia-bgm").addEventListener("change", (e) => {
+        if (AUDIO) AUDIO.setBgmStyle(e.target.checked ? "wuxia" : "modern");
+      });
+    }
     $("chk-inst-sfx-only").addEventListener("change", (e) => {
       if (AUDIO) AUDIO.setClassroomSfxOnly(e.target.checked);
     });
@@ -2494,6 +2767,13 @@
     renderTitleScreen();
     showScreen("title");
 
+    // 點擊對話框可立即補齊打字機文字
+    if ($("dialogue-text")) {
+      $("dialogue-text").addEventListener("click", () => {
+        if (typewriterTimer) clearTypewriter(true);
+      });
+    }
+
     // 開始新局
     $("btn-start-game").addEventListener("click", () => {
       const roleObj = activeCase.roles.find((r) => r.id === selectedTitleRoleId) || activeCase.roles[0];
@@ -2503,7 +2783,10 @@
       showScreen("play");
       if (AUDIO) {
         AUDIO.unlock();
-        AUDIO.playSfx("dispatch");
+        const startNodeObj = activeCase.nodes[state.nodeId];
+        if (!startNodeObj || !startNodeObj.silentStart) {
+          AUDIO.playSfx("dispatch");
+        }
       }
       renderCurrentNode();
     });
@@ -2551,6 +2834,11 @@
       }
     });
 
+    const syncManualDetailsByInstructor = () => {
+      if ($("be-manual-details")) $("be-manual-details").open = Boolean(instructor.unlocked);
+      if ($("summary-manual-details")) $("summary-manual-details").open = Boolean(instructor.unlocked);
+    };
+
     const tryUnlock = () => {
       const pin = $("input-inst-pin").value.trim();
       if (pin === String(CFG.instructorPin)) {
@@ -2559,6 +2847,7 @@
           sessionStorage.setItem(INST_SESSION_KEY, "1");
         } catch (_) {}
         renderInstructorModal();
+        syncManualDetailsByInstructor();
       } else {
         $("inst-pin-error").classList.remove("hidden");
       }
@@ -2577,6 +2866,7 @@
         sessionStorage.removeItem(INST_SESSION_KEY);
       } catch (_) {}
       renderInstructorModal();
+      syncManualDetailsByInstructor();
       if (state && !$("screen-play").classList.contains("hidden")) {
         renderCurrentNode();
       }
@@ -2616,12 +2906,23 @@
     });
 
     $("btn-reset-codex").addEventListener("click", () => {
-      clearCodexForCase(codexViewCaseId || activeCase.id);
-      renderCodexModal(codexViewCaseId || activeCase.id);
-      if (!$("screen-title").classList.contains("hidden")) {
-        renderTitleScreen();
+      const viewCase = getCaseById(codexViewCaseId || activeCase.id);
+      if ($("confirm-reset-msg")) {
+        $("confirm-reset-msg").textContent = `確定要清除【${viewCase.volumeTag}《${viewCase.shortTitle}》】在本機累積的突發事件、事故復盤與 Near-Miss 印章紀錄嗎？清除後無法復原。`;
       }
+      openModal("modal-confirm-reset");
     });
+
+    if ($("btn-confirm-reset-ok")) {
+      $("btn-confirm-reset-ok").addEventListener("click", () => {
+        clearCodexForCase(codexViewCaseId || activeCase.id);
+        closeModal("modal-confirm-reset");
+        renderCodexModal(codexViewCaseId || activeCase.id);
+        if (!$("screen-title").classList.contains("hidden")) {
+          renderTitleScreen();
+        }
+      });
+    }
 
     // 關閉彈窗按鈕與遮罩點擊
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {

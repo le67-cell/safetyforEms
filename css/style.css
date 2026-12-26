@@ -2566,6 +2566,306 @@ body.projector-mode .choice-btn {
   }
 }
 
+/* ==========================================================================
+   高壓生理體感特效（壓力 >= 70 隧道視覺呼吸暗角＋危機 0.3s 輕微震動）
+   ========================================================================== */
+.stress-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 52%,
+    rgba(155, 22, 20, 0.28) 80%,
+    rgba(130, 12, 12, 0.62) 100%
+  );
+  box-shadow: inset 0 0 58px rgba(178, 32, 26, 0.55);
+}
+
+body.high-stress-alert .stress-vignette {
+  opacity: 1;
+  animation: stressVignetteBreath 2.4s ease-in-out infinite;
+}
+
+@keyframes stressVignetteBreath {
+  0%, 100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.app-shell.anim-crisis-shake {
+  animation: crisisMicroShake 300ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes crisisMicroShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 2px, 0); }
+  40% { transform: translate3d(4px, -2px, 0); }
+  60% { transform: translate3d(-3px, 1px, 0); }
+  80% { transform: translate3d(2px, -1px, 0); }
+}
+
+.dialogue-text.is-typing {
+  cursor: pointer;
+}
+
+.dialogue-text.is-typing::after {
+  content: "▍";
+  display: inline-block;
+  margin-left: 2px;
+  color: var(--seal-red);
+  opacity: 0.78;
+  animation: cursorBlink 0.7s step-end infinite;
+}
+
+@keyframes cursorBlink {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 0.1; }
+}
+
+/* ==========================================================================
+   進門前找碴熱點互動列與 SVG 熱點樣式
+   ========================================================================== */
+.hazard-scan-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(217, 155, 38, 0.14);
+  border: 1px solid rgba(217, 155, 38, 0.45);
+  font-size: 0.82rem;
+  color: #f6e0a8;
+}
+
+.hazard-scan-bar.is-complete {
+  background: rgba(45, 138, 100, 0.22);
+  border-color: rgba(92, 214, 157, 0.6);
+  color: #a6f2cb;
+}
+
+.hazard-scan-bar.is-expired {
+  background: rgba(178, 42, 36, 0.2);
+  border-color: rgba(240, 93, 84, 0.55);
+  color: #ffc5bf;
+}
+
+.hazard-scan-status {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.hazard-mode-btn {
+  flex-shrink: 0;
+  background: rgba(20, 17, 14, 0.85);
+  border: 1px solid rgba(217, 155, 38, 0.6);
+  color: var(--gold-soft);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hazard-mode-btn.is-timed {
+  background: rgba(178, 42, 36, 0.85);
+  border-color: #f59c95;
+  color: #fff5f2;
+}
+
+.tac-hazard {
+  cursor: pointer;
+}
+
+.tac-hazard-hit {
+  fill: transparent;
+}
+
+.tac-hazard-ring {
+  fill: rgba(242, 198, 96, 0.14);
+  stroke: #f2c660;
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  transition: all 0.2s ease;
+}
+
+.tac-hazard:hover .tac-hazard-ring {
+  fill: rgba(242, 198, 96, 0.3);
+  stroke-width: 2.6;
+}
+
+.tac-hazard.is-found .tac-hazard-ring {
+  fill: rgba(92, 214, 157, 0.22);
+  stroke: #5cd69d;
+  stroke-dasharray: none;
+  stroke-width: 2.6;
+}
+
+/* ==========================================================================
+   去說教化：老顧拍肩復盤卡、手冊條文收合附錄、Near-Miss 趣味橫幅
+   ========================================================================== */
+.be-senior-talk {
+  background: linear-gradient(135deg, rgba(46, 36, 26, 0.92), rgba(29, 24, 20, 0.96));
+  border-color: rgba(217, 155, 38, 0.45);
+}
+
+.senior-talk-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 8px;
+}
+
+.senior-talk-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 2px solid var(--gold);
+  background: #1b1714;
+  flex-shrink: 0;
+}
+
+.senior-talk-head h3 {
+  margin: 0 !important;
+  color: var(--gold-soft);
+}
+
+.senior-talk-sub {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  margin-top: 1px;
+}
+
+.summary-senior-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(217, 155, 38, 0.34);
+}
+
+.senior-note-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 1.8px solid var(--gold);
+  background: #1b1714;
+  flex-shrink: 0;
+}
+
+.summary-senior-note .summary-comment {
+  margin: 0;
+}
+
+.summary-nearmiss-banner {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(217, 155, 38, 0.16);
+  border: 1px solid rgba(217, 155, 38, 0.52);
+  color: #f9e3ac;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.manual-details {
+  padding: 0;
+  overflow: hidden;
+}
+
+.manual-details-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  user-select: none;
+}
+
+.manual-details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.manual-details-summary::after {
+  content: "▸";
+  font-size: 0.9rem;
+  color: var(--gold-soft);
+  transition: transform 0.2s ease;
+}
+
+.manual-details[open] .manual-details-summary::after {
+  transform: rotate(90deg);
+}
+
+.manual-details[open] .manual-details-summary {
+  border-bottom: 1px solid rgba(217, 198, 165, 0.18);
+  color: var(--gold-soft);
+}
+
+.be-rules.manual-details ul {
+  padding: 10px 16px 12px 30px;
+  margin: 0;
+}
+
+.summary-manual-details {
+  margin-top: 10px;
+  border-radius: 8px;
+  background: rgba(14, 12, 10, 0.45);
+  border: 1px solid rgba(217, 198, 165, 0.18);
+}
+
+.manual-ref-list {
+  list-style: none;
+  padding: 8px 12px 10px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.manual-ref-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px dashed rgba(217, 198, 165, 0.12);
+  padding-bottom: 5px;
+}
+
+.manual-ref-list li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.codex-item.nm-unlocked {
+  border-color: rgba(217, 155, 38, 0.6);
+  background: rgba(217, 155, 38, 0.12);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ink-ripple,
   .choice-btn,
@@ -2573,7 +2873,9 @@ body.projector-mode .choice-btn {
   .be-card.anim-enter,
   .be-seal.anim-stamp,
   .summary-seal.anim-stamp,
-  .radar-data-group {
+  .radar-data-group,
+  body.high-stress-alert .stress-vignette,
+  .app-shell.anim-crisis-shake {
     animation: none !important;
     transition: none !important;
   }
@@ -2588,7 +2890,9 @@ body.reduced-motion .choice-btn.is-picking::after,
 body.reduced-motion .be-card.anim-enter,
 body.reduced-motion .be-seal.anim-stamp,
 body.reduced-motion .summary-seal.anim-stamp,
-body.reduced-motion .radar-data-group {
+body.reduced-motion .radar-data-group,
+body.reduced-motion.high-stress-alert .stress-vignette,
+body.reduced-motion .app-shell.anim-crisis-shake {
   animation: none !important;
   transition: none !important;
 }
@@ -2807,29 +3111,44 @@ body.reduced-motion .radar-data-group {
   }
   .screen-play.is-tactical-layout .tactical-header {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
-    gap: 3px 6px;
+    gap: 6px;
+    margin-bottom: 4px;
   }
   .screen-play.is-tactical-layout .tactical-title {
-    font-size: 0.8rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .screen-play.is-tactical-layout .tactical-header-right {
+    flex-shrink: 0;
   }
   .screen-play.is-tactical-layout .tactical-zoom-btn {
     padding: 2px 7px;
     font-size: 0.72rem;
     min-height: 24px;
   }
-  .screen-play.is-tactical-layout .tactical-legend {
-    font-size: 0.66rem;
-    gap: 6px;
-    width: 100%;
+  .screen-play.is-tactical-layout .tactical-card:not(.is-zoomed) .tactical-legend {
+    display: none;
   }
   .screen-play.is-tactical-layout .tactical-svg {
     max-height: 175px;
   }
   .screen-play.is-tactical-layout .tactical-tip {
     display: none;
+  }
+  .hazard-scan-bar {
+    padding: 3px 7px;
+    margin-bottom: 4px;
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+  .hazard-mode-btn {
+    padding: 2px 7px;
+    font-size: 0.68rem;
   }
   .wheel-panel {
     gap: 6px;

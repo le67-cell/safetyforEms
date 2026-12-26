@@ -9,7 +9,7 @@
  *      p.18（閉圈溝通與敢言文化）、p.77（車廂零飛射物與安全帶）、
  *      p.98（「運送本身即是醫療」、擔架雙鎖點喀噠確認、三點束帶）、
  *      p.99（ISBAR 60 秒結構化交班、途中事件與意識惡化誠實揭露）。
- *    - 《0504教科書（全）》p.169–171（搬運椅雙手胸前交叉、扣妥束帶、頭端統一發口令、護腰搬運姿勢）。
+ *    - 參考教科書 p.169–171（搬運椅雙手胸前交叉、扣妥束帶、頭端統一發口令、護腰搬運姿勢）。
  * 3. 全篇遵守台灣消防救護日常口語、每局 Fisher-Yates 隨機洗牌、無劇透羅盤與真實合理誘答。
  */
 window.CASE_02 = {
@@ -27,6 +27,7 @@ window.CASE_02 = {
   ppeSectionTitle: "搬運安全檢核",
   ppeStatusLabels: { on: "已落實", off: "未核對", offLong: "未核對", unavailable: "不適用", unavailableLong: "不適用" },
   stationTrackNodes: ["intro_dispatch", "intro_senior", "node1_prep"],
+  initialStats: { safety: 60, control: 50, team: 60, stress: 20 },
   initialFlags: {
     checkedChair: false,
     hasIntel: false,
@@ -61,7 +62,7 @@ window.CASE_02 = {
       shortName: "三點束帶",
       tier: "highrisk",
       icon: "strap",
-      desc: "搬運椅與擔架之胸部、骨盆、下肢三點固定，扣上後必須實際回拉測試扣環咬合，且病人雙手應交叉置於胸前（手冊 p.98；教科書 p.170）。"
+      desc: "搬運椅與擔架之胸部、骨盆、下肢三點固定，扣上後必須實際回拉測試扣環咬合，且病人雙手應交叉置於胸前（手冊 p.98；參考教科書 p.170）。"
     },
     {
       id: "wheel_locks",
@@ -81,11 +82,11 @@ window.CASE_02 = {
     }
   ],
   manualRefs: [
-    "《救護安全手冊》p.7〈班前功能性實測〉",
-    "《救護安全手冊》p.17–18〈搬運人力支援評估、閉圈溝通與敢言文化〉",
-    "《救護安全手冊》p.77〈車廂安全帶與零飛射物原則〉",
-    "《救護安全手冊》p.98–99〈運送即醫療、擔架鎖點與 ISBAR 誠實交班〉",
-    "《0504教科書（全）》p.169–171〈搬運椅操作、頭端發口令與護腰姿勢〉"
+    "內政部消防署《救護安全手冊》（2026.07 初版）p.7〈班前功能性實測〉",
+    "內政部消防署《救護安全手冊》（2026.07 初版）p.17–18〈搬運人力支援評估、閉圈溝通與敢言文化〉",
+    "內政部消防署《救護安全手冊》（2026.07 初版）p.77〈車廂安全帶與零飛射物原則〉",
+    "內政部消防署《救護安全手冊》（2026.07 初版）p.98–99〈運送即醫療、擔架鎖點與 ISBAR 誠實交班〉",
+    "參考教科書 p.169–171〈搬運椅操作、頭端發口令與護腰姿勢〉"
   ],
 
   characters: {
@@ -134,40 +135,53 @@ window.CASE_02 = {
   ],
 
   competencies: [
-    { id: "c2_prep_equip", label: "搬運器材功能實測與標準防護（椅鎖／束帶扣環拉測）", ref: "手冊 p.7, p.98" },
-    { id: "c2_manpower_assess", label: "重體型與狹窄階梯搬運評估與請求人力支援", ref: "手冊 p.17；教科書 p.169" },
-    { id: "c2_stair_sop", label: "搬運椅三點固定、頭端統一發口令與窄梯隊形", ref: "手冊 p.18, p.98；教科書 p.169–171" },
-    { id: "c2_transport_secure", label: "擔架上車雙鎖點「喀噠」實測與車廂零飛射物", ref: "手冊 p.77, p.98" },
-    { id: "c2_honest_isbar", label: "搬運異常誠實揭露、途中惡化預警與 60 秒 ISBAR 交班", ref: "手冊 p.18, p.99" }
+    { id: "c2_prep_equip", plainLabel: "出門前先拉過扣環跟椅架", label: "搬運器材功能實測與標準防護（椅鎖／束帶扣環拉測）", ref: "手冊 p.7, p.98" },
+    { id: "c2_manpower_assess", plainLabel: "太重別硬扛，提早叫支援", label: "重體型與狹窄階梯搬運評估與請求人力支援", ref: "手冊 p.17；參考教科書 p.169" },
+    { id: "c2_stair_sop", plainLabel: "三條束帶扣實、頭端喊口令", label: "搬運椅三點固定、頭端統一發口令與窄梯隊形", ref: "手冊 p.18, p.98；參考教科書 p.169–171" },
+    { id: "c2_transport_secure", plainLabel: "擔架上車拉推確認、鋼瓶扣穩", label: "擔架上車雙鎖點「喀噠」實測與車廂零飛射物", ref: "手冊 p.77, p.98" },
+    { id: "c2_honest_isbar", plainLabel: "盯緊呼吸，有狀況老實交班", label: "搬運異常誠實揭露、途中惡化預警與 60 秒 ISBAR 交班", ref: "手冊 p.18, p.99" }
   ],
 
   rankCopy: {
     be: {
-      seal: "搬運\n警鐘",
-      title: "任務中止・搬運安全警鐘（需重點復盤）",
-      comment: "本趟因搬運固定、負荷評估或誠實揭露踩踏紅線而中止。依公正文化精神，事故多半源自高壓催促與流程省略，請回溯重練讓每個扣環與交班都成為肌肉記憶。"
+      seal: "演練\n喊卡",
+      title: "這趟先喊卡・幸好只是演練",
+      comment: "老顧拍拍你肩膀：「幸好這是演練，不是真的在樓梯轉角。朋友在旁催、病人狀況急，我完全懂那種壓力——喘口氣，按回溯再走一次，把拉扣環跟喊口令練成順手動作。」"
     },
     perfectEmt: {
-      seal: "穩健\n護送",
-      title: "平安返隊・搬運與交班典範",
-      comment: "從班前拉測扣環、請求人力、頭端統一口令、擔架雙鎖點到誠實 ISBAR 交班全數零失誤，守住了病人也守住了全部弟兄的腰跟專業尊嚴！"
+      seal: "準時\n交班",
+      title: "08:00 準時交班・全員平安下莊",
+      comment: "老顧遞給你一罐熱咖啡：「這趟搬得真穩。沒被朋友催著亂抬、扣環跟擔架鎖都真的拉過、交班重點也講得清清楚楚——病人安全到院，全部弟兄的腰也都好好的，這才叫專業。」"
     },
     perfectVolunteer: {
-      seal: "細心\n守望",
-      title: "細心守望・最佳搬運安全眼",
-      comment: "在最容易因熱心或趕時間出錯的搬運與交班環節，及時提醒束帶、淨空階梯並守住誠實底線，是第一線警消最可靠的協勤夥伴！"
+      seal: "準時\n交班",
+      title: "08:00 準時交班・最細心的搬運守望",
+      comment: "老顧笑著拍拍你：「今天真的多虧你提醒！搬運椅跟擔架出事往往就在那趕時間的十秒，有你幫忙看束帶、清轉角、盯鎖點，學長跑起救護安心多了。」"
     },
     good: {
-      seal: "平安\n返隊",
-      title: "穩妥護送・安全返隊成員",
-      comment: "整體搬運與交班意識穩健，成功將病人平安交棒急診；針對復盤清單中的小細節再補齊，未來遇到重體型窄梯會更從容。"
+      seal: "平安\n下莊",
+      title: "平安下莊・差一點就更穩",
+      comment: "老顧笑著點頭：「病人平安交到醫師手裡了！剛才那個小地方很常見，下次遇到重病人跟窄樓梯多停三秒確認，就完全不會慌。」"
     },
     nearMiss: {
-      seal: "幾近\n錯誤",
-      title: "驚險過關・幾近錯誤通報者",
-      comment: "雖然最後順利到院，但過程出現多處搬運或交班風險偏差（Near-Miss）。建議檢視未達標考點再演練一次，別把運氣當作安全。"
+      seal: "腰桿\n夠硬",
+      title: "腰桿夠硬・差點扛出舊傷",
+      comment: "老顧把保溫杯遞給你：「別太在意，人都平安到醫院了。不過剛才那幾步真的靠大家反應快撐過去——趁現在順一下下面的提醒，省得以後真的閃到腰或掉病人。」"
     }
   },
+
+  nearMissStamps: [
+    {
+      id: "nm_iron_back",
+      minMistakes: 2,
+      seal: "腰桿\n夠硬",
+      stampName: "腰桿夠硬・差點扛出舊傷",
+      title: "腰桿夠硬・差點扛出舊傷",
+      codexHint: "搬運過程出現 2 次以上非致命驚險細節卻平安到院",
+      badgeNote: "今天靠好運跟體力扛過去了，但腰只有一條、扣環不能靠猜的——記住下面提醒下次更穩！",
+      comment: "老顧笑著敲敲你肩膀：「年輕體力好也別這樣拚啦！剛才那兩三個細節真的算運氣不錯沒出包。趁記憶還新把下方提醒瞄一遍，下次省力又安全。」"
+    }
+  ],
 
   nodes: {
     // =========================================================================
@@ -180,7 +194,8 @@ window.CASE_02 = {
       leftChar: "senior_calm",
       rightChar: "partner_eager",
       activeSide: "none",
-      text: "【嘟——嘟——】凌晨 00:50 分隊警鈴響起。「救護出勤！商業街某老舊透天餐廳二樓包廂，52 歲男性聚餐起身後突然倒地、意識不清叫不太醒，現場無電梯！」",
+      typewriter: true,
+      text: "【嘟——嘟——】凌晨 00:50 車庫警鈴響起。「救護出勤！商業街老透天餐廳二樓包廂，52 歲男性聚餐起身後突然倒地、意識不清叫不太醒，現場沒有電梯！」",
       next: "intro_senior"
     },
 
@@ -191,9 +206,10 @@ window.CASE_02 = {
       leftChar: "senior_calm",
       rightChar: "partner_eager",
       activeSide: "left",
+      typewriter: true,
       dynamicText: {
-        emt: "老顧順手抓起無線電，看了一眼正把裝備往車上搬的郝衝，對你說：「{{playerName}}，這件二樓無電梯又是意識改變，你當主手。搬運案件最常出事就是趕時間漏看小扣環——發車前還有半分鐘，你先抓兩件事確認好。」",
-        volunteer: "老顧朝你招招手：「{{playerName}}，這麼晚還留下來協勤辛苦了！餐廳二樓沒電梯、人又叫不太醒，等等搬運跟環境細節最怕我們兩個人忙中有錯。發車前你覺得我們先補哪兩件事最穩？直接開口提醒我就對了！」"
+        emt: "老顧抓起無線電，看了一眼正把裝備搬上車的郝衝，對你說：「{{playerName}}，二樓沒電梯、人又叫不太醒，這趟你當主手。搬運案件最常出包就是趕時間漏看小扣環——發車前還有半分鐘，先抓兩件事弄穩。」",
+        volunteer: "老顧朝你招招手：「{{playerName}}，這麼晚還留下來協勤辛苦了！餐廳二樓沒電梯、人又叫不太醒，等等搬運最怕我們兩個忙中有錯。發車前覺得先補哪兩件事最安心？直接開口提醒我就對了！」"
       },
       next: "node1_prep"
     },
@@ -228,7 +244,7 @@ window.CASE_02 = {
               straps_3pt: "班前已實測搬運椅三條束帶扣環咬合，無鬆脫滑牙"
             },
             feedback: "你順手一拉，果然發現最下面那條腿部束帶有點扭捲，立刻拉平扣實再拉兩下確認咬牢！老顧點頭：「對，點班表不要只打勾，要真的測試過，扣環半路鬆掉就完蛋了。」",
-            stats: { safety: 10, control: 10, team: 5, stress: -5 },
+            stats: { safety: 7, control: 10, team: 5, stress: -5 },
             flags: { checkedChair: true },
             competency: "c2_prep_equip"
           },
@@ -237,7 +253,7 @@ window.CASE_02 = {
             label: "問勤指病人體型與有無嘔吐，順便確認二樓樓梯寬度。",
             instructorHint: "正確（手冊 p.17 預先評估搬運環境與重體型人力支援需求）。",
             feedback: "勤指中心很快回報：「報案友人說病人壯碩快一百公斤、剛從廁所走出來就軟倒，二樓只有一條老舊轉角木梯！」提前知道體型跟窄梯，等等就能及早抓支援。",
-            stats: { safety: 6, control: 10, team: 8, stress: -5 },
+            stats: { safety: 5, control: 10, team: 8, stress: -5 },
             flags: { hasIntel: true }
           },
           {
@@ -256,7 +272,7 @@ window.CASE_02 = {
             feedback: "郝衝一腳油門立刻開出車庫！老顧眉頭微皺：「想替病人搶黃金時間是對的，但搬運椅扣環沒實測、手套沒先戴，等下真的卡在二樓樓梯反而更慢更危險！」",
             stats: { safety: -12, control: -12, team: -8, stress: 12 },
             flags: { rushedPrep: true },
-            mistake: "節點 1：因擔心延誤腦血管急症時間而輕信早班點檢，省略搬運椅束帶拉測與標準防護（手冊 p.7, p.32）。"
+            mistake: "急著搶時間只信早班點表、沒親手拉測束帶扣環也沒先戴好口罩手套；發車前多花二十秒實測才不會半路掉鏈子。"
           }
         ],
         volunteer: [
@@ -271,7 +287,7 @@ window.CASE_02 = {
               straps_3pt: "協勤出車前已實測拉緊搬運椅三條束帶與卡榫"
             },
             feedback: "你一拉就發現腿部束帶有點卡住沒穿正，立刻順好拉測確認扣死！「還好你有試拉！」老顧豎起大拇指：「點班表不要只打勾，要真的測試過！」",
-            stats: { safety: 10, control: 10, team: 12, stress: -5 },
+            stats: { safety: 7, control: 10, team: 12, stress: -5 },
             flags: { checkedChair: true },
             competency: "c2_prep_equip"
           },
@@ -280,13 +296,13 @@ window.CASE_02 = {
             label: "「老透天樓梯很窄，先請勤指問體型好決定叫支援？」",
             instructorHint: "正確（主動提醒評估重體型與狹窄地形人力支援，手冊 p.17）。",
             feedback: "老顧立刻呼叫勤指中心，很快回傳：「病人偏壯碩將近一百公斤、疑似剛喝過酒突然意識不清，二樓只有老舊轉角窄梯！」提前掌握重量，心裡有底多了。",
-            stats: { safety: 6, control: 10, team: 12, stress: -5 },
+            stats: { safety: 5, control: 10, team: 12, stress: -5 },
             flags: { hasIntel: true }
           },
           {
             id: "c2_prep_brief",
             label: "「等等我幫清動線、顧轉角跟頭頸，口令交頭端喊？」",
-            instructorHint: "優良選項（協勤明確自身安全守望角色並確認單一口令分工，手冊 p.18；教科書 p.171）。",
+            instructorHint: "優良選項（協勤明確自身安全守望角色並確認單一口令分工，手冊 p.18；參考教科書 p.171）。",
             feedback: "老顧點頭笑說：「這樣最穩！搬運最怕三個人各自喊拍子或熱心硬擠，你幫我們看住前方台階跟家屬，我們就能專心顧重心。」",
             stats: { safety: 5, control: 6, team: 15, stress: -5 },
             flags: { didBrief: true }
@@ -299,7 +315,7 @@ window.CASE_02 = {
             feedback: "郝衝直接催油門出發！老顧搖搖頭看你：「緊張病人很正常，不過協勤最大的價值就是幫我們把容易漏掉的扣環拉測先盯住，用眼睛看真的看不出扣環有沒有滑牙。」",
             stats: { safety: -12, control: -12, team: -8, stress: 12 },
             flags: { rushedPrep: true },
-            mistake: "節點 1：為搶到場時效僅目視器材在車上，未實測搬運椅束帶扣環與戴好標準防護（手冊 p.7, p.32）。"
+            mistake: "急著趕場只用瞄的沒實拉扣環也沒先戴好防護；搬運器材一定要親手拉過才敢上樓。"
           }
         ]
       },
@@ -327,7 +343,7 @@ window.CASE_02 = {
             instructorHint: "正確（手冊 p.17 遇重體型與困難地形務必主動請求人力支援，勿讓未受訓民眾扛重；同時穩定氣道與環境）。",
             ppeOn: ["head_airway"],
             ppeNote: { head_airway: "已先評估意識與氣道給氧，啟動全程頭頸與呼吸追蹤" },
-            stats: { safety: 12, control: 12, team: 10, stress: -5 },
+            stats: { safety: 7, control: 12, team: 10, stress: -5 },
             flags: { calledBackup: true },
             competency: "c2_manpower_assess",
             response: {
@@ -344,7 +360,7 @@ window.CASE_02 = {
             instructorHint: "逼真誘答（想省下幾分鐘等支援，但未受訓民眾發力不均、喝過酒或遇轉角突然鬆手極易導致病人墜落與隊員閃腰，手冊 p.17）。",
             ppeOn: ["head_airway"],
             stats: { safety: -14, control: -12, team: -6, stress: 14 },
-            mistake: "節點 2：面對 95 公斤意識改變病人與狹窄轉角梯，未申請專業人力支援而貿然讓未受訓友人共同扛重（手冊 p.17）。",
+            mistake: "想借壯漢朋友幫忙省時間，但喝過酒又沒練過口令的熱心路人一步踏錯反而更容易摔病人；改請他們幫忙清空一樓走道，搬運還是等專業支援。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -356,9 +372,9 @@ window.CASE_02 = {
           },
           {
             label: "怕等支援延誤搶救，叫郝衝別等兩人彎腰直接扛下樓！",
-            instructorHint: "觸發 BE-2〈硬扛傷腰〉：超負荷雙人硬抬＋彎腰施力，於窄梯轉角閃腰並造成病人失衡（手冊 p.17；教科書 p.169）。",
+            instructorHint: "觸發 BE-2〈硬扛傷腰〉：超負荷雙人硬抬＋彎腰施力，於窄梯轉角閃腰並造成病人失衡（手冊 p.17；參考教科書 p.169）。",
             stats: { safety: -55, control: -25, stress: 30 },
-            mistake: "節點 2（致命紅線）：95 公斤重患與窄梯未申請支援即雙人彎腰硬扛，導致隊員腰部急性拉傷與搬運失衡（手冊 p.17；教科書 p.169）。",
+            mistake: "95 公斤加窄濕轉角梯兩個人硬扛太容易閃腰又摔到病人；及早喊附近分隊支援才是真專業。",
             triggerBE: "c2_be2_waist_injury"
           }
         ],
@@ -368,7 +384,7 @@ window.CASE_02 = {
             instructorHint: "正確（協勤主動提醒重體型請求人力支援，並承擔淨空轉角與安撫民眾任務，手冊 p.17）。",
             ppeOn: ["head_airway"],
             ppeNote: { head_airway: "協助老顧建立給氧空間並持續觀察病人呼吸與頭頸" },
-            stats: { safety: 12, control: 12, team: 14, stress: -5 },
+            stats: { safety: 7, control: 12, team: 14, stress: -5 },
             flags: { calledBackup: true },
             competency: "c2_manpower_assess",
             response: {
@@ -385,7 +401,7 @@ window.CASE_02 = {
             instructorHint: "逼真誘答（出於熱心分擔重量，但未受訓且可能飲酒的民眾施力不同步，在 85cm 窄梯極易失手，手冊 p.17）。",
             ppeOn: ["head_airway"],
             stats: { safety: -14, control: -12, team: -6, stress: 14 },
-            mistake: "節點 2：建議讓未受訓且疑似飲酒之友人參與窄梯扛重，忽略專業人力支援原則（手冊 p.17）。",
+            mistake: "熱心朋友喝了酒又沒配合過口令，一起上窄梯很容易重心亂掉；請他們幫忙開門清走道，抬人還是交給專業支援。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -397,9 +413,9 @@ window.CASE_02 = {
           },
           {
             label: "「人叫不醒很急，我跟郝衝彎腰先直接扛到樓梯口？」",
-            instructorHint: "觸發 BE-2〈硬扛傷腰〉：超負荷硬扛且未保持直背用腿發力，造成閃腰與病人重心滑失（手冊 p.17；教科書 p.169）。",
+            instructorHint: "觸發 BE-2〈硬扛傷腰〉：超負荷硬扛且未保持直背用腿發力，造成閃腰與病人重心滑失（手冊 p.17；參考教科書 p.169）。",
             stats: { safety: -55, control: -25, stress: 30 },
-            mistake: "節點 2（致命紅線）：面對 95 公斤意識改變病人未等支援即硬扛，違反安全負荷與護腰姿勢原則（手冊 p.17；教科書 p.169）。",
+            mistake: "95 公斤重患在窄梯前千萬別彎腰硬扛；等支援到、直背用腿發力才不會閃腰又摔病人。",
             triggerBE: "c2_be2_waist_injury"
           }
         ]
@@ -424,13 +440,13 @@ window.CASE_02 = {
         emt: [
           {
             label: "雙手收胸前，扣妥胸、骨盆、腿三點束帶並回拉實測。",
-            instructorHint: "正確（手冊 p.98 意識改變病人為高滑落風險族群，須落實三點束帶與回拉實測；教科書 p.170 雙手胸前交叉防勾撞）。",
+            instructorHint: "正確（手冊 p.98 意識改變病人為高滑落風險族群，須落實三點束帶與回拉實測；參考教科書 p.170 雙手胸前交叉防勾撞）。",
             ppeOn: ["straps_3pt", "head_airway"],
             ppeNote: {
               straps_3pt: "已完成胸、骨盆、腿三點束帶固定並逐條回拉實測，雙手胸前交叉",
               head_airway: "已安排側護頭頸與氣道觀察，避免下樓歪斜阻塞"
             },
-            stats: { safety: 12, control: 12, team: 8, stress: -5 },
+            stats: { safety: 8, control: 12, team: 8, stress: -5 },
             flags: { usedThreePointStraps: true },
             response: {
               speaker: "senior",
@@ -443,11 +459,11 @@ window.CASE_02 = {
           },
           {
             label: "體諒友人焦急，扣胸跟骨盆兩條、雙手垂旁下樓再扶。",
-            instructorHint: "逼真誘答（看似已經扣了兩條，但意識改變病人雙手外垂在 85cm 窄梯極易勾到扶手或牆面扯偏重心，且漏扣下肢易下滑，教科書 p.170）。",
+            instructorHint: "逼真誘答（看似已經扣了兩條，但意識改變病人雙手外垂在 85cm 窄梯極易勾到扶手或牆面扯偏重心，且漏扣下肢易下滑，參考教科書 p.170）。",
             ppeOn: ["straps_3pt"],
             ppeNote: { straps_3pt: "僅扣胸與骨盆兩條，雙手未收胸前、漏扣下肢固定" },
             stats: { safety: -14, control: -14, team: -4, stress: 12 },
-            mistake: "節點 3：未將意識改變病人雙手交叉收於胸前並補齊下肢三點固定，窄梯下樓時手肘勾撞扶手引發重心晃動（教科書 p.170；手冊 p.98）。",
+            mistake: "意識不清的病人沒收雙手又漏腿帶，過窄梯時手肘勾到牆角整台椅子就會偏；三條束帶跟雙手收胸前一步都別省。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -459,22 +475,22 @@ window.CASE_02 = {
           },
           {
             label: "不想起爭執耽誤時間，壓上腰部單條扣環就直接抬走！",
-            instructorHint: "觸發 BE-1〈束帶鬆脫〉：未落實三點固定且未回拉確認扣環咬合，下樓轉角處扣環鬆脫導致病人側滑摔落（手冊 p.98；教科書 p.170）。",
+            instructorHint: "觸發 BE-1〈束帶鬆脫〉：未落實三點固定且未回拉確認扣環咬合，下樓轉角處扣環鬆脫導致病人側滑摔落（手冊 p.98；參考教科書 p.170）。",
             stats: { safety: -60, control: -30, stress: 32 },
-            mistake: "節點 3（致命紅線）：屈服現場催促僅扣單條腰帶且未回拉實測，造成搬運椅下樓途中扣環鬆脫病人墜落（手冊 p.98；教科書 p.170）。",
+            mistake: "怕朋友催就只扣腰部一條直接走，過轉角扣環一彈開病人就會摔落；三點束帶扣齊拉測完之前絕不起步。",
             triggerBE: "c2_be1_strap_slip"
           }
         ],
         volunteer: [
           {
             label: "「先等一下！幫他雙手收胸前、三條都扣好拉測再走！」",
-            instructorHint: "正確（協勤發揮敢言文化 Speak-Up，及時攔下搶快起抬，確保雙手交叉＋三點束帶回拉實測，手冊 p.18, p.98；教科書 p.170）。",
+            instructorHint: "正確（協勤發揮敢言文化 Speak-Up，及時攔下搶快起抬，確保雙手交叉＋三點束帶回拉實測，手冊 p.18, p.98；參考教科書 p.170）。",
             ppeOn: ["straps_3pt", "head_airway"],
             ppeNote: {
               straps_3pt: "協勤及時攔截補齊三點束帶並逐條回拉實測，雙手胸前交叉",
               head_airway: "協助穩住頭頸姿態再起步"
             },
-            stats: { safety: 12, control: 12, team: 15, stress: -5 },
+            stats: { safety: 8, control: 12, team: 15, stress: -5 },
             flags: { usedThreePointStraps: true },
             response: {
               speaker: "senior",
@@ -487,11 +503,11 @@ window.CASE_02 = {
           },
           {
             label: "「朋友快急瘋了，胸跟腰先扣好，我在旁扶著手肘走？」",
-            instructorHint: "逼真誘答（看似折衷省時間，但窄梯無法並肩行走，外垂手臂極易勾撞扶手且漏扣腿部束帶易前滑，教科書 p.170）。",
+            instructorHint: "逼真誘答（看似折衷省時間，但窄梯無法並肩行走，外垂手臂極易勾撞扶手且漏扣腿部束帶易前滑，參考教科書 p.170）。",
             ppeOn: ["straps_3pt"],
             ppeNote: { straps_3pt: "僅扣胸與骨盆兩條，雙手未收胸前" },
             stats: { safety: -14, control: -14, team: -4, stress: 12 },
-            mistake: "節點 3：建議省略下肢束帶與雙手交叉固定，造成病人手肘在窄梯口勾撞牆角（教科書 p.170；手冊 p.98）。",
+            mistake: "85 公分窄梯站不下人並排扶手肘；先把病人雙手收進胸前、三條束帶都扣實拉過再出發最快也最安全。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -503,9 +519,9 @@ window.CASE_02 = {
           },
           {
             label: "「怕拖到腦出血，腰帶已扣上我們先趕快抬到一樓吧！」",
-            instructorHint: "觸發 BE-1〈束帶鬆脫〉：未落實三點固定且未拉測扣環即走樓梯，轉角重心偏移導致扣環彈開摔落（手冊 p.98；教科書 p.170）。",
+            instructorHint: "觸發 BE-1〈束帶鬆脫〉：未落實三點固定且未拉測扣環即走樓梯，轉角重心偏移導致扣環彈開摔落（手冊 p.98；參考教科書 p.170）。",
             stats: { safety: -60, control: -30, stress: 32 },
-            mistake: "節點 3（致命紅線）：僅扣單條腰帶且未實測即起步下樓，導致病人於階梯轉角側滑摔落（手冊 p.98；教科書 p.170）。",
+            mistake: "怕拖到時間而只扣一條腰帶就走，轉角重心一斜扣環彈開就會摔傷病人；不管旁人再怎麼催，三點拉測絕不能省。",
             triggerBE: "c2_be1_strap_slip"
           }
         ]
@@ -535,8 +551,8 @@ window.CASE_02 = {
           {
             geomId: "head_lead",
             label: "站上方頭端直背腿發力並統一口令，三號護轉角視線。",
-            instructorHint: "正確（教科書 p.170–171：搬運椅下樓由頭端人員掌握全景並統一發口令，直背屈膝腿發力；手冊 p.18 單一指揮鏈）。",
-            stats: { safety: 12, control: 15, team: 12, stress: -5 },
+            instructorHint: "正確（參考教科書 p.170–171：搬運椅下樓由頭端人員掌握全景並統一發口令，直背屈膝腿發力；手冊 p.18 單一指揮鏈）。",
+            stats: { safety: 7, control: 15, team: 12, stress: -5 },
             flags: { goodCarryForm: true },
             competency: "c2_stair_sop",
             response: {
@@ -551,10 +567,10 @@ window.CASE_02 = {
           {
             geomId: "foot_lead",
             label: "改站下方腳端覺得看階梯較直接，由我喊拍子帶郝衝走。",
-            instructorHint: "逼真誘答（下方雖看得見腳下台階，但背對頭端且承受主要下衝重量，應由頭端統籌視線與口令、下方專心回報台階落差，教科書 p.170–171）。",
+            instructorHint: "逼真誘答（下方雖看得見腳下台階，但背對頭端且承受主要下衝重量，應由頭端統籌視線與口令、下方專心回報台階落差，參考教科書 p.170–171）。",
             stats: { safety: -10, control: -12, team: -8, stress: 10 },
             flags: { goodCarryForm: false },
-            mistake: "節點 4：改由下方腳端主導喊口令，造成頭端視線與下放步調出現時間差（教科書 p.170–171）。",
+            mistake: "下樓時改由下方腳端喊拍子，上方頭端視角不同步很容易卡頓；記得由上方頭端統一喊口令、下方專心報台階。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -567,10 +583,10 @@ window.CASE_02 = {
           {
             geomId: "side_squeeze",
             label: "為繞過 90 度窄轉角，兩人一左一右擠在兩側橫轉過去。",
-            instructorHint: "不當隊形（85cm 窄梯根本容不下兩人並排，側身扭腰扛 95kg 極易撞牆卡死或腰椎急性扭傷，教科書 p.169）。",
+            instructorHint: "不當隊形（85cm 窄梯根本容不下兩人並排，側身扭腰扛 95kg 極易撞牆卡死或腰椎急性扭傷，參考教科書 p.169）。",
             stats: { safety: -18, control: -15, team: -10, stress: 14 },
             flags: { goodCarryForm: false },
-            mistake: "節點 4：於 85cm 窄梯採左右並排側身橫轉，導致卡死牆角與腰部不當扭轉負荷（教科書 p.169）。",
+            mistake: "85 公分窄梯站不下兩人並排，硬擠橫轉很容易卡牆角又扭傷腰；順著前後一直線走、轉角停一下再慢慢轉最省力。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -585,8 +601,8 @@ window.CASE_02 = {
           {
             geomId: "spotter_front",
             label: "守前方轉角清雜物、隔開圍觀報階差，留頭端喊口令。",
-            instructorHint: "正確（協勤擔任前方動線引導與風險守望，維持單一口令指揮鏈不干擾節奏，手冊 p.18；教科書 p.171）。",
-            stats: { safety: 12, control: 12, team: 15, stress: -5 },
+            instructorHint: "正確（協勤擔任前方動線引導與風險守望，維持單一口令指揮鏈不干擾節奏，手冊 p.18；參考教科書 p.171）。",
+            stats: { safety: 7, control: 12, team: 15, stress: -5 },
             flags: { goodCarryForm: true },
             competency: "c2_stair_sop",
             response: {
@@ -604,7 +620,7 @@ window.CASE_02 = {
             instructorHint: "逼真誘答（出於熱心分攤重量，但在僅 85cm 的窄梯側邊硬擠只會卡住移動空間，且側向拉扯會破壞頭腳兩端重心平衡）。",
             stats: { safety: -14, control: -14, team: -8, stress: 12 },
             flags: { goodCarryForm: false },
-            mistake: "節點 4：於 85cm 窄梯硬擠側邊伸手抓椅扶手，干擾搬運重心並阻塞階梯動線（教科書 p.169–170）。",
+            mistake: "想幫學長分擔重量很熱心，但 85 公分窄梯擠進側邊反而卡路又扯偏重心；站前方清路、報階差才是幫最大忙。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -620,7 +636,7 @@ window.CASE_02 = {
             instructorHint: "逼真誘答（想提振士氣並安撫民眾，但在高風險搬運時由第三人搶喊拍子又同時聊天，會破壞頭端單一口令導致錯拍，手冊 p.18）。",
             stats: { safety: -12, control: -12, team: -10, stress: 10 },
             flags: { goodCarryForm: false },
-            mistake: "節點 4：於階梯搬運途中多頭喊拍子並分散注意力，干擾頭端統一指揮口令（手冊 p.18；教科書 p.171）。",
+            mistake: "兩個人同時喊拍子反而會打亂頭端節奏；在前面安靜報「剩幾階、地上乾濕」就好，起步口令留給頭端一個人喊。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -657,7 +673,7 @@ window.CASE_02 = {
             ppeNote: {
               wheel_locks: "已確認擔架上車雙鎖點「喀噠」並前後拉推實測，車廂裝備全數固定定位"
             },
-            stats: { safety: 12, control: 12, team: 10, stress: -5 },
+            stats: { safety: 8, control: 12, team: 10, stress: -5 },
             flags: { stretcherLocked: true },
             competency: "c2_transport_secure",
             response: {
@@ -676,7 +692,7 @@ window.CASE_02 = {
             ppeNote: { wheel_locks: "僅聽單響未推拉實測，且車廂氧氣瓶未扣回固定架（飛射物風險）" },
             stats: { safety: -14, control: -14, team: -6, stress: 12 },
             flags: { stretcherLocked: false },
-            mistake: "節點 5：未做擔架雙向推拉測試且將氧氣鋼瓶散放長椅腳邊，違反車廂零飛射物原則（手冊 p.77, p.98）。",
+            mistake: "開車前沒前後推拉確認擔架鎖死，還用腳夾著氧氣鋼瓶——急煞時鋼瓶一滾起來就是飛射物，發車前那五秒一定要扣回座架。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -690,7 +706,7 @@ window.CASE_02 = {
             label: "見病人乾嘔，擔架卡進滑槽就不拉測直接喊司機加速！",
             instructorHint: "觸發 BE-4〈鎖點失守〉：擔架未完全咬合車廂固定鎖點即發車，轉彎煞車時擔架脫軌位移翻覆（手冊 p.98）。",
             stats: { safety: -60, control: -30, stress: 32 },
-            mistake: "節點 5（致命紅線）：擔架未壓到底聽見雙鎖點「喀噠」且未拉推實測即發車，造成行駛中擔架脫鎖位移（手冊 p.98）。",
+            mistake: "看到病人乾嘔太緊張，擔架推進去沒聽兩聲「喀噠」也沒拉推確認就發車；開車前那三秒推拉測試絕不能省。",
             triggerBE: "c2_be4_stretcher_unlock"
           }
         ],
@@ -702,7 +718,7 @@ window.CASE_02 = {
             ppeNote: {
               wheel_locks: "協勤及時攔截確認擔架雙鎖點「喀噠」推拉實測，並固定車廂裝備"
             },
-            stats: { safety: 12, control: 12, team: 15, stress: -5 },
+            stats: { safety: 8, control: 12, team: 15, stress: -5 },
             flags: { stretcherLocked: true },
             competency: "c2_transport_secure",
             response: {
@@ -721,7 +737,7 @@ window.CASE_02 = {
             ppeNote: { wheel_locks: "未確認雙鎖點拉推實測，車廂重物以徒手扶持（飛射物風險）" },
             stats: { safety: -14, control: -14, team: -6, stress: 12 },
             flags: { stretcherLocked: false },
-            mistake: "節點 5：建議以徒手／膝蓋夾持未固定之氧氣鋼瓶並省略擔架推拉測試（手冊 p.77, p.98）。",
+            mistake: "想靠雙手抱緊鋼瓶幫團隊搶時間很熱心，但急煞時的慣性靠手根本撐不住；發車前多花五秒把鋼瓶跟包包扣進座架最保險。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -735,7 +751,7 @@ window.CASE_02 = {
             label: "「感覺已卡住了，病人快吐別再拉測我幫關門趕快走！」",
             instructorHint: "觸發 BE-4〈鎖點失守〉：擔架未完全落鎖即關門發車，導致行進間滑動翻覆（手冊 p.98）。",
             stats: { safety: -60, control: -30, stress: 32 },
-            mistake: "節點 5（致命紅線）：未確認擔架完全落鎖即催促關門發車，釀成車廂擔架脫鎖位移事故（手冊 p.98）。",
+            mistake: "憑「感覺」以為擔架卡住了沒拉推確認就關門發車，轉彎煞車隨時會脫鎖；以後一定要親手推拉一下不會動才關門。",
             triggerBE: "c2_be4_stretcher_unlock"
           }
         ]
@@ -775,7 +791,7 @@ window.CASE_02 = {
           {
             label: "一定要講！重評頭頸瞳孔，誠實告知友人並寫進急診交班。",
             instructorHint: "正確（手冊 p.18 公正文化與誠實揭露、p.99 交班須含現場與搬運異常供急診評估是否加做頭頸外傷檢查，隱匿只會雙輸）。",
-            stats: { safety: 12, control: 12, team: 15, stress: -6 },
+            stats: { safety: 8, control: 12, team: 15, stress: -6 },
             flags: { disclosedHonest: true },
             competency: "c2_honest_isbar",
             response: {
@@ -791,7 +807,7 @@ window.CASE_02 = {
             label: "重測瞳孔確認無異，僅紀錄寫「微晃」不主動提免刺激。",
             instructorHint: "逼真誘答（看似顧及醫療又不想刺激家屬，但刻意避重就輕、未透明告知家屬與口頭強調撞擊點，一旦後續調閱監視器或病情惡化仍會引發重大信任危機，手冊 p.18, p.99）。",
             stats: { safety: -12, control: -10, team: -14, stress: 14 },
-            mistake: "突發 A：搬運發生頭部擦碰後僅在紀錄模糊帶過、未主動向家屬誠實揭露且未口頭提醒急診檢查撞擊處（手冊 p.18, p.99）。",
+            mistake: "只寫「微晃」模糊帶過、沒講清楚擦碰到頭側，萬一急診漏排外傷檢查或家屬調監視器看到，反而惹更大風波；照實講最安心。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -805,7 +821,7 @@ window.CASE_02 = {
             label: "沒落地也沒破皮，說了反惹糾紛，默契先不提趕快交班。",
             instructorHint: "觸發 BE-3〈隱匿失信〉：隱匿搬運碰撞導致急診漏失合併外傷評估，且事後經監視器曝光引爆醫病信任危機與司法爭訟（手冊 p.18, p.99）。",
             stats: { safety: -50, control: -20, team: -35, stress: 30 },
-            mistake: "突發 A（致命紅線）：因懼怕責難而隱匿搬運滑偏擦碰，違反誠實交班與公正文化底線（手冊 p.18, p.99）。",
+            mistake: "怕被怪罪而把搬運擦碰藏起來，不只是醫師會漏評，之後被監視器拍到更說不清；照實重評、照實交班才是保命符。",
             triggerBE: "c2_be3_hide_incident"
           }
         ],
@@ -813,7 +829,7 @@ window.CASE_02 = {
           {
             label: "「一定要老實講！重看頭側瞳孔，家屬跟醫師都講明！」",
             instructorHint: "正確（協勤在關鍵時刻守住誠實透明與敢言文化底線，保護病人完整醫療評估也保護團隊公信力，手冊 p.18, p.99）。",
-            stats: { safety: 12, control: 12, team: 18, stress: -6 },
+            stats: { safety: 8, control: 12, team: 18, stress: -6 },
             flags: { disclosedHonest: true },
             competency: "c2_honest_isbar",
             response: {
@@ -829,7 +845,7 @@ window.CASE_02 = {
             label: "「外觀沒傷先別講怕朋友激動，單子上寫有晃動就好？」",
             instructorHint: "逼真誘答（避開當下衝突卻埋下事後監視器揭露與資訊不對稱的巨大地雷，手冊 p.18, p.99）。",
             stats: { safety: -12, control: -10, team: -14, stress: 14 },
-            mistake: "突發 A：建議隱瞞家屬並僅以模糊字眼帶過搬運碰撞，忽略透明溝通與完整外傷提醒（手冊 p.18, p.99）。",
+            mistake: "怕家屬激動而只含糊寫「有晃動」，醫師不會知道頭側擦碰過；誠實說明＋先重評確認狀況，反而最能讓大家安心。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -843,7 +859,7 @@ window.CASE_02 = {
             label: "「沒落地沒流血，提了反被怪罪，裝沒事趕快交班吧！」",
             instructorHint: "觸發 BE-3〈隱匿失信〉：隱匿搬運擦碰違反專業倫理與誠實交班原則（手冊 p.18, p.99）。",
             stats: { safety: -50, control: -20, team: -35, stress: 30 },
-            mistake: "突發 A（致命紅線）：提議隱匿搬運碰撞不通報、不交班，引發急診漏評與信任崩盤（手冊 p.18, p.99）。",
+            mistake: "裝沒事不講看似躲過眼前麻煩，但背後是急診漏評跟監視器曝光的更大風暴；遇上意外，老實重評、老實講最安全。",
             triggerBE: "c2_be3_hide_incident"
           }
         ]
@@ -870,7 +886,7 @@ window.CASE_02 = {
             label: "全程繫帶不起身，車穩後重評氣道束帶並記進急診交班。",
             instructorHint: "正確（手冊 p.77 行進間全程繫安全帶不站立；p.98–99 任何途中震盪皆應重評並納入交班）。",
             checkStretcherLock: true,
-            stats: { safety: 12, control: 12, team: 12, stress: -5 },
+            stats: { safety: 8, control: 12, team: 12, stress: -5 },
             competency: "c2_honest_isbar",
             response: {
               speaker: "senior",
@@ -885,7 +901,7 @@ window.CASE_02 = {
             label: "怕病人撞欄杆，立刻解開安全帶起身用身體撐住擔架。",
             instructorHint: "逼真誘答（本能想護病人，但行進中解安全帶站立是救護車內救護員最致命的撞擊致傷原因，反會砸在病人身上造成二次傷害，手冊 p.77）。",
             stats: { safety: -18, control: -10, team: -5, stress: 16 },
-            mistake: "突發 B：行進急煞瞬間解開安全帶起身，增加自身撞擊與壓傷病人之風險（手冊 p.77）。",
+            mistake: "急煞當下解開安全帶起身想幫病人撐住，車子再點一次煞車自己就會飛撞上去；人先繫好安全帶，等車穩再檢查。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -899,7 +915,7 @@ window.CASE_02 = {
             label: "車一穩就催司機別管異音直接加速衝去醫院，先不重評。",
             instructorHint: "觸發 BE-4〈鎖點失守〉：急煞後未確認擔架鎖點與車廂重物位移即再度加速，二次轉彎釀成擔架脫鎖失控（手冊 p.77, p.98）。",
             stats: { safety: -55, control: -25, stress: 30 },
-            mistake: "突發 B（致命紅線）：急煞震盪後未檢查擔架鎖點、車廂重物與病人狀態即催促加速，導致二次位移事故（手冊 p.77, p.98）。",
+            mistake: "急煞後聽到金屬異音卻沒檢查擔架鎖點跟病人就催著加速，下個轉彎就可能整床滑出；先停穩看一眼最安全。",
             triggerBE: "c2_be4_stretcher_unlock"
           }
         ],
@@ -908,7 +924,7 @@ window.CASE_02 = {
             label: "全程繫緊安全帶不起身，停穩後幫查鎖點並提醒記急煞。",
             instructorHint: "正確（手冊 p.77 嚴守行進繫帶原則；p.98–99 協助重評與提醒誠實交班）。",
             checkStretcherLock: true,
-            stats: { safety: 12, control: 12, team: 15, stress: -5 },
+            stats: { safety: 8, control: 12, team: 15, stress: -5 },
             competency: "c2_honest_isbar",
             response: {
               speaker: "senior",
@@ -923,7 +939,7 @@ window.CASE_02 = {
             label: "擔心病人滑動，急煞瞬間解安全帶撲過去抱住擔架跟包。",
             instructorHint: "逼真誘答（出於熱心想穩住病人與器材，但行車急煞解開安全帶起身極易拋飛撞傷，手冊 p.77）。",
             stats: { safety: -18, control: -10, team: -5, stress: 16 },
-            mistake: "突發 B：行進急煞當下解開安全帶起身扶持，違反車廂乘員安全底線（手冊 p.77）。",
+            mistake: "急煞時解安全帶撲過去抱擔架非常危險，司機再踩一腳自己就會重摔；留在座位繫好安全帶，等車穩再幫忙看。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -937,7 +953,7 @@ window.CASE_02 = {
             label: "見已閃過機車，拍窗催司機別停直接衝、沒檢查擔架鎖。",
             instructorHint: "觸發 BE-4〈鎖點失守〉：急煞後忽略檢核鎖點與飛射物即催加速，導致二次轉彎擔架失控（手冊 p.77, p.98）。",
             stats: { safety: -55, control: -25, stress: 30 },
-            mistake: "突發 B（致命紅線）：急煞後未確認擔架鎖定與病人狀況即催促加速（手冊 p.77, p.98）。",
+            mistake: "急煞後沒檢查擔架鎖點跟器材有沒有鬆掉就催著衝，下個路口很容易出意外；先確認鎖點與病人安好再加速。",
             triggerBE: "c2_be4_stretcher_unlock"
           }
         ]
@@ -964,7 +980,7 @@ window.CASE_02 = {
             label: "立刻開放氣道給高濃度氧，記瞳孔時間並急電預警急診。",
             instructorHint: "正確（手冊 p.98–99 運送即醫療：即時處置氣道缺氧、記錄惡化時間趨勢並提早預警急診清空腦部電腦斷層）。",
             ppeOn: ["head_airway"],
-            stats: { safety: 12, control: 15, team: 12, stress: -6 },
+            stats: { safety: 8, control: 15, team: 12, stress: -6 },
             competency: "c2_honest_isbar",
             response: {
               speaker: "doctor",
@@ -979,7 +995,7 @@ window.CASE_02 = {
             label: "剩四分鐘叫司機鳴笛加速衝過去，先不動頭頸怕升血壓。",
             instructorHint: "逼真誘答（看似想搶時間與怕升血壓，但放任打鼾氣道阻塞會立刻造成缺氧性二次腦傷，且不提前預警會讓急診措手不及，手冊 p.98–99）。",
             stats: { safety: -14, control: -15, team: -8, stress: 15 },
-            mistake: "突發 C：發現打鼾氣道阻塞與瞳孔不等大卻未處置氣道，亦未提前預警急診啟動神經急症流程（手冊 p.98–99）。",
+            mistake: "打鼾聲加血氧掉就是氣道被舌頭堵住了，光靠司機踩油門四分鐘腦部就缺氧；當下先幫他暢通氣道再提前通知急診。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -993,7 +1009,7 @@ window.CASE_02 = {
             label: "以為酒後熟睡打呼，夾好血氧先低頭打完平板救護紀錄。",
             instructorHint: "觸發 BE-5〈漏判惡化〉：落入飲酒定錨偏誤且途中低頭填表，忽略打鼾氣道阻塞與瞳孔不等大警訊（手冊 p.98–99「運送即醫療」）。",
             stats: { safety: -60, control: -30, stress: 32 },
-            mistake: "突發 C（致命紅線）：把氣道阻塞打鼾聲誤判為酒醉熟睡並低頭填單，未重評瞳孔與通報急診（手冊 p.98–99）。",
+            mistake: "別被酒味騙過去把打鼾當睡著！平板紀錄晚兩分鐘寫沒關係，車上眼睛一定要盯緊病人呼吸跟血氧。",
             triggerBE: "c2_be5_missed_deterioration"
           }
         ],
@@ -1002,7 +1018,7 @@ window.CASE_02 = {
             label: "大聲通報打呼與血氧一直在掉！遞輔助氣道並預警急診。",
             instructorHint: "正確（協勤盯緊病人趨勢並大聲閉圈警示，打斷定錨偏誤、協助警消即時開放氣道與預警急診，手冊 p.18, p.98–99）。",
             ppeOn: ["head_airway"],
-            stats: { safety: 12, control: 12, team: 18, stress: -6 },
+            stats: { safety: 8, control: 12, team: 18, stress: -6 },
             competency: "c2_honest_isbar",
             response: {
               speaker: "doctor",
@@ -1017,7 +1033,7 @@ window.CASE_02 = {
             label: "「剩四分鐘，要不要叫郝衝踩油門衝過去先別動頭？」",
             instructorHint: "逼真誘答（誤以為靠開快車就能解決，但氣道阻塞四分鐘足以造成不可逆缺氧，且飆車增高行車風險，手冊 p.98）。",
             stats: { safety: -14, control: -15, team: -8, stress: 15 },
-            mistake: "突發 C：面對氣道打鼾與掉血氧建議加速衝刺而非即刻提醒處置氣道與院端預警（手冊 p.98–99）。",
+            mistake: "血氧狂掉加上大聲打呼就是吸不到氣了，光催司機開快不夠，要立刻大聲提醒學長處理氣道並先聯絡急診。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -1031,7 +1047,7 @@ window.CASE_02 = {
             label: "想說喝了酒打呼只是睡沉，別打斷填紀錄安靜等到急診。",
             instructorHint: "觸發 BE-5〈漏判惡化〉：把致命氣道阻塞誤認為酒醉熟睡且未開口示警，延誤處置釀成缺氧呼吸衰竭（手冊 p.18, p.98–99）。",
             stats: { safety: -60, control: -30, stress: 32 },
-            mistake: "突發 C（致命紅線）：忽略血氧驟降與異常打鼾聲未即刻示警，落入定錨偏誤（手冊 p.98–99）。",
+            mistake: "看到血氧一直掉又開始大聲打呼，千萬別不好意思打斷學長填平板——這種時候大聲喊出來就是在救人一命。",
             triggerBE: "c2_be5_missed_deterioration"
           }
         ]
@@ -1057,7 +1073,7 @@ window.CASE_02 = {
           {
             label: "暫停十秒，60 秒結構化報惡化趨勢與搬運異常待覆誦。",
             instructorHint: "正確（手冊 p.99：60 秒結構化 ISBAR 交班、先講關鍵趨勢與異常、含途中事件並確認接收方覆誦）。",
-            stats: { safety: 12, control: 15, team: 15, stress: -6 },
+            stats: { safety: 8, control: 15, team: 15, stress: -6 },
             competency: "c2_honest_isbar",
             response: {
               speaker: "doctor",
@@ -1072,7 +1088,7 @@ window.CASE_02 = {
             label: "體恤急診忙，先過床把數據單塞給護理師簡報一句就退。",
             instructorHint: "逼真誘答（看似不耽誤急診，但沒有口頭點出意識惡化趨勢、發病時間與搬運狀況，在忙碌急診極易被當成一般酒醉路倒而延誤腦部 CT，手冊 p.99）。",
             stats: { safety: -12, control: -15, team: -12, stress: 12 },
-            mistake: "突發 D：未執行口頭結構化交班與覆誦確認，僅留書面數據易導致急診低估神經惡化優先序（手冊 p.99）。",
+            mistake: "想幫急診省時間直接過床塞單子，反而容易漏掉路上意識變化或搬運小狀況；多花三十秒口頭報完等醫師點頭確認最穩。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -1086,7 +1102,7 @@ window.CASE_02 = {
             label: "怕漏細節從派遣經過慢講三分鐘，最後再提意識變差。",
             instructorHint: "逼真誘答（出於求周全不漏報，但缺乏結構化排序讓關鍵警訊淹沒在流水帳裡，浪費急診檢傷黃金時間，手冊 p.99）。",
             stats: { safety: -8, control: -12, team: -10, stress: 10 },
-            mistake: "突發 D：交班欠缺結構化優先序，冗長敘事延誤醫師即時掌握意識惡化與處置重點（手冊 p.99）。",
+            mistake: "急診吵雜又趕時間，從派遣經過一路慢慢講會讓醫師抓不到重點；記住先把「意識變差、生命徵象跟路上異常」放最前面講。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -1101,7 +1117,7 @@ window.CASE_02 = {
           {
             label: "先溫和將插話友人引到一旁安撫，待學長報完再補重點。",
             instructorHint: "正確（協勤守住單一窗口不搶話、溫和分流家屬干擾並精準補齊遺漏關鍵細節，手冊 p.18, p.99）。",
-            stats: { safety: 12, control: 12, team: 18, stress: -6 },
+            stats: { safety: 8, control: 12, team: 18, stress: -6 },
             competency: "c2_honest_isbar",
             response: {
               speaker: "doctor",
@@ -1116,7 +1132,7 @@ window.CASE_02 = {
             label: "看急診忙先幫推過床、平板遞護理師，趕快退場不擋路。",
             instructorHint: "逼真誘答（好意想幫忙不擋路，但在未完成口頭交班前匆忙過床撤離，容易遺漏關鍵趨勢與異常提醒，手冊 p.99）。",
             stats: { safety: -12, control: -15, team: -12, stress: 12 },
-            mistake: "突發 D：未待口頭結構化交班與醫師覆誦即匆忙推動過床，容易遺漏關鍵臨床與搬運資訊（手冊 p.99）。",
+            mistake: "看急診忙想先推過去過床很貼心，但交班還沒講完就移動人很容易讓重點被漏聽；等學長口頭報完再一起搬床就好。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -1130,7 +1146,7 @@ window.CASE_02 = {
             label: "怕郝衝漏講現場經過，直接上前搶先對醫師詳細報一遍。",
             instructorHint: "逼真誘答（想幫團隊補資料，但在吵雜急診多頭搶話反而打亂單一交班主軸並拉長時間，手冊 p.18, p.99）。",
             stats: { safety: -8, control: -10, team: -12, stress: 10 },
-            mistake: "突發 D：急診交班時未採單一窗口而直接搶話，造成資訊重複與重點失焦（手冊 p.18, p.99）。",
+            mistake: "想幫忙補漏很熱心，但急診吵雜時兩個人同時對醫師講話反而聽不清楚；先讓主手講完主軸，有漏的最後再補一句最順。",
             response: {
               speaker: "senior",
               leftChar: "senior_serious",
@@ -1146,7 +1162,7 @@ window.CASE_02 = {
   },
 
   // =========================================================================
-  // 事故結局（BE）嚴肅教官復盤資料（5 個，全數採公正文化視角）
+  // 事故結局（BE）定格復盤（5 個，老顧拍肩人話復盤＋手冊條文收合）
   // =========================================================================
   badEndings: {
     c2_be1_strap_slip: {
@@ -1158,9 +1174,9 @@ window.CASE_02 = {
       violatedRules: [
         "【《救護安全手冊》p.98 運送即醫療】意識改變或肌張力不足病人屬極高墜落風險族群，無論旁人多焦急催促，搬運椅與擔架均須落實胸部、骨盆與下肢三點固定。",
         "【《救護安全手冊》p.7 班前與臨場拉測】扣環不可只「聽一聲或看起來有扣上」，必須雙手回拉實測確認不滑牙、不彈開。",
-        "【《0504教科書》p.170 搬運椅操作】移動前應將病人雙手交叉置於胸前並妥善約束，避免垂出勾撞牆面扶手導致傾覆。"
+        "【參考教科書 p.170 搬運椅操作】移動前應將病人雙手交叉置於胸前並妥善約束，避免垂出勾撞牆面扶手導致傾覆。"
       ],
-      justCulture: "公正文化反思：家屬在旁催促是第一線最真實的壓力來源，但為了省下三十秒固定時間而承受階梯滑落風險絕不划算。建立「未回拉實測三點束帶，全隊不動身」的硬規則，才能在混亂中保護病人與彼此。"
+      justCulture: "「朋友在旁邊大喊『快一點』的時候，人真的很容易手忙腳亂想省這三十秒。但病人叫不太醒、全身軟趴趴的，少扣一條帶子、少拉測一下，轉角一個晃動就滑下來。跟自己約定好：三條沒扣齊回拉過，誰催都不動身。」"
     },
     c2_be2_waist_injury: {
       id: "c2_be2_waist_injury",
@@ -1170,10 +1186,10 @@ window.CASE_02 = {
       summary: "面對 95 公斤壯碩病人與狹窄轉角木梯，未等鄰近分隊支援便硬著頭皮雙人彎腰直抬——才剛挪到轉角，腰椎一陣劇痛襲來瞬間失力，兩人重心失衡連帶讓病人重重跌回樓梯平台！",
       violatedRules: [
         "【《救護安全手冊》p.17 搬運前評估與人力支援】遇到重體型病人或狹窄、濕滑、無電梯等困難地形，必須及早評估並請求額外人力支援，絕不逞強硬扛。",
-        "【《0504教科書》p.169 搬運力學】抬舉時應保持背部挺直、重心貼近身體、以大腿肌群發力，嚴禁彎腰與扭轉脊椎承重。",
+        "【參考教科書 p.169 搬運力學】抬舉時應保持背部挺直、重心貼近身體、以大腿肌群發力，嚴禁彎腰與扭轉脊椎承重。",
         "【《救護安全手冊》最高指導原則】隊員一旦閃腰失力，不只自己長期職災停勤，同時也會把病人置於墜落險境。"
       ],
-      justCulture: "公正文化反思：許多消防救護同仁的慢性椎間盤突出，都是從「才二樓而已，撐一下就過去了」開始。主動請求支援不是能力不足，而是專業的風險管理。"
+      justCulture: "「分隊裡一堆學長的腰傷，都是從那句『才二樓而已，撐一下就過去了』開始的。95 公斤加 85 公分窄轉角根本不是兩個人硬扛的場，按無線電喊鄰近分隊來幫手一點都不丟臉，保住你的腰才救得了更多人。」"
     },
     c2_be3_hide_incident: {
       id: "c2_be3_hide_incident",
@@ -1185,7 +1201,7 @@ window.CASE_02 = {
         "【《救護安全手冊》p.99 誠實且完整交班】任何搬運或運送過程中的碰撞、滑落與異常事件，均須如實口頭告知急診醫療團隊並載明於救護紀錄，攸關臨床影像與外傷判斷。",
         "【《救護安全手冊》p.18 公正文化與透明溝通】面對不可預期的系統性失誤，第一時間重評傷勢、誠實向家屬說明並啟動內部檢討，才是化解爭議與防範再發的唯一解方。"
       ],
-      justCulture: "公正文化反思：第一線高壓工作不可能百分之百零意外；真正摧毀專業信任的往往不是那次微滑，而是怕被究責而選擇隱匿。唯有透明誠實並從流程改善，弟兄與民眾才能雙贏。"
+      justCulture: "「剛出事那一秒心裡慌、怕被家屬罵或被檢討，這念頭每個人都閃過。但救護跑久了你就知道，真正把事情搞到無法收拾的從來不是那次小擦碰，而是選擇裝沒事——現在馬上重評、照實跟醫師家屬講，永遠是最穩的退路。」"
     },
     c2_be4_stretcher_unlock: {
       id: "c2_be4_stretcher_unlock",
@@ -1197,7 +1213,7 @@ window.CASE_02 = {
         "【《救護安全手冊》p.98 擔架上車鎖定】主擔架推入車廂後，必須明確聽見雙鎖點「喀噠」咬合聲，並實際前後推拉確認鎖死不滑動，才可關門發車。",
         "【《救護安全手冊》p.77 車廂零飛射物】行駛前所有氧氣鋼瓶、生理監視器與隨身重物皆須固定於專屬座架，嚴禁散放長椅或以徒手夾持。"
       ],
-      justCulture: "公正文化反思：越是病人出現乾嘔、喘鳴等緊急變化，上車那十秒越容易跳過推拉確認。把「聽喀噠＋拉一下＋掃一眼無散物」做成全隊固定口訣，就能根絕車廂二次事故。"
+      justCulture: "「看到病人快吐了、急著想趕快發車送醫院，最容易少做『拉那一下』。以後養成一個機械習慣：擔架推上去『聽兩聲喀噠、手前後拉一下、眼睛掃一眼鋼瓶有扣』，三秒鐘就能擋掉整車翻覆的災難。」"
     },
     c2_be5_missed_deterioration: {
       id: "c2_be5_missed_deterioration",
@@ -1210,7 +1226,7 @@ window.CASE_02 = {
         "【定錨偏誤警訊】切忌因現場有酒味而將打鼾聲（舌後墜氣道阻塞）與意識掉分輕率歸因為酒醉，而錯失腦出血或低血糖等致命急症。",
         "【《救護安全手冊》p.99 院端預警】途中出現意識驟降或神經學變化應第一時間預警接收醫院，爭取急診提前整備搶救團隊與電腦斷層。"
       ],
-      justCulture: "公正文化反思：平板紀錄可以晚兩分鐘補完，但氣道阻塞四分鐘就不可逆。車廂裡永遠要有一雙眼睛盯著病人呼吸起伏，而不是兩個人一起低頭滑平板。"
+      justCulture: "「車上一堆紀錄要填，加上現場全是酒味，真的超容易下意識覺得『他只是喝醉打呼』。記住這句就好：平板晚兩分鐘補完沒關係，但大腦缺氧四分鐘就回不來了——車廂裡永遠要有一雙眼睛盯著病人的胸口跟血氧！」"
     }
   }
 };
