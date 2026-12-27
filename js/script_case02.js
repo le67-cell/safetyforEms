@@ -972,7 +972,7 @@ window.CASE_02 = {
             pressMode: "hold",
             holdMs: 620,
             sfx: "equip",
-            x: 45, y: 83, w: 12, h: 14,
+            x: 41, y: 78, w: 15, h: 20,
             doneTag: "底鎖推拉鎖實",
             shortPressNote: "只輕點一下不能算鎖死——請按住紅色地板鎖約 0.6 秒，實際前後推拉確認擔架紋絲不動！",
             note: "「喀噠！」紅色地板鎖舌已完全閉鎖咬合擔架底桿，前後用力推拉確認零晃動！"

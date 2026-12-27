@@ -528,8 +528,11 @@
             pwrBtn.addEventListener("contextmenu", (e) => e.preventDefault());
             pwrBtn.addEventListener("pointerdown", (e) => {
               if (det.powerState === "booting" || det.powerState === "zeroing") return;
-              if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+              if (e.pointerType === "mouse" && e.button !== 0) return;
               e.preventDefault();
+              if (pwrBtn.setPointerCapture && e.pointerId !== undefined) {
+                try { pwrBtn.setPointerCapture(e.pointerId); } catch (_) {}
+              }
               det.confirmSkip = false;
               cancelHold();
               holdTriggered = false;
@@ -1510,9 +1513,12 @@
 
           if (item.pressMode === "hold") {
             const onDown = (e) => {
-              if (e.button !== undefined && e.button !== 0) return;
+              if (e.pointerType === "mouse" && e.button !== 0) return;
               e.preventDefault();
               e.stopPropagation();
+              if (btn.setPointerCapture && e.pointerId !== undefined) {
+                try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+              }
               confirmZero = false;
               if (checkedIds.has(item.id)) {
                 lastItemId = item.id;
@@ -1889,10 +1895,13 @@
 
           if (z.isTask && z.pressMode === "hold") {
             const onDown = (e) => {
-              if (e.button !== undefined && e.button !== 0) return;
+              if (e.pointerType === "mouse" && e.button !== 0) return;
               e.preventDefault();
               e.stopPropagation();
-              confirmZero = false;
+              if (btn.setPointerCapture && e.pointerId !== undefined) {
+                try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+              }
+              sim.confirmZero = false;
               if (doneSet.has(taskKey)) {
                 sim.lastId = z.id;
                 sim.obsKind = "ok";
