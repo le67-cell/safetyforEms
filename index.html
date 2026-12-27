@@ -122,27 +122,19 @@
           </div>
         </div>
 
-        <div class="setup-grid">
-          <div class="volume-section">
-            <div class="field-label">選擇演練卷宗（跨卷獨立存檔與圖鑑紀錄）</div>
-            <div id="volume-cards" class="volume-cards" role="radiogroup" aria-label="選擇演練卷宗"></div>
+        <div id="title-quick-resume" class="title-quick-resume hidden">
+          <div class="tqr-meta">
+            <span class="tqr-badge">未完勤務</span>
+            <span id="tqr-label" class="tqr-label">繼續上次勤務</span>
           </div>
-
-          <div class="name-box">
-            <label for="input-player-name" class="field-label">執勤代號／姓名（顯示於對話與結算回報）</label>
-            <input id="input-player-name" class="ink-input" type="text" maxlength="16" placeholder="預設：趙安返" value="趙安返" />
-            <p class="field-help">預設代號「趙安返」；手機自學回報教官時可改填學員代號或姓名。</p>
-          </div>
-
-          <div class="role-section">
-            <div class="field-label">選擇本趟執勤身分（動態二級分工演練）</div>
-            <div id="role-cards" class="role-cards" role="radiogroup" aria-label="選擇執勤身分"></div>
-          </div>
+          <button id="btn-quick-resume" class="primary-btn tqr-btn" type="button">直接續玩 →</button>
         </div>
 
-        <div class="title-cta-row">
-          <button id="btn-start-game" class="primary-btn" type="button">開始出勤演練 →</button>
-          <button id="btn-resume-game" class="secondary-btn hidden" type="button">繼續上次未完勤務</button>
+        <div class="setup-grid setup-catalog-only">
+          <div class="volume-section">
+            <div class="field-label">選擇演練卷宗（點擊任一卷宗即開啟出勤確認・跨卷獨立存檔）</div>
+            <div id="volume-cards" class="volume-cards" role="list" aria-label="選擇演練卷宗"></div>
+          </div>
         </div>
 
         <div class="title-footnote">
@@ -801,6 +793,42 @@
             <span>課堂教官工具</span>
             <span>需 PIN 碼</span>
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         彈窗 8：T1 點選卷宗後之出勤確認抽屜（手機單屏底部抽屜／桌機置中卡片）
+         ========================================================= -->
+    <div id="modal-launch" class="modal-backdrop launch-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="launch-case-title">
+      <div class="modal-box ink-panel launch-sheet">
+        <div class="launch-sheet-handle" aria-hidden="true"></div>
+        <div class="modal-head launch-head">
+          <div class="launch-head-main">
+            <span class="volume-tag-group">
+              <span id="launch-vol-seal" class="volume-seal">第一卷</span>
+              <span id="launch-theme-pill" class="volume-theme-pill">安全演練</span>
+            </span>
+            <h3 id="launch-case-title" class="launch-case-title">第一卷《深夜四樓》</h3>
+          </div>
+          <button class="modal-close" data-close-modal="modal-launch" type="button" aria-label="關閉">✕</button>
+        </div>
+
+        <p id="launch-case-summary" class="launch-case-summary"></p>
+
+        <div class="launch-name-row">
+          <label for="input-player-name" class="launch-name-label">執勤代號</label>
+          <input id="input-player-name" class="ink-input launch-name-input" type="text" maxlength="16" placeholder="預設：趙安返" value="趙安返" />
+        </div>
+
+        <div class="launch-role-section">
+          <div class="field-label launch-role-label">選擇本趟執勤身分</div>
+          <div id="role-cards" class="role-cards launch-role-cards" role="radiogroup" aria-label="選擇執勤身分"></div>
+        </div>
+
+        <div class="title-cta-row launch-cta-row">
+          <button id="btn-start-game" class="primary-btn launch-start-btn" type="button">開始出勤演練 →</button>
+          <button id="btn-resume-game" class="secondary-btn launch-resume-btn hidden" type="button">繼續上次未完勤務</button>
         </div>
       </div>
     </div>

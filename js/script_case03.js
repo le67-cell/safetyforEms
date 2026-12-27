@@ -734,73 +734,93 @@ window.CASE_03 = {
       rightChar: "c3_nurse_vest",
       activeSide: "left",
       dynamicText: {
-        emt: "這段省道速限 60 公里、上游是個雨霧彎道，擦撞汽車滲出五彩油膜、倒地電動機車也飄焦味！請直接點擊畫面中的路面或右側路緣白線沿線，決定上游交通錐要佈到哪裡：",
-        volunteer: "這段省道速限 60 公里、上游是個雨霧彎道，老顧授權分工：「{{playerName}}，上游佈錐麻煩你幫忙盯！」同時你聞到油膜與電動機車焦味。請直接點擊畫面，決定要走到哪裡擺放交通錐："
+        emt: "這段省道速限 60 公里、上游是個雨霧彎道，擦撞汽車滲出五彩油膜、倒地電動機車也飄焦味！面向迎面來車，請直接點擊畫面中的左側外側白線沿線或行車道，決定漸變段交通錐要從哪裡起排：",
+        volunteer: "這段省道速限 60 公里、上游是個雨霧彎道，老顧授權分工：「{{playerName}}，上游佈錐麻煩你幫忙盯！」同時你聞到油膜與電動機車焦味。面向迎面來車，請直接點擊畫面決定漸變段交通錐的起點："
       },
       actionSim: {
         mode: "spatial_place",
         sceneKey: "c3_act_cones_distance",
-        sceneAlt: "雨夜外側白線望向上游黑暗彎道與路燈電桿之實景透視",
-        bannerTitle: "雨夜上游佈錐：直接點擊畫面中路緣各段距離或車道位置預覽落點",
+        sceneAlt: "台灣靠右行駛・面向迎面來車之左側外側白線與上游雨夜彎道透視實景",
+        bannerTitle: "雨夜上游佈錐：直接點擊左側外側白線各段距離或行車道預覽漸變段角錐",
         submitLabel: "依此位置佈設交通錐 →",
-        defaultNote: "面向來車觀察右側白實線、路旁電桿間距、遠方彎道口與中央行車道，點選你要擺放最上游交通錐的位置。",
-        missNote: "點選畫面中右側白色邊線近處、中段電桿旁、遠方彎道口或中央車道，決定佈錐落點。",
+        defaultNote: "台灣靠右行駛、面向來車時，事故外側車道與人行道位於雙黃線左側；點選左側白實線近中遠段或行車道預覽漸變段角錐落點。",
+        missNote: "點選畫面中左側白色邊線近處、中段電桿旁、遠方彎道口或中央活車道，決定漸變段佈錐起點。",
         zones: [
           {
             id: "place_lane",
             placeId: "lane",
-            title: "中央行車道與雙黃線旁路面",
-            shortLabel: "行車道中央（無路緣掩護）",
-            x: 16, y: 56, w: 36, h: 40,
-            pinX: 34, pinY: 74,
-            note: "預覽直接走進濕滑行車道與雙黃線旁擺放交通錐（路面無路緣遮蔽、緊貼行進車流）。"
+            title: "內側活車道與雙黃線旁路面",
+            shortLabel: "活車道與雙黃線旁（無路緣掩護）",
+            x: 53, y: 58, w: 42, h: 36,
+            pinX: 67, pinY: 74,
+            note: "預覽直接走進濕滑內側行車道與雙黃線旁擺放交通錐（路面無路緣遮蔽、緊貼逼近車流）。"
           },
           {
             id: "place_near_10m",
             placeId: "near_10m",
-            title: "右側路緣近處（約 10 公尺內）",
-            shortLabel: "右側路緣近處（約 10 公尺）",
-            x: 56, y: 73, w: 26, h: 24,
-            pinX: 66, pinY: 82,
-            note: "預覽把最上游交通錐集中在右側白線近處（距事故點約 10 公尺內），方便快速回頭處置傷患。"
+            title: "左側路緣近處（約 10 公尺內）",
+            shortLabel: "左側路緣近處（約 10 公尺漸變）",
+            x: 31, y: 78, w: 22, h: 20,
+            pinX: 41, pinY: 82,
+            coneTaper: [
+              { x: 40, y: 78, scale: 0.78 },
+              { x: 47, y: 83, scale: 0.88 },
+              { x: 55, y: 88, scale: 0.97 },
+              { x: 64, y: 94, scale: 1.06 }
+            ],
+            note: "預覽把漸變段交通錐集中在左側白線近處（距事故點約 10 公尺內），方便快速回頭處置傷患。"
           },
           {
             id: "place_mid_30m",
             placeId: "mid_30m",
-            title: "右側白線中段電桿旁（約 30 公尺）",
-            shortLabel: "右側中段電桿旁（約 30 公尺）",
-            x: 48, y: 55, w: 18, h: 18,
-            pinX: 55, pinY: 63,
-            note: "預覽沿右側白實線推進到中段電桿附近（約 30 公尺處）佈放最上游交通錐。"
+            title: "左側白線中段電桿旁（約 30 公尺）",
+            shortLabel: "左側中段電桿旁（約 30 公尺漸變）",
+            x: 28, y: 62, w: 17, h: 16,
+            pinX: 35, pinY: 66,
+            coneTaper: [
+              { x: 34, y: 63, scale: 0.56 },
+              { x: 40, y: 69, scale: 0.68 },
+              { x: 47, y: 76, scale: 0.82 },
+              { x: 55, y: 84, scale: 0.94 },
+              { x: 64, y: 92, scale: 1.06 }
+            ],
+            note: "預覽沿左側白實線推進到中段電桿附近（約 30 公尺處）起斜向切入車道排設漸變段交通錐。"
           },
           {
             id: "place_far_50m",
             placeId: "far_50m",
             isBest: true,
-            title: "右側白線外緣・上游彎道口前（50 公尺以上）",
-            shortLabel: "右側白線外緣・上游彎道口前（50m+）",
-            x: 41, y: 46, w: 13, h: 11,
-            pinX: 46, pinY: 51,
-            note: "預覽緊貼右側白線外緣、全程面向來車，一路將最上游交通錐推進至遠方彎道口前（50 公尺以上）並通報油膜焦味。"
+            title: "左側白線外緣・上游彎道口前（50 公尺以上）",
+            shortLabel: "左側白線外緣・上游彎道口前（50m+ 漸變）",
+            x: 28, y: 50, w: 14, h: 12,
+            pinX: 34, pinY: 55,
+            coneTaper: [
+              { x: 34, y: 55, scale: 0.44 },
+              { x: 39, y: 60, scale: 0.56 },
+              { x: 45, y: 67, scale: 0.72 },
+              { x: 53, y: 76, scale: 0.88 },
+              { x: 64, y: 88, scale: 1.05 }
+            ],
+            note: "預覽緊貼左側外側白線、全程面向來車，從遠方彎道口前（50 公尺以上）起由外側斜向往內側分道線排開漸變段交通錐，並通報油膜焦味。"
           },
           {
             id: "obs_headlights",
-            title: "遠方彎道口逼近之來車大燈",
-            x: 33, y: 47, w: 8, h: 9,
-            note: "遠處雨霧彎道已有兩道黃白大燈直駛而來，時速 60 一秒就前進快 17 公尺，濕滑路面煞車距離還會再拉長。"
+            title: "遠方左側彎道口逼近之迎面來車大燈",
+            x: 38, y: 47, w: 11, h: 9,
+            note: "遠處雨霧彎道已有迎面來車沿雙黃線左側直駛而來，時速 60 一秒就前進快 17 公尺，濕滑路面煞車距離還會再拉長。"
           },
           {
             id: "obs_arcade",
-            title: "右側濕滑人行道與店面騎樓",
-            x: 68, y: 44, w: 30, h: 32,
-            note: "右側有抬高路緣石與騎樓走廊，緊貼白線外緣且臉朝來車移動，一有異常隨時能往騎樓跨步閃避。"
+            title: "左側濕滑人行道與店面騎樓",
+            x: 2, y: 42, w: 26, h: 52,
+            note: "左側有抬高路緣石與騎樓走廊，緊貼白線外緣且臉朝來車移動，一有異常隨時能往騎樓跨步閃避。"
           }
         ],
         outcomes: {
           emt: {
             far_50m: {
               ppeOn: ["upstream_cones"],
-              ppeNote: { upstream_cones: "已沿右側白線外緣面向來車推足 50 公尺以上至彎道口前佈錐，並通報油膜焦味" },
+              ppeNote: { upstream_cones: "已沿左側外側白線面向來車推足 50 公尺以上至彎道口前排開漸變段角錐，並通報油膜焦味" },
               stats: { safety: 6, control: 14, team: 8, stress: -5 },
               flags: { properConeDistance: true },
               competency: "c3_cones_50m",
@@ -811,10 +831,10 @@ window.CASE_03 = {
                 activeSide: "left",
                 textByFlag: {
                   flag: "calledFireEngineBackup",
-                  whenTrue: "你沿右側白線外緣面向來車、拉足 50 公尺以上到上游彎道口前排開交通錐，並呼叫已在路上的消防車組準備出水！芝薇點頭：「距離拉到彎道前，車子果然老早就減速切開了！」",
-                  whenFalse: "你沿右側白線外緣面向來車、拉足 50 公尺以上到上游彎道口前排開交通錐，立刻補呼叫勤指緊急加派消防車水線支援！老顧點頭：「出門忘了叫車組，現在發現油膜跟焦味馬上補叫很即時。」"
+                  whenTrue: "你沿左側外側白線面向來車、拉足 50 公尺以上到上游彎道口前，由外側斜向切入排開漸變段交通錐，並呼叫在途消防車組準備出水！芝薇點頭：「漸變錐排到彎道前，來車老早就減速切進內側車道了！」",
+                  whenFalse: "你沿左側外側白線面向來車、拉足 50 公尺以上到上游彎道口前排開漸變段交通錐，立刻補呼叫勤指緊急加派消防車水線支援！老顧點頭：「出門忘了叫車組，現在發現油膜跟焦味馬上補叫很即時。」"
                 },
-                text: "你沿右側白線外緣面向來車推足 50 公尺以上排開交通錐，並通報消防車組戒備漏油與焦味！"
+                text: "你沿左側外側白線面向來車推足 50 公尺以上排開漸變段交通錐，並通報消防車組戒備漏油與焦味！"
               },
               next: "node4_tactical"
             },
@@ -823,32 +843,32 @@ window.CASE_03 = {
               ppeNote: { upstream_cones: "僅佈錐至中段電桿約 30 公尺，雨夜彎道前煞車緩衝不足，由老顧協助延伸至 50 公尺以上" },
               stats: { safety: -8, control: -10, team: -3, stress: 8 },
               flags: { humanConeTrap: true },
-              mistake: "速限 60 路段遇傾盆大雨與彎道，30 公尺仍低於手冊建議 50 公尺以上基準；雨夜濕滑一定要一路推到彎道口前才夠讓來車反應變道。",
+              mistake: "速限 60 路段遇傾盆大雨與彎道，30 公尺仍低於手冊建議 50 公尺以上基準；雨夜濕滑一定要一路推到彎道口前再斜向排開漸變段，才夠讓來車反應變道。",
               response: {
                 speaker: "senior",
                 leftChar: "senior_serious",
                 rightChar: "partner_eager",
                 activeSide: "left",
-                text: "一輛轎車轉出彎道看到錐子急煞差點打滑！老顧拍拍你肩膀一起補錐：「走外側面向來車觀念很好，但速限 60 加暴雨 30 公尺還不夠，至少推到 50 公尺以上的彎道口前才安全！」"
+                text: "一輛轎車轉出彎道看到錐子急煞差點打滑！老顧拍拍你肩膀一起補錐：「走外側面向來車觀念很好，但速限 60 加暴雨 30 公尺還不夠，至少推到 50 公尺以上的彎道口前再拉出漸變段才安全！」"
               },
               next: "node4_tactical"
             },
             near_10m: {
               stats: { safety: -14, control: -15, team: -4, stress: 13 },
               flags: { humanConeTrap: true },
-              mistake: "速限 60 路段把交通錐擠在近處 10 公尺內，時速 60 一秒就跑快 17 公尺，後方來車看到錐子時早來不及煞停；務必拉足 50 公尺以上。",
+              mistake: "速限 60 路段把交通錐擠在近處 10 公尺內，時速 60 一秒就跑快 17 公尺，後方來車看到錐子時早來不及煞停；務必拉足 50 公尺以上再排漸變段。",
               response: {
                 speaker: "senior",
                 leftChar: "senior_serious",
                 rightChar: "partner_eager",
                 activeSide: "left",
-                text: "老顧指著前方彎道喊道：「時速 60 一秒就跑快 17 公尺，放 10 公尺等於看到就直接撞上來！貼著右側白線外緣面向來車，馬上再往上游拉到 50 公尺外！」"
+                text: "老顧指著前方彎道喊道：「時速 60 一秒就跑快 17 公尺，放 10 公尺等於看到就直接撞上來！貼著左側外側白線面向來車，馬上再往上游拉到 50 公尺外！」"
               },
               next: "node4_tactical"
             },
             lane: {
               stats: { safety: -60, control: -28, stress: 32 },
-              mistake: "為了搶快直接走進濕滑行車道中央佈設交通錐，暴雨夜視線極差、無路緣緩衝極易遭上游快車撞擊；佈錐一律沿右側白線外緣且全程面向來車。",
+              mistake: "為了搶快直接走進濕滑內側行車道中央佈設交通錐，暴雨夜視線極差、無路緣緩衝極易遭上游快車撞擊；佈錐一律沿左側外側白線且全程面向來車。",
               triggerBE: "c3_be3_no_vest_lane"
             }
           },
@@ -931,7 +951,7 @@ window.CASE_03 = {
         cutawayMode: "photo_cutaway",
         cutawayScene: "c3_act_road_25d_cutaway",
         cutawayAlt: "雨夜台灣平面雙線道路口 2.5D 立體俯視圖",
-        inspectPrompt: "進場前實景掃視：點擊雨夜路面與車道各處找出 2 處現場風險",
+        inspectPrompt: "進場前實景掃視：點擊雨夜路面與車道各處確認現場風險",
         decidePrompt: "2.5D 雨夜路口：點圖上 A／B／C 預覽位置，再由下方執行",
         ctaInspectDone: "進入 2.5D 路口・決定位置 →",
         ctaInstructorSkip: "教官跳至 2.5D 路口 →",
@@ -940,9 +960,9 @@ window.CASE_03 = {
         defaultNote: "直接點擊倒地機車、路面反光、上游車流、路緣人行道、雙黃線或騎樓，確認現場風險。",
         missNote: "這處路況暫無異常，再往機車周圍濕滑路面或遠方上游車道仔細看看。",
         cutawayZones: {
-          fend_left: { x: 34, y: 55, w: 18, h: 18, pinIcon: "ambulance", angle: 28, zoneTitle: "事故點上游斜切位置" },
-          close_straight: { x: 50, y: 63, w: 16, h: 16, pinIcon: "ambulance", angle: 14, zoneTitle: "緊貼倒地機車旁" },
-          downstream_park: { x: 77, y: 74, w: 18, h: 18, pinIcon: "ambulance", angle: 14, zoneTitle: "事故點下游路側" },
+          fend_left: { x: 34, y: 53, w: 18, h: 18, pinIcon: "ambulance", angle: -15, zoneTitle: "事故點上游斜切位置" },
+          close_straight: { x: 50, y: 63, w: 16, h: 16, pinIcon: "ambulance", angle: 16, zoneTitle: "緊貼倒地機車旁" },
+          downstream_park: { x: 77, y: 74, w: 18, h: 18, pinIcon: "ambulance", angle: 16, zoneTitle: "事故點下游路側" },
           sidewalk_watch: { x: 19, y: 70, w: 16, h: 18, zoneTitle: "上游外側人行道" },
           lane_wave: { x: 25, y: 44, w: 16, h: 18, zoneTitle: "上游活車道線內" },
           crush_zone_help: { x: 56, y: 69, w: 16, h: 18, zoneTitle: "機車後方車道處" }

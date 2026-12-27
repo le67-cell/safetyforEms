@@ -1004,18 +1004,114 @@
   }
 
   // -------------------------------------------------------------------------
-  // 開局畫面渲染（含卷宗選擇＋執勤身分＋該卷接續進度）
+  // 開局畫面渲染（T1：卷宗總覽目錄＋點卷彈出出勤確認抽屜＋快速續玩列）
   // -------------------------------------------------------------------------
+  const PLAYER_NAME_KEY = "ems_hero_player_name_v1";
+
+  function restoreSavedPlayerName() {
+    const inp = $("input-player-name");
+    if (!inp) return;
+    try {
+      const savedName = localStorage.getItem(PLAYER_NAME_KEY);
+      if (savedName && savedName.trim()) {
+        inp.value = savedName.trim();
+      }
+    } catch (_) {}
+  }
+
+  function persistPlayerName(val) {
+    try {
+      const clean = (val || "").trim();
+      if (clean) localStorage.setItem(PLAYER_NAME_KEY, clean);
+    } catch (_) {}
+  }
+
+  function renderLaunchModalContent() {
+    const sealEl = $("launch-vol-seal");
+    const themeEl = $("launch-theme-pill");
+    const titleEl = $("launch-case-title");
+    const sumEl = $("launch-case-summary");
+    if (sealEl) sealEl.textContent = activeCase.volumeTag || "卷宗";
+    if (themeEl) themeEl.textContent = activeCase.themeBadge || "安全演練";
+    if (titleEl) titleEl.textContent = activeCase.title || "";
+    if (sumEl) sumEl.textContent = activeCase.summary || activeCase.subtitle || "";
+
+    const container = $("role-cards");
+    if (container) {
+      container.innerHTML = "";
+      activeCase.roles.forEach((role) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "role-card" + (role.id === selectedTitleRoleId ? " is-selected" : "");
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", role.id === selectedTitleRoleId ? "true" : "false");
+        btn.dataset.roleId = role.id;
+        btn.innerHTML = `
+          <div class="role-card-head">
+            <span class="role-card-title">${role.label}</span>
+            <span class="role-card-tier">${role.badge}</span>
+          </div>
+          <p class="role-card-desc">${role.summary}</p>
+        `;
+        btn.addEventListener("click", () => {
+          selectedTitleRoleId = role.id;
+          if (AUDIO) AUDIO.playSfx("hover");
+          renderLaunchModalContent();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    const saved = loadSavedGame(activeCase.id);
+    const resumeBtn = $("btn-resume-game");
+    if (resumeBtn) {
+      if (saved) {
+        resumeBtn.classList.remove("hidden");
+        resumeBtn.textContent = `繼續${activeCase.volumeTag}勤務（${saved.playerName}｜${saved.roleLabel}）`;
+      } else {
+        resumeBtn.classList.add("hidden");
+      }
+    }
+  }
+
   function renderTitleScreen() {
     syncBrandSubtitles();
+    restoreSavedPlayerName();
 
-    // 1) 渲染卷宗選擇卡
+    // 0) 若有任何未完勤務存檔，於卷宗目錄上方提供一鍵續玩列
+    const quickBar = $("title-quick-resume");
+    const quickLbl = $("tqr-label");
+    const quickBtn = $("btn-quick-resume");
+    if (quickBar && quickLbl && quickBtn) {
+      let latestSaved = loadSavedGame(activeCase.id);
+      let latestCase = latestSaved ? activeCase : null;
+      if (!latestSaved) {
+        for (let i = 0; i < CASES.length; i++) {
+          const s = loadSavedGame(CASES[i].id);
+          if (s) {
+            latestSaved = s;
+            latestCase = CASES[i];
+            break;
+          }
+        }
+      }
+      if (latestSaved && latestCase) {
+        quickBar.classList.remove("hidden");
+        quickLbl.textContent = `${latestCase.title}（${latestSaved.playerName}｜${latestSaved.roleLabel}）`;
+        quickBtn.dataset.caseId = latestCase.id;
+      } else {
+        quickBar.classList.add("hidden");
+      }
+    }
+
+    // 1) 渲染卷宗總覽卡片（點擊任一卷宗即彈出出勤確認抽屜，零向下滑動）
     const volContainer = $("volume-cards");
     if (volContainer) {
       volContainer.innerHTML = "";
       CASES.forEach((c) => {
         const isSel = c.id === activeCase.id;
         const cx = loadCodex(c.id);
+        const hasSave = Boolean(loadSavedGame(c.id));
         const totalEv = (c.wheelEvents || []).length;
         const totalBe = Object.keys(c.badEndings || {}).length;
         const emtOk = cx.clearedTiers.includes("emt");
@@ -1023,15 +1119,15 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "volume-card" + (isSel ? " is-selected" : "");
-        btn.setAttribute("role", "radio");
-        btn.setAttribute("aria-checked", isSel ? "true" : "false");
         btn.dataset.caseId = c.id;
         btn.innerHTML = `
           <div class="volume-card-head">
             <span class="volume-tag-group">
               <span class="volume-seal">${c.volumeTag || "卷宗"}</span>
               <span class="volume-theme-pill">${c.themeBadge || "安全演練"}</span>
+              ${hasSave ? '<span class="volume-save-pill">有進度</span>' : ""}
             </span>
+            <span class="volume-launch-cue" aria-hidden="true">出勤 →</span>
           </div>
           <div class="volume-card-title">${c.title}</div>
           <p class="volume-card-summary">${c.summary || c.subtitle || ""}</p>
@@ -1043,48 +1139,18 @@
           </div>
         `;
         btn.addEventListener("click", () => {
-          if (activeCase.id !== c.id) {
-            selectActiveCase(c.id, true);
-            if (AUDIO) AUDIO.playSfx("select");
-            renderTitleScreen();
-          }
+          selectActiveCase(c.id, true);
+          if (AUDIO) AUDIO.playSfx("select");
+          renderTitleScreen();
+          renderLaunchModalContent();
+          openModal("modal-launch");
         });
         volContainer.appendChild(btn);
       });
     }
 
-    // 2) 渲染該卷二級分工執勤身分卡
-    const container = $("role-cards");
-    container.innerHTML = "";
-    activeCase.roles.forEach((role) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "role-card" + (role.id === selectedTitleRoleId ? " is-selected" : "");
-      btn.setAttribute("role", "radio");
-      btn.setAttribute("aria-checked", role.id === selectedTitleRoleId ? "true" : "false");
-      btn.dataset.roleId = role.id;
-      btn.innerHTML = `
-        <div class="role-card-head">
-          <span class="role-card-title">${role.label}</span>
-          <span class="role-card-tier">${role.badge}</span>
-        </div>
-        <p class="role-card-desc">${role.summary}</p>
-      `;
-      btn.addEventListener("click", () => {
-        selectedTitleRoleId = role.id;
-        renderTitleScreen();
-      });
-      container.appendChild(btn);
-    });
-
-    const saved = loadSavedGame(activeCase.id);
-    const resumeBtn = $("btn-resume-game");
-    if (saved) {
-      resumeBtn.classList.remove("hidden");
-      resumeBtn.textContent = `繼續${activeCase.volumeTag}勤務（${saved.playerName}｜${saved.roleLabel}）`;
-    } else {
-      resumeBtn.classList.add("hidden");
-    }
+    // 2) 同步出勤抽屜內容（備供直接操作或續玩檢測）
+    renderLaunchModalContent();
   }
 
   // -------------------------------------------------------------------------
@@ -1735,6 +1801,35 @@
     let lastNote = cfg.defaultNote || "直接點擊畫面內各處門窗、家具與陽台設備進行現場巡檢。";
     let lastNoteKind = "neutral"; // "neutral" | "anomaly" | "normal"
     let lastObjId = null;
+    let totalInspectClicks = 0;
+    let confirmZeroInspect = false;
+
+    const applyInspectGradeOnce = () => {
+      if (state.hazardBonusAwarded) return;
+      state.hazardBonusAwarded = true;
+      const allAnomalies = (cfg.objects || []).filter((o) => o.isAnomaly);
+      const foundCount = allAnomalies.filter((o) => state.hazardsFound.includes(o.id)).length;
+      const missed = allAnomalies.filter((o) => !state.hazardsFound.includes(o.id));
+      if (missed.length === 0) {
+        const deltas = applyEffects({ stats: { control: bonus } });
+        if (AUDIO) AUDIO.playSfx("statUp");
+        renderHUD(deltas);
+      } else if (foundCount > 0) {
+        const missedNames = missed.map((m) => m.title).join("、");
+        const deltas = applyEffects({
+          stats: { safety: -3, control: Math.round(bonus * 0.4), stress: 4 },
+          mistake: `進場前實景巡檢遺漏風險：${missedNames}`
+        });
+        renderHUD(deltas);
+      } else if (!instructor.unlocked) {
+        const missedNames = missed.map((m) => m.title).join("、");
+        const deltas = applyEffects({
+          stats: { safety: -8, control: -6, stress: 8 },
+          mistake: `進場前未確實巡檢環境風險（遺漏：${missedNames}）`
+        });
+        renderHUD(deltas);
+      }
+    };
 
     const rerender = () => {
       // 若第二步驟尚在等待手繪 2.5D Flow 圖，先以「去劇透色與小抄之平面配置圖」承接步驟 2 空間決策
@@ -1803,6 +1898,7 @@
           btn.addEventListener("click", () => {
             stopCrisisTimer(true);
             runWithPickAnim(btn, choicesEl, "select", () => {
+              applyInspectGradeOnce();
               sceneInspectStep = "inspect";
               handleChoice(node, ch);
             });
@@ -1826,7 +1922,10 @@
         selectedGeomId: state.selectedTacticalSpot,
         showHints: instructor.showHints,
         isInstructor: instructor.unlocked,
+        confirmZeroInspect: confirmZeroInspect,
         onInspectObject: (obj) => {
+          confirmZeroInspect = false;
+          totalInspectClicks += 1;
           if (!obj) {
             lastObjId = null;
             lastNote = cfg.missNote || "此處看起來沒有明顯異常，試著查看牆面高處或後方陽台。";
@@ -1842,12 +1941,6 @@
             if (!state.hazardsFound.includes(obj.id)) {
               state.hazardsFound.push(obj.id);
               if (AUDIO) AUDIO.playSfx("hazardFound");
-              if (state.hazardsFound.length >= reqCount && !state.hazardBonusAwarded) {
-                state.hazardBonusAwarded = true;
-                const deltas = applyEffects({ stats: { control: bonus } });
-                if (AUDIO) AUDIO.playSfx("statUp");
-                renderHUD(deltas);
-              }
               saveGameSnapshot();
             } else if (AUDIO) {
               AUDIO.playSfx("select");
@@ -1860,8 +1953,20 @@
           rerender();
         },
         onGoDecide: () => {
-          const canAdvance = state.hazardsFound.length >= reqCount || instructor.unlocked;
-          if (!canAdvance) return;
+          if (
+            totalInspectClicks === 0 &&
+            state.hazardsFound.length === 0 &&
+            !instructor.unlocked &&
+            !confirmZeroInspect
+          ) {
+            confirmZeroInspect = true;
+            lastNote = "你尚未點擊檢視現場中任何物件；若確定不巡檢直接進入 2.5D 配置，請再點一次前進按鈕。";
+            lastNoteKind = "normal";
+            if (AUDIO) AUDIO.playSfx("hover");
+            rerender();
+            return;
+          }
+          confirmZeroInspect = false;
           if (AUDIO) AUDIO.playSfx("select");
           sceneInspectStep = "decide";
           if (!state.selectedTacticalSpot && orderedChoices.length > 0) {
@@ -1871,6 +1976,7 @@
         },
         onBackInspect: () => {
           if (AUDIO) AUDIO.playSfx("hover");
+          confirmZeroInspect = false;
           sceneInspectStep = "inspect";
           rerender();
         },
@@ -1881,6 +1987,7 @@
         },
         onConfirmChoice: (ch) => {
           if (AUDIO) AUDIO.playSfx("select");
+          applyInspectGradeOnce();
           sceneInspectStep = "inspect";
           handleChoice(node, ch);
         }
@@ -2184,10 +2291,32 @@
 
     let feedbackText = act.feedback || "";
     let deltas = null;
+    let seniorMood = act.endsPrepImmediately ? "senior_serious" : "senior_calm";
     const wearOutcome =
       act.wearOutcomes && checkResult && checkResult.wearPos ? act.wearOutcomes[checkResult.wearPos] : null;
 
-    if (wearOutcome) {
+    if (wearOutcome && checkResult && checkResult.powerState && checkResult.powerState !== "ready") {
+      seniorMood = "senior_serious";
+      if (checkResult.powerState === "off") {
+        feedbackText =
+          "你把還沒開機的隨身氣體偵測器直接夾上身就準備發車——螢幕全黑、完全沒長按開機確認電量與警報！老顧低頭忙著清點急救包沒注意到，只是口頭提醒了一句：「偵測器記得確認有在運作喔。」";
+        deltas = applyEffects({
+          stats: { safety: -12, control: -10, team: -2, stress: 10 },
+          flags: { silentBeeperTrap: true },
+          mistake: "未長按開機即將隨身氣體偵測器帶出門（未確認電量與警報作動，進場將失去偵測預警）"
+        });
+      } else {
+        const badPosText = checkResult.wearPos !== "chest" ? "，而且還掛錯了位置" : "";
+        feedbackText = `你按開偵測器但沒等畫面完成新鮮空氣歸零（FAS?）就直接帶去佩戴${badPosText}！老顧瞥見螢幕提醒：「沒在戶外新鮮空氣先做完歸零就直接帶進屋，數值基準容易漂移誤判！下次一定要等歸零完成，而且夾胸前領口呼吸帶！」`;
+        deltas = applyEffects({
+          stats: { safety: -6, control: -8, team: 0, stress: 8 },
+          ppeOn: ["co_detector"],
+          ppeNote: { co_detector: "已開機但未完成新鮮空氣歸零即上勤（基準偏移風險）" },
+          flags: { detectorTested: true },
+          mistake: `隨身氣體偵測器開機後未完成新鮮空氣歸零即攜帶出勤${checkResult.wearPos !== "chest" ? "，且未佩戴於胸前領口呼吸帶" : ""}`
+        });
+      }
+    } else if (wearOutcome) {
       feedbackText = wearOutcome.feedback || feedbackText;
       deltas = applyEffects({
         stats: wearOutcome.stats,
@@ -2198,6 +2327,54 @@
         competency: wearOutcome.competency,
         mistake: wearOutcome.mistake
       });
+    } else if (checkResult && typeof checkResult.reqTotal === "number" && !checkResult.allDone) {
+      seniorMood = "senior_serious";
+      const missingList = Array.isArray(checkResult.missingItems) ? checkResult.missingItems : [];
+      const missingCount = missingList.length;
+      const missingIds = new Set(missingList.map((m) => m.id));
+      const missedNames = missingList.map((m) => m.title).join("、");
+      const severeOmission = checkResult.reqDone === 0 || missingCount > Math.ceil(checkResult.reqTotal / 2);
+
+      // 依實際漏測項目過濾掉未確認的裝備旗標（如漏測手電筒就不給 hasFlashlight）
+      const filteredFlags = Object.assign({}, act.flags || {});
+      if (missingIds.has("flashlight")) delete filteredFlags.hasFlashlight;
+      if (missingIds.has("vest")) delete filteredFlags.woreReflectiveVest;
+      if (severeOmission) {
+        Object.keys(filteredFlags).forEach((k) => {
+          delete filteredFlags[k];
+        });
+      }
+
+      if (severeOmission) {
+        feedbackText = `你幾乎沒實測器材就急著發車（漏測：${missedNames}）！老顧一把拉住車門神色凝重：「裝備沒按過、扣環沒拉過就要上路？點班表不要只打勾，要真的測試過，這樣進現場太危險了！」`;
+        deltas = applyEffects({
+          stats: { safety: -12, control: -10, team: -4, stress: 12 },
+          flags: filteredFlags,
+          mistake: `發車前未落實裝備實機測試即出發，嚴重遺漏：${missedNames}（手冊 p.7 功能性實測）`
+        });
+      } else {
+        const baseRoleEff = act.roleSpecificEffect ? act.roleSpecificEffect[state.roleTier] : act;
+        const partialPpeNote = {};
+        if (baseRoleEff && baseRoleEff.ppeNote) {
+          Object.keys(baseRoleEff.ppeNote).forEach((k) => {
+            partialPpeNote[k] = `${baseRoleEff.ppeNote[k]}（漏測 ${missedNames}，由老顧提醒補測）`;
+          });
+        }
+        feedbackText = `你急著上車沒把檯面裝備全測完——漏測了「${missedNames}」！老顧皺眉替你補測一輪：「點班表不要只打勾，要真的測試過！少測任何一件，進現場失靈就是拿弟兄的安全去賭！」`;
+        deltas = applyEffects({
+          stats: {
+            safety: -4 - missingCount * 2,
+            control: -4 - missingCount * 2,
+            team: 0,
+            stress: 5 + missingCount * 2
+          },
+          ppeOn: baseRoleEff && baseRoleEff.ppeOn,
+          ppeUnavailable: baseRoleEff && baseRoleEff.ppeUnavailable,
+          ppeNote: partialPpeNote,
+          flags: filteredFlags,
+          mistake: `發車前裝備實測不完整，漏測：${missedNames}（手冊 p.7 功能性實測）`
+        });
+      }
     } else if (act.roleSpecificEffect) {
       const roleEff = act.roleSpecificEffect[state.roleTier];
       feedbackText = roleEff.feedback;
@@ -2229,7 +2406,7 @@
 
     state.pendingResponse = {
       speaker: "senior",
-      leftChar: act.endsPrepImmediately ? "senior_serious" : "senior_calm",
+      leftChar: seniorMood,
       rightChar: "partner_eager",
       activeSide: "left",
       text: feedbackText + "\n\n" + (doneAll ? finishNote : remainNote),
@@ -3720,10 +3897,12 @@
       });
     }
 
-    // 開始新局
+    // 開始新局（關閉出勤抽屜並自動記憶執勤代號）
     $("btn-start-game").addEventListener("click", () => {
       const roleObj = activeCase.roles.find((r) => r.id === selectedTitleRoleId) || activeCase.roles[0];
       const nameVal = $("input-player-name").value;
+      persistPlayerName(nameVal);
+      closeModal("modal-launch");
       state = createInitialState(roleObj, nameVal);
       prevPpeSnapshot = {};
       sceneInspectStep = "inspect";
@@ -3743,15 +3922,42 @@
       renderCurrentNode();
     });
 
-    // 繼續上次進度（自動切換回該卷）
+    // 繼續上次進度（從出勤抽屜）
     $("btn-resume-game").addEventListener("click", () => {
       const saved = loadSavedGame(activeCase.id);
       if (!saved) return;
+      closeModal("modal-launch");
       selectActiveCase(saved.caseId, true);
       state = saved;
       showScreen("play");
       renderCurrentNode();
     });
+
+    // 首頁頂部一鍵續玩按鈕
+    const quickResumeBtn = $("btn-quick-resume");
+    if (quickResumeBtn) {
+      quickResumeBtn.addEventListener("click", () => {
+        const cid = quickResumeBtn.dataset.caseId || activeCase.id;
+        const saved = loadSavedGame(cid);
+        if (!saved) return;
+        selectActiveCase(saved.caseId, true);
+        state = saved;
+        showScreen("play");
+        renderCurrentNode();
+      });
+    }
+
+    // 代號輸入自動記憶與 Enter 快速出勤
+    const nameInput = $("input-player-name");
+    if (nameInput) {
+      nameInput.addEventListener("change", () => persistPlayerName(nameInput.value));
+      nameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          $("btn-start-game").click();
+        }
+      });
+    }
 
     // 返回首頁
     $("btn-home").addEventListener("click", () => {

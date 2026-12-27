@@ -308,7 +308,8 @@
         obsNote: "點擊儀器機身各部位（燈罩、螢幕、上方感測口、按鍵、發聲孔）檢視並操作。",
         obsKind: "neutral", // "neutral" | "ok" | "warn"
         lastPart: null,
-        wearPos: null // "chest" | "waist" | "floor"
+        wearPos: null, // "chest" | "waist" | "floor"
+        confirmSkip: false
       };
 
       let holdTimer = null;
@@ -374,16 +375,17 @@
 
           const readyToWear = det.powerState === "ready";
           const hintClass = opts.showHints && !readyToWear ? " is-inst-hint" : "";
+          const toWearLabel = readyToWear
+            ? "下一步：選擇佩戴位置 →"
+            : det.confirmSkip
+            ? "尚未完成開機歸零，再點一次直接佩戴 →"
+            : "前往選擇佩戴位置 →";
 
           overlayEl.innerHTML = `
             <div class="photo-sim-wrap det-pov-wrap" role="dialog" aria-label="隨身氣體偵測器實機檢查">
               <div class="photo-sim-bar ${readyToWear ? "is-complete" : ""}">
                 <span class="photo-sim-status">${readyToWear ? "機況與新鮮空氣歸零完成（CO 0 ppm・電量 98%）" : leadText}</span>
-                ${
-                  readyToWear
-                    ? `<button type="button" class="primary-btn photo-sim-cta" id="btn-det-to-wear">下一步：選擇佩戴位置 →</button>`
-                    : `<span class="scene-lock-pill">步驟 1 / 2・實機檢查</span>`
-                }
+                <button type="button" class="primary-btn photo-sim-cta ${det.confirmSkip ? "is-confirm-warn" : ""}" id="btn-det-to-wear">${toWearLabel}</button>
               </div>
               <div class="photo-sim-frame det-pov-frame ${frameClass}" id="det-pov-frame">
                 <img class="photo-sim-img" src="${sceneSrc}" alt="第一人稱手持無廠牌隨身氣體偵測器" draggable="false" />
@@ -419,6 +421,7 @@
             frame.addEventListener("contextmenu", (e) => e.preventDefault());
             frame.addEventListener("click", (e) => {
               const hit = e.target.closest("[data-det-part]");
+              det.confirmSkip = false;
               if (!hit) {
                 det.lastPart = null;
                 det.obsKind = "neutral";
@@ -527,6 +530,7 @@
               if (det.powerState === "booting" || det.powerState === "zeroing") return;
               if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
               e.preventDefault();
+              det.confirmSkip = false;
               cancelHold();
               holdTriggered = false;
               isHolding = true;
@@ -567,8 +571,18 @@
 
           if (toWearBtn) {
             toWearBtn.addEventListener("click", () => {
-              if (det.powerState !== "ready") return;
+              if (det.powerState !== "ready" && !det.confirmSkip) {
+                det.confirmSkip = true;
+                det.obsKind = "warn";
+                det.obsNote =
+                  "你尚未完成隨身氣體偵測器的開機與新鮮空氣歸零確認；若確定現在直接帶去佩戴，請再點一次右上角按鈕。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+                renderStep();
+                return;
+              }
+              clearTimers();
               if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("select");
+              det.confirmSkip = false;
               det.step = "wear";
               det.obsKind = "neutral";
               det.obsNote = "想好氣體擴散特性與操作動線：點擊救護員身上或腳邊想要配掛的位置（胸前領口／腰間皮帶／腳邊急救包低處）。";
@@ -608,7 +622,7 @@
         overlayEl.innerHTML = `
           <div class="photo-sim-wrap det-wear-wrap" role="dialog" aria-label="選擇隨身氣體偵測器佩戴位置">
             <div class="photo-sim-bar">
-              <span class="photo-sim-status">步驟 2 / 2：開機歸零完成，請點擊畫面決定這顆氣體偵測器要掛在哪裡</span>
+              <span class="photo-sim-status">步驟 2 / 2：請點擊畫面決定這顆氣體偵測器要掛在哪裡</span>
               <div class="photo-sim-navs">
                 <button type="button" class="ghost-btn spatial-back-btn" id="btn-wear-back">← 回看偵測器</button>
                 <button type="button" class="primary-btn photo-sim-cta" id="btn-wear-confirm" ${det.wearPos ? "" : "disabled"}>確認佩戴此位置 →</button>
@@ -669,8 +683,12 @@
           backBtn.addEventListener("click", () => {
             if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
             det.step = "device";
-            det.obsKind = "ok";
-            det.obsNote = "機況與歸零皆正常（CO 0 ppm・電量 98%），確認無誤後點右上角返回選擇佩戴位置。";
+            det.confirmSkip = false;
+            det.obsKind = det.powerState === "ready" ? "ok" : "neutral";
+            det.obsNote =
+              det.powerState === "ready"
+                ? "機況與歸零皆正常（CO 0 ppm・電量 98%），確認無誤後點右上角返回選擇佩戴位置。"
+                : "返回隨身氣體偵測器實機檢查畫面，可繼續檢查機身與操作實體按鍵。";
             renderStep();
           });
         }
@@ -681,9 +699,17 @@
             if (!det.wearPos) return;
             clearTimers();
             const chosenPos = det.wearPos;
+            const finalPowerState = det.powerState;
+            const wasReady = det.powerState === "ready";
             overlayEl.classList.add("hidden");
             overlayEl.innerHTML = "";
-            if (typeof opts.onComplete === "function") opts.onComplete({ wearPos: chosenPos });
+            if (typeof opts.onComplete === "function") {
+              opts.onComplete({
+                wearPos: chosenPos,
+                powerState: finalPowerState,
+                readyToWear: wasReady
+              });
+            }
           });
         }
       }
@@ -767,18 +793,21 @@
       const showStep2 = Boolean(opts.step === "decide");
 
       // =====================================================================
-      // 步驟 1：全實景無標點物件巡檢（嚴禁 ? 黃圈、點齊全部真實異常才解鎖！）
+      // 步驟 1：全實景無標點物件巡檢（隱藏異常總數分母、全程開放進入配置，送出時分級評量）
       // =====================================================================
       if (!showStep2) {
         const inspectPrompt =
-          cfg.inspectPrompt || `現場實景巡檢：點擊畫面中各處物件找出 ${reqCount} 處異常`;
-        const ctaDoneLabel = cfg.ctaInspectDone || "進入立體格局・決定處置 →";
-        const ctaInstLabel = cfg.ctaInstructorSkip || "教官跳至下一步 →";
+          cfg.inspectPrompt || "現場實景巡檢：點擊畫面中各處物件檢視環境與潛在風險";
+        const ctaDoneLabel = cfg.ctaInspectDone || "結束巡檢・進入立體格局 →";
         const sceneAltText = cfg.sceneAlt || "現場實景環境巡檢畫面";
+        const confirmZero = Boolean(opts.confirmZeroInspect);
 
-        const barStatus = inspectDone
-          ? `實景巡檢完成（${foundIds.length}/${reqCount}）— ${opts.controlLabel || "現場掌控"} +${cfg.controlBonus || 15}`
-          : `${inspectPrompt}（已鎖定 ${foundIds.length}/${reqCount}）`;
+        const barStatus = opts.showHints
+          ? `${inspectPrompt}（教官提示：已鎖定 ${foundIds.length}/${reqCount}）`
+          : `${inspectPrompt}（已標記 ${foundIds.length} 處）`;
+        const ctaLabel = confirmZero
+          ? "尚未檢視現場物件，再點一次直接進入配置 →"
+          : ctaDoneLabel;
 
         const zonesHtml = objects
           .map((obj) => {
@@ -808,16 +837,11 @@
           })
           .join("");
 
-        const canProceed = inspectDone || Boolean(opts.isInstructor);
         stageEl.innerHTML = `
           <div class="photo-sim-wrap scene-inspect-wrap">
-            <div class="photo-sim-bar ${inspectDone ? "is-complete" : ""}">
+            <div class="photo-sim-bar ${opts.showHints && inspectDone ? "is-complete" : ""}">
               <span class="photo-sim-status">${barStatus}</span>
-              ${
-                canProceed
-                  ? `<button type="button" class="primary-btn photo-sim-cta" id="btn-inspect-to-decide">${inspectDone ? ctaDoneLabel : ctaInstLabel}</button>`
-                  : `<span class="scene-lock-pill">找齊 ${reqCount} 處異常解鎖下一步</span>`
-              }
+              <button type="button" class="primary-btn photo-sim-cta ${confirmZero ? "is-confirm-warn" : ""}" id="btn-inspect-to-decide">${ctaLabel}</button>
             </div>
             <div class="photo-sim-frame scene-photo-frame" id="scene-photo-frame">
               <img class="photo-sim-img" src="${opts.sceneSrc}" alt="${sceneAltText}" />
@@ -847,20 +871,16 @@
           });
         }
 
-        // 下方對話欄：顯示剛才點擊該物件的寫實觀察紀錄（＋完成後顯示大顆推進鍵方便手機單手操作）
+        // 下方對話欄：顯示剛才點擊該物件的寫實觀察紀錄（全程附推進鍵方便手機單手操作）
         choicesEl.innerHTML = "";
         const logRow = document.createElement("div");
         logRow.className = "scene-inspect-footer-row";
         logRow.innerHTML = `
           <div class="scene-inspect-log is-${opts.lastNoteKind || "neutral"}" id="scene-inspect-log" role="status" aria-live="polite">
-            <span class="scene-log-tag">${opts.lastNoteKind === "anomaly" ? "異常鎖定" : "現場觀察"}</span>
+            <span class="scene-log-tag">${opts.lastNoteKind === "anomaly" ? "異常鎖定" : confirmZero ? "操作提醒" : "現場觀察"}</span>
             <span class="scene-log-text">${opts.lastNote || ""}</span>
           </div>
-          ${
-            inspectDone
-              ? `<button type="button" class="primary-btn scene-footer-next" id="btn-inspect-footer-next">${ctaDoneLabel}</button>`
-              : ""
-          }
+          <button type="button" class="primary-btn scene-footer-next ${confirmZero ? "is-confirm-warn" : ""}" id="btn-inspect-footer-next">${ctaLabel}</button>
         `;
         choicesEl.appendChild(logRow);
         const footNext = logRow.querySelector("#btn-inspect-footer-next");
@@ -885,13 +905,16 @@
       const cutawayAlt = cfg.cutawayAlt || "2.5D 立體空間剖面配置圖";
 
       const SVG_AMBULANCE =
-        '<svg viewBox="0 0 36 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        '<rect x="2" y="3" width="21" height="14" rx="2.2" fill="rgba(244,237,224,0.95)" stroke="#1b1b1d"/>' +
-        '<path d="M23 5h6.5l4.2 3.5V15a2 2 0 0 1-2 2H23V5z" fill="rgba(244,237,224,0.95)" stroke="#1b1b1d"/>' +
+        '<svg viewBox="0 0 42 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M34 8l7-2.8v9.6L34 12V8z" fill="rgba(255,232,140,0.48)" stroke="none"/>' +
+        '<rect x="2" y="3" width="21" height="14" rx="2.2" fill="rgba(244,237,224,0.96)" stroke="#1b1b1d"/>' +
+        '<rect x="2.2" y="4.2" width="2.2" height="11.6" rx="0.6" fill="#c8372d" stroke="none"/>' +
+        '<path d="M23 5h6.5l4.2 3.5V15a2 2 0 0 1-2 2H23V5z" fill="rgba(244,237,224,0.96)" stroke="#1b1b1d"/>' +
         '<path d="M25.5 7.2h3.4l2.5 2.1v2.2h-5.9V7.2z" fill="#2c3e50" stroke="none"/>' +
-        '<rect x="3" y="10.2" width="19" height="2.4" fill="#d43f35" stroke="none"/>' +
-        '<path d="M11 6.2v4.6M8.7 8.5h4.6" stroke="#c8372d" stroke-width="2"/>' +
+        '<rect x="4.5" y="10.2" width="17.5" height="2.4" fill="#d43f35" stroke="none"/>' +
+        '<path d="M12.5 6.2v4.6M10.2 8.5h4.6" stroke="#c8372d" stroke-width="2"/>' +
         '<rect x="20" y="1.4" width="3.5" height="2" rx="0.8" fill="#d43f35" stroke="none"/>' +
+        '<circle cx="33.4" cy="11.8" r="1.4" fill="#ffe066" stroke="none"/>' +
         '</svg>';
       const cutawayZonesHtml = choices
         .map((ch, idx) => {
@@ -1398,6 +1421,7 @@
       let holdTimer = null;
       let holdTriggered = false;
       let holdingId = null;
+      let confirmZero = false;
 
       function cancelHold() {
         if (holdTimer) {
@@ -1417,7 +1441,6 @@
         cancelHold();
         const reqDone = reqItems.filter((it) => checkedIds.has(it.id)).length;
         const allDone = reqDone >= reqTotal;
-        const canFinish = allDone || Boolean(opts.isInstructor);
 
         const hitsHtml = items
           .map((it) => {
@@ -1443,29 +1466,25 @@
           })
           .join("");
 
-        const barTitle = allDone
-          ? `${cfg.doneBanner || "全項裝備實測完成"}（${reqDone}/${reqTotal}）`
-          : `${cfg.bannerTitle || "發車前裝備實物檢核"}（已確認 ${reqDone}/${reqTotal}）`;
-        const ctaLabel = allDone
-          ? cfg.completeBtnLabel || "完成裝備實測 →"
-          : cfg.instSkipLabel || "教官完成檢核 →";
+        const barTitle = opts.showHints
+          ? `${cfg.bannerTitle || "發車前裝備實物檢核"}（教官提示：已確認 ${reqDone}/${reqTotal}）`
+          : `${cfg.bannerTitle || "發車前裝備實物檢核"}（已檢核 ${checkedIds.size} 項）`;
+        const ctaLabel = confirmZero
+          ? "尚未實測任何裝備，再點一次直接出發 →"
+          : cfg.completeBtnLabel || "完成裝備實測 →";
 
         overlayEl.innerHTML = `
           <div class="photo-sim-wrap det-pov-wrap equip-check-wrap">
-            <div class="photo-sim-bar ${allDone ? "is-complete" : ""}">
+            <div class="photo-sim-bar ${opts.showHints && allDone ? "is-complete" : ""}">
               <span class="photo-sim-status">${barTitle}</span>
-              ${
-                canFinish
-                  ? `<button type="button" class="primary-btn photo-sim-cta" id="btn-equip-complete">${ctaLabel}</button>`
-                  : `<span class="scene-lock-pill">逐項點測裝備解鎖下一步</span>`
-              }
+              <button type="button" class="primary-btn photo-sim-cta ${confirmZero ? "is-confirm-warn" : ""}" id="btn-equip-complete">${ctaLabel}</button>
             </div>
             <div class="photo-sim-frame equip-photo-frame" id="equip-photo-frame">
               <img class="photo-sim-img" src="${opts.sceneSrc}" alt="${cfg.sceneAlt || "裝備實測工作台"}" draggable="false" />
               ${hitsHtml}
             </div>
             <div class="det-obs-strip is-${obsKind}" id="equip-obs-strip" role="status" aria-live="polite">
-              <span class="scene-log-tag">${allDone ? "實測完成" : obsKind === "warn" ? "發現異常" : "裝備檢視"}</span>
+              <span class="scene-log-tag">${obsKind === "warn" ? "操作提醒" : obsKind === "ok" ? "實測紀錄" : "裝備檢視"}</span>
               <span class="scene-log-text">${obsNote}</span>
             </div>
           </div>
@@ -1494,6 +1513,7 @@
               if (e.button !== undefined && e.button !== 0) return;
               e.preventDefault();
               e.stopPropagation();
+              confirmZero = false;
               if (checkedIds.has(item.id)) {
                 lastItemId = item.id;
                 obsKind = "ok";
@@ -1551,6 +1571,7 @@
           } else {
             btn.addEventListener("click", (e) => {
               e.stopPropagation();
+              confirmZero = false;
               lastItemId = item.id;
               if (!item.required) {
                 obsKind = "neutral";
@@ -1581,13 +1602,27 @@
         const doneBtn = overlayEl.querySelector("#btn-equip-complete");
         if (doneBtn) {
           doneBtn.addEventListener("click", () => {
-            if (!canFinish) return;
-            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statUp");
+            if (checkedIds.size === 0 && !opts.isInstructor && !confirmZero) {
+              confirmZero = true;
+              obsKind = "warn";
+              obsNote = "你尚未在檯面上點測任何裝備；若確定不測試直接發車，請再點一次右上角按鈕。";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              render();
+              return;
+            }
+            const missingRequired = reqItems.filter((it) => !checkedIds.has(it.id));
+            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx(missingRequired.length === 0 ? "statUp" : "select");
             clearTimers();
             overlayEl.classList.add("hidden");
             overlayEl.innerHTML = "";
             if (typeof opts.onComplete === "function") {
-              opts.onComplete({ checkedIds: Array.from(checkedIds) });
+              opts.onComplete({
+                checkedIds: Array.from(checkedIds),
+                reqTotal: reqTotal,
+                reqDone: reqDone,
+                missingItems: missingRequired.map((it) => ({ id: it.id, title: it.title })),
+                allDone: missingRequired.length === 0 || Boolean(opts.isInstructor && checkedIds.size === 0)
+              });
             }
           });
         }
@@ -1655,9 +1690,31 @@
             })
             .join("");
 
-          const conePinHtml = pickedZone
-            ? `<div class="cone-place-pin" style="left:${pickedZone.pinX}%; top:${pickedZone.pinY}%;" aria-hidden="true">${SVG_CONE}<span>預覽佈錐</span></div>`
-            : "";
+          let conePinHtml = "";
+          if (pickedZone) {
+            if (Array.isArray(pickedZone.coneTaper) && pickedZone.coneTaper.length >= 2) {
+              const pts = pickedZone.coneTaper;
+              const polyPts = pts.map((p) => `${p.x},${p.y}`).join(" ");
+              const conesHtml = pts
+                .map(
+                  (p, i) => `
+                  <div class="cone-taper-item" style="left:${p.x}%; top:${p.y}%; transform:translate(-50%,-88%) scale(${p.scale || 1}); z-index:${10 + i};" aria-hidden="true">
+                    ${SVG_CONE}
+                  </div>`
+                )
+                .join("");
+              const labelAnchor = pts[0];
+              conePinHtml = `
+                <svg class="cone-taper-guide" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline points="${polyPts}" fill="none" stroke="rgba(255,180,76,0.72)" stroke-width="0.65" stroke-dasharray="1.8 1.4" />
+                </svg>
+                ${conesHtml}
+                <div class="cone-taper-badge" style="left:${labelAnchor.x}%; top:${Math.max(8, labelAnchor.y - 8)}%;" aria-hidden="true">漸變段佈錐預覽</div>
+              `;
+            } else {
+              conePinHtml = `<div class="cone-place-pin" style="left:${pickedZone.pinX}%; top:${pickedZone.pinY}%;" aria-hidden="true">${SVG_CONE}<span>預覽佈錐</span></div>`;
+            }
+          }
 
           stageEl.innerHTML = `
             <div class="photo-sim-wrap action-sim-wrap">
@@ -1686,7 +1743,7 @@
               if (!e.target.closest("[data-act-id]")) {
                 sim.lastId = null;
                 sim.obsKind = "neutral";
-                sim.obsNote = cfg.missNote || "點擊路面或右側白色邊線沿線各段位置，評估行進路線與佈錐距離。";
+                sim.obsNote = cfg.missNote || "點擊左側外側白線沿線各段距離或行車道，評估行進路線與漸變段佈錐落點。";
                 if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
                 rerender();
               }
@@ -1766,6 +1823,11 @@
           })
           .join("");
 
+        const confirmZeroAct = Boolean(sim.confirmZero && doneSet.size === 0);
+        const submitBtnText = confirmZeroAct
+          ? "尚未處置任何部位，再點一次直接送出 →"
+          : cfg.submitLabel || "完成處置，推進下一步 →";
+
         const bannerText = allDone
           ? cfg.doneBanner || "全部安全處置均已落實，確認畫面狀態後推進下一步"
           : `${cfg.bannerTitle || "直接點擊畫面中各部位進行實作處置"}（已執行 ${doneSet.size} 項）`;
@@ -1774,9 +1836,7 @@
           <div class="photo-sim-wrap action-sim-wrap">
             <div class="photo-sim-bar ${allDone ? "is-complete" : ""}">
               <span class="photo-sim-status">${bannerText}</span>
-              <button type="button" class="primary-btn photo-sim-cta" id="btn-action-submit">${
-                cfg.submitLabel || "完成處置，推進下一步 →"
-              }</button>
+              <button type="button" class="primary-btn photo-sim-cta ${confirmZeroAct ? "is-confirm-warn" : ""}" id="btn-action-submit">${submitBtnText}</button>
             </div>
             <div class="photo-sim-frame action-photo-frame ${allDone ? "is-after-state" : ""}" id="action-photo-frame">
               <img class="photo-sim-img" src="${imgSrc}" alt="${allDone ? cfg.afterAlt || cfg.sceneAlt : cfg.sceneAlt || "現場實景操作"}" draggable="false" />
@@ -1800,6 +1860,7 @@
         }
 
         const completeTask = (z) => {
+          sim.confirmZero = false;
           const taskKey = z.taskId || z.id;
           const wasAllDone = reqTaskIds.every((id) => doneSet.has(id));
           if (!sim.doneTasks.includes(taskKey)) {
@@ -1831,6 +1892,7 @@
               if (e.button !== undefined && e.button !== 0) return;
               e.preventDefault();
               e.stopPropagation();
+              confirmZero = false;
               if (doneSet.has(taskKey)) {
                 sim.lastId = z.id;
                 sim.obsKind = "ok";
@@ -1904,13 +1966,20 @@
             <span class="scene-log-tag">${allDone ? "固定就位" : sim.obsKind === "warn" ? "操作提醒" : "實景處置"}</span>
             <span class="scene-log-text">${sim.obsNote || (cfg.defaultNoteByRole && cfg.defaultNoteByRole[roleTier]) || cfg.defaultNote || ""}</span>
           </div>
-          <button type="button" class="primary-btn scene-footer-next" id="btn-action-footer-submit">${
-            cfg.submitLabel || "完成處置，推進下一步 →"
-          }</button>
+          <button type="button" class="primary-btn scene-footer-next ${confirmZeroAct ? "is-confirm-warn" : ""}" id="btn-action-footer-submit">${submitBtnText}</button>
         `;
         choicesEl.appendChild(foot);
 
         const submitHandler = () => {
+          if (doneSet.size === 0 && !sim.confirmZero) {
+            sim.confirmZero = true;
+            sim.obsKind = "warn";
+            sim.obsNote = "你尚未對畫面中任何部位進行固定或處置；若確定直接進入下一步，請再點一次送出按鈕。";
+            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+            rerender();
+            return;
+          }
+          sim.confirmZero = false;
           if (typeof opts.onSubmit === "function") {
             opts.onSubmit({ mode: "before_after", doneTasks: sim.doneTasks.slice() });
           }

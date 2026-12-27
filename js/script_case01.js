@@ -745,7 +745,7 @@ window.CASE_01 = {
         cutawayMode: "photo_cutaway",
         cutawayScene: "c1_act_apt4f_cutaway",
         cutawayAlt: "台灣四樓老舊公寓玄關與客廳 2.5D 立體建築剖面圖",
-        inspectPrompt: "進門前實景掃視：點擊屋內各處物件找出 2 處隱藏風險",
+        inspectPrompt: "進門前實景掃視：點擊屋內各處物件確認環境與潛在風險",
         decidePrompt: "2.5D 四樓格局：點圖上 A／B／C 預覽站位，再由下方執行",
         ctaInspectDone: "進入 2.5D 格局・決定站位 →",
         ctaInstructorSkip: "教官跳至 2.5D 格局 →",

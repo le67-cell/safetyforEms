@@ -753,7 +753,7 @@ window.CASE_02 = {
         cutawayMode: "photo_cutaway",
         cutawayScene: "c2_act_stair_cutaway",
         cutawayAlt: "二樓餐廳 85 公分磨石子轉角窄梯 2.5D 立體建築剖面圖",
-        inspectPrompt: "下樓前實景掃視：點擊樓梯間各處找出 2 處搬運風險",
+        inspectPrompt: "下樓前實景掃視：點擊樓梯間各處確認搬運動線與風險",
         decidePrompt: "2.5D 磨石子窄梯：點圖上 A／B／C 預覽位置，再由下方執行",
         ctaInspectDone: "進入 2.5D 梯間・決定隊形 →",
         ctaInstructorSkip: "教官跳至 2.5D 梯間 →",
