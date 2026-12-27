@@ -210,41 +210,41 @@ window.TACTICAL_MAPS = {
       .map((sp) => this.renderSpotMarker(uid, sp, labels[sp.geomId] || "?", selectedGeomId === sp.geomId, "選擇站位", true))
       .join("");
 
-    // 中性空間距離與視線幾何預覽（絕不劇透答案對錯）
+    // 中性空間距離與視線幾何預覽（全面統一暖琥珀中性色，嚴禁紅綠破題！）
     let previewOverlay = "";
     if (isEmt && selectedGeomId === "safe") {
       previewOverlay = `
         <line x1="222" y1="158" x2="342" y2="286" stroke="#d99b26" stroke-width="3" stroke-dasharray="7 5"/>
-        <path d="M228 134 L292 78" stroke="#52b788" stroke-width="3.5" stroke-dasharray="7 5" marker-end="url(#arrowGreen-${uid})"/>
-        <path d="M536 210 L342 286 L222 158" fill="none" stroke="#64b5f6" stroke-width="2.4" opacity="0.72"/>
-        <rect x="52" y="186" width="206" height="28" rx="6" fill="#12100e" fill-opacity="0.93" stroke="#d99b26" stroke-width="1.4"/>
-        <text x="155" y="205" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">距離約 2.5–3m（隔茶几）</text>
+        <path d="M228 134 L292 78" stroke="#d99b26" stroke-width="3.2" stroke-dasharray="7 5" marker-end="url(#arrowAmber-${uid})"/>
+        <path d="M536 210 L342 286 L222 158" fill="none" stroke="#c8b48a" stroke-width="2.2" opacity="0.65"/>
+        <rect x="52" y="186" width="212" height="28" rx="6" fill="#12100e" fill-opacity="0.93" stroke="#d99b26" stroke-width="1.4"/>
+        <text x="158" y="205" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">靠門斜角站位｜隔著茶几觀察</text>
       `;
     } else if (isEmt && selectedGeomId === "trapped") {
       previewOverlay = `
         <line x1="522" y1="354" x2="342" y2="286" stroke="#d99b26" stroke-width="3" stroke-dasharray="6 4"/>
         <path d="M512 328 Q420 218 308 106" fill="none" stroke="#d99b26" stroke-width="2.6" stroke-dasharray="5 5" opacity="0.88"/>
         <rect x="378" y="376" width="218" height="28" rx="6" fill="#12100e" fill-opacity="0.93" stroke="#d99b26" stroke-width="1.4"/>
-        <text x="487" y="395" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">距離近｜出口在斜對面後方</text>
+        <text x="487" y="395" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">沙發內側站位｜出口在斜對面</text>
       `;
     } else if (isEmt && selectedGeomId === "crossfire") {
       previewOverlay = `
         <line x1="146" y1="254" x2="536" y2="210" stroke="#d99b26" stroke-width="3" stroke-dasharray="8 5"/>
         <rect x="196" y="160" width="214" height="28" rx="6" fill="#12100e" fill-opacity="0.93" stroke="#d99b26" stroke-width="1.4"/>
-        <text x="303" y="179" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">與高剛警員呈 180° 連線</text>
+        <text x="303" y="179" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">與高剛警員呈對角直線位置</text>
       `;
     } else if (!isEmt && selectedGeomId === "door_guard") {
       previewOverlay = `
-        <path d="M214 68 Q304 14 394 68" fill="none" stroke="#52b788" stroke-width="3" stroke-dasharray="6 4"/>
+        <path d="M214 68 Q304 14 394 68" fill="none" stroke="#d99b26" stroke-width="3" stroke-dasharray="6 4"/>
         <line x1="304" y1="68" x2="342" y2="286" stroke="#d99b26" stroke-width="2.4" stroke-dasharray="6 5" opacity="0.78"/>
-        <rect x="180" y="108" width="248" height="28" rx="6" fill="#12100e" fill-opacity="0.93" stroke="#52b788" stroke-width="1.4"/>
-        <text x="304" y="127" text-anchor="middle" class="tac-preview-label" fill="#9be0bc">玄關門外｜兼顧梯廳與屋內動靜</text>
+        <rect x="180" y="108" width="248" height="28" rx="6" fill="#12100e" fill-opacity="0.93" stroke="#d99b26" stroke-width="1.4"/>
+        <text x="304" y="127" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">玄關門外位置｜同時看見梯間屋內</text>
       `;
     } else if (!isEmt && selectedGeomId === "enter_room") {
       previewOverlay = `
         <line x1="256" y1="274" x2="342" y2="286" stroke="#d99b26" stroke-width="3" stroke-dasharray="6 4"/>
         <rect x="166" y="218" width="182" height="28" rx="6" fill="#12100e" fill-opacity="0.93" stroke="#d99b26" stroke-width="1.4"/>
-        <text x="257" y="237" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">進入客廳茶几內側區域</text>
+        <text x="257" y="237" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">進入客廳茶几旁近距協助</text>
       `;
     } else if (!isEmt && selectedGeomId === "close_door") {
       previewOverlay = `
@@ -331,10 +331,8 @@ window.TACTICAL_MAPS = {
         <span class="tactical-title">【戰術俯視圖】四樓玄關與客廳</span>
         <div class="tactical-header-right">
           <span class="tactical-legend">
-            <span class="lg-item"><i class="lg-dot lg-exit"></i>撤離出口</span>
             <span class="lg-item"><i class="lg-dot lg-police"></i>高剛警員</span>
             <span class="lg-item"><i class="lg-dot lg-patient"></i>四樓住戶</span>
-            <span class="lg-item"><i class="lg-dot lg-hazard"></i>碎玻璃／死角</span>
           </span>
           ${zoomBtnHtml}
         </div>
@@ -343,8 +341,8 @@ window.TACTICAL_MAPS = {
 
       <svg class="tactical-svg" viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arrowGreen-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#52b788"/>
+          <marker id="arrowAmber-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d99b26"/>
           </marker>
           <pattern id="gridInk-${uid}" width="24" height="24" patternUnits="userSpaceOnUse">
             <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#c8beaa" stroke-width="0.6" opacity="0.16"/>
@@ -354,8 +352,8 @@ window.TACTICAL_MAPS = {
         <rect width="640" height="420" rx="10" fill="#171513"/>
         <rect width="640" height="420" rx="10" fill="url(#gridInk-${uid})"/>
 
-        <rect x="150" y="10" width="292" height="82" rx="6" fill="#1c2c24" stroke="#52b788" stroke-width="2" stroke-dasharray="6 4"/>
-        <text x="296" y="36" text-anchor="middle" class="tac-zone-text" fill="#98f0c0">樓梯間退路（往 3F 出口）</text>
+        <rect x="150" y="10" width="292" height="82" rx="6" fill="#23201c" stroke="#9d8b70" stroke-width="1.8" stroke-dasharray="6 4"/>
+        <text x="296" y="36" text-anchor="middle" class="tac-zone-text" fill="#dfd2bc">外部樓梯間（往 3F）</text>
 
         <rect x="458" y="12" width="146" height="76" rx="5" fill="#2e2520" stroke="#8a7360" stroke-width="2"/>
         <text x="531" y="56" text-anchor="middle" class="tac-furn-text">鞋櫃與雜物</text>
@@ -364,23 +362,22 @@ window.TACTICAL_MAPS = {
         <rect x="36" y="98" width="568" height="308" fill="#221f1c" stroke="none"/>
         <path d="M242 98 L36 98 L36 406 L604 406 L604 98 L358 98" fill="none" stroke="#c4b59b" stroke-width="5" stroke-linejoin="round" stroke-linecap="square"/>
 
-        <path d="M242 98 A 116 116 0 0 0 404 148" fill="none" stroke="#d99b26" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.28"/>
-        <line x1="358" y1="98" x2="404" y2="148" stroke="#e0a635" stroke-width="5.5" stroke-linecap="round"/>
-        <rect x="412" y="106" width="136" height="25" rx="5" fill="#141916" fill-opacity="0.92" stroke="#52b788" stroke-width="1.2"/>
-        <text x="480" y="123" text-anchor="middle" class="tac-micro-label" fill="#9be0bc">玄關鐵門（敞開）</text>
+        <path d="M242 98 A 116 116 0 0 0 404 148" fill="none" stroke="#a6957c" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.28"/>
+        <line x1="358" y1="98" x2="404" y2="148" stroke="#c4b59b" stroke-width="5.5" stroke-linecap="round"/>
+        <rect x="412" y="106" width="120" height="25" rx="5" fill="#1c1916" fill-opacity="0.92" stroke="#8f816d" stroke-width="1.2"/>
+        <text x="472" y="123" text-anchor="middle" class="tac-micro-label" fill="#dfd2bc">玄關鐵門</text>
 
-        <rect x="48" y="298" width="170" height="98" rx="5" fill="#2e1c1c" stroke="#ad4d47" stroke-width="2" stroke-dasharray="5 3"/>
-        <text x="133" y="360" text-anchor="middle" class="tac-furn-text" fill="#f5b3ad">廚房／臥室</text>
-        <text x="133" y="383" text-anchor="middle" class="tac-micro-label" fill="#e59790">昏暗死角（疑有利器）</text>
+        <rect x="48" y="298" width="170" height="98" rx="5" fill="#1b1816" stroke="#7d7164" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="133" y="355" text-anchor="middle" class="tac-furn-text" fill="#cfc3b0">後方隔間房門</text>
 
         <rect x="236" y="344" width="212" height="52" rx="8" fill="#38322d" stroke="#7d7164" stroke-width="2"/>
         <text x="342" y="376" text-anchor="middle" class="tac-furn-text">深色沙發</text>
 
         <rect x="246" y="196" width="180" height="48" rx="5" fill="#4f3c2d" stroke="#997c60" stroke-width="2"/>
         <text x="314" y="226" text-anchor="middle" class="tac-furn-text">實木茶几</text>
-        <circle cx="452" cy="246" r="18" fill="#c93b33" opacity="0.26" stroke="#e5736a" stroke-width="1.6" stroke-dasharray="4 3"/>
-        <rect x="416" y="268" width="72" height="24" rx="5" fill="#241313" fill-opacity="0.92" stroke="#c95b54" stroke-width="1.1"/>
-        <text x="452" y="285" text-anchor="middle" class="tac-micro-label" fill="#ffb8b2">碎玻璃</text>
+        <circle cx="452" cy="246" r="18" fill="#8f816d" opacity="0.22" stroke="#a6957c" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <rect x="416" y="268" width="72" height="24" rx="5" fill="#1c1916" fill-opacity="0.92" stroke="#8f816d" stroke-width="1.1"/>
+        <text x="452" y="285" text-anchor="middle" class="tac-micro-label" fill="#dfd2bc">碎玻璃</text>
 
         <circle cx="342" cy="286" r="94" fill="#c93b33" fill-opacity="0.06" stroke="#d99b26" stroke-width="1.4" stroke-dasharray="6 5" opacity="0.52"/>
 
@@ -443,13 +440,13 @@ window.TACTICAL_MAPS = {
     let previewOverlay = "";
     if (isEmt && selectedGeomId === "head_lead") {
       previewOverlay = `
-        <path d="M270 98 L478 98 Q528 98 528 152 L528 334" fill="none" stroke="#52b788" stroke-width="3.2" stroke-dasharray="7 5" marker-end="url(#arrowGreen-${uid})"/>
+        <path d="M270 98 L478 98 Q528 98 528 152 L528 334" fill="none" stroke="#d99b26" stroke-width="3.2" stroke-dasharray="7 5" marker-end="url(#arrowAmber-${uid})"/>
         <rect x="44" y="216" width="268" height="30" rx="6" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.4"/>
-        <text x="178" y="236" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">頭端（上方）控主把並統一發口令</text>
+        <text x="178" y="236" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">頭端（上方）控主把並發口令</text>
       `;
     } else if (isEmt && selectedGeomId === "foot_lead") {
       previewOverlay = `
-        <path d="M404 124 L478 124 Q514 124 514 166 L514 334" fill="none" stroke="#d99b26" stroke-width="3" stroke-dasharray="6 4"/>
+        <path d="M404 124 L478 124 Q514 124 514 166 L514 334" fill="none" stroke="#d99b26" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#arrowAmber-${uid})"/>
         <rect x="44" y="216" width="276" height="30" rx="6" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.4"/>
         <text x="182" y="236" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">腳端（下方）朝前控下把並喊節奏</text>
       `;
@@ -457,20 +454,20 @@ window.TACTICAL_MAPS = {
       previewOverlay = `
         <line x1="296" y1="68" x2="356" y2="146" stroke="#d99b26" stroke-width="3" stroke-dasharray="5 4"/>
         <rect x="44" y="216" width="276" height="30" rx="6" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.4"/>
-        <text x="182" y="236" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">兩人貼近窄梯左右兩側橫轉過彎</text>
+        <text x="182" y="236" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">兩人貼近階梯左右兩側橫轉過彎</text>
       `;
     } else if (!isEmt && selectedGeomId === "spotter_front") {
       previewOverlay = `
-        <path d="M528 220 L528 150" fill="none" stroke="#52b788" stroke-width="3" stroke-dasharray="6 4"/>
-        <path d="M528 276 L528 344" fill="none" stroke="#52b788" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#arrowGreen-${uid})"/>
-        <rect x="44" y="216" width="286" height="30" rx="6" fill="#12100e" fill-opacity="0.94" stroke="#52b788" stroke-width="1.4"/>
-        <text x="187" y="236" text-anchor="middle" class="tac-preview-label" fill="#9be0bc">前方階梯守望｜標示油漬並淨空 1F</text>
+        <path d="M528 220 L528 150" fill="none" stroke="#d99b26" stroke-width="3" stroke-dasharray="6 4"/>
+        <path d="M528 276 L528 344" fill="none" stroke="#d99b26" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#arrowAmber-${uid})"/>
+        <rect x="44" y="216" width="286" height="30" rx="6" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.4"/>
+        <text x="187" y="236" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">前方階梯位置｜看轉角並淨空 1F</text>
       `;
     } else if (!isEmt && selectedGeomId === "side_grab") {
       previewOverlay = `
         <line x1="326" y1="152" x2="326" y2="112" stroke="#d99b26" stroke-width="3" stroke-dasharray="5 4"/>
         <rect x="44" y="216" width="276" height="30" rx="6" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.4"/>
-        <text x="182" y="236" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">貼近 85cm 階梯側面伸手分攤重量</text>
+        <text x="182" y="236" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">貼近階梯側面伸手分攤重量</text>
       `;
     } else if (!isEmt && selectedGeomId === "call_cadence") {
       previewOverlay = `
@@ -500,12 +497,10 @@ window.TACTICAL_MAPS = {
     const html = `
     <div class="tactical-card ${isZoomed ? "is-zoomed" : ""}" aria-label="二樓轉角窄梯俯視戰術圖">
       <div class="tactical-header">
-        <span class="tactical-title">【搬運戰術圖】二樓 85cm 轉角窄梯</span>
+        <span class="tactical-title">【樓梯配置圖】二樓轉角磨石子窄梯</span>
         <div class="tactical-header-right">
           <span class="tactical-legend">
-            <span class="lg-item"><i class="lg-dot lg-exit"></i>1F 擔架出口</span>
             <span class="lg-item"><i class="lg-dot lg-patient"></i>95kg 搬運椅</span>
-            <span class="lg-item"><i class="lg-dot lg-hazard"></i>90° 微濕轉角</span>
           </span>
           ${zoomBtnHtml}
         </div>
@@ -513,8 +508,8 @@ window.TACTICAL_MAPS = {
 
       <svg class="tactical-svg" viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arrowGreen-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#52b788"/>
+          <marker id="arrowAmber-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d99b26"/>
           </marker>
           <pattern id="gridStair-${uid}" width="24" height="24" patternUnits="userSpaceOnUse">
             <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#c8beaa" stroke-width="0.6" opacity="0.16"/>
@@ -538,10 +533,10 @@ window.TACTICAL_MAPS = {
           <line x1="376" y1="42" x2="376" y2="160"/>
           <line x1="412" y1="42" x2="412" y2="160"/>
         </g>
-        <text x="308" y="30" text-anchor="middle" class="tac-micro-label" fill="#e6d6b8">梯寬僅 85cm（下樓方向 →）</text>
+        <text x="308" y="30" text-anchor="middle" class="tac-micro-label" fill="#dfd2bc">磨石子窄梯（下樓方向 →）</text>
 
-        <rect x="456" y="40" width="146" height="140" fill="#332220" stroke="#e5736a" stroke-width="2.4" stroke-dasharray="5 3"/>
-        <text x="529" y="64" text-anchor="middle" class="tac-micro-label" fill="#ffb8b2">90° 轉角平台（微濕）</text>
+        <rect x="456" y="40" width="146" height="140" fill="#27221e" stroke="#9d8b70" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="529" y="64" text-anchor="middle" class="tac-micro-label" fill="#dfd2bc">90° 轉角平台</text>
 
         <rect x="464" y="180" width="130" height="148" fill="#2b2622" stroke="#c4b59b" stroke-width="3"/>
         <g stroke="#7c7061" stroke-width="2" opacity="0.82">
@@ -552,21 +547,15 @@ window.TACTICAL_MAPS = {
           <line x1="466" y1="308" x2="592" y2="308"/>
         </g>
 
-        <rect x="386" y="330" width="228" height="72" rx="6" fill="#1c2c24" stroke="#52b788" stroke-width="2.2" stroke-dasharray="6 4"/>
-        <text x="500" y="362" text-anchor="middle" class="tac-zone-text" fill="#98f0c0">1F 出口與主擔架動線</text>
-        <text x="500" y="388" text-anchor="middle" class="tac-micro-label" fill="#bcefd4">救護車停放待命區</text>
+        <rect x="386" y="330" width="228" height="72" rx="6" fill="#23201c" stroke="#9d8b70" stroke-width="1.8" stroke-dasharray="6 4"/>
+        <text x="500" y="362" text-anchor="middle" class="tac-zone-text" fill="#e6d6b8">1F 店面出口</text>
+        <text x="500" y="388" text-anchor="middle" class="tac-micro-label" fill="#c9baa0">門外救護車待命</text>
 
         <rect x="292" y="68" width="68" height="60" rx="8" fill="#6b2b26" stroke="#f59a92" stroke-width="2.8"/>
         <text x="326" y="95" text-anchor="middle" class="tac-unit-text">椅</text>
         <text x="326" y="117" text-anchor="middle" class="tac-micro-label" fill="#ffe1dd">95kg</text>
 
         ${stairSquadAvatars}
-
-        <rect x="24" y="266" width="336" height="136" rx="8" fill="#1e1b18" stroke="rgba(217,198,165,0.34)" stroke-width="1.5"/>
-        <text x="40" y="294" class="tac-zone-text" fill="#f2cf7e">現場關鍵條件提醒</text>
-        <text x="40" y="322" class="tac-micro-label" fill="#e6ddd0">• 病人約 95 公斤、嗜睡意識改變，坐搬運椅朝下移動</text>
-        <text x="40" y="348" class="tac-micro-label" fill="#e6ddd0">• 樓梯實測僅寬 85 公分，無法雙人左右並肩同行</text>
-        <text x="40" y="374" class="tac-micro-label" fill="#f5b3ad">• 90° 轉角地板有茶水微濕，一樓店內仍有圍觀客</text>
 
         ${previewOverlay}
         ${spotSvg}
@@ -632,37 +621,37 @@ window.TACTICAL_MAPS = {
       })
       .join("");
 
-    // 中性幾何預覽線（不劇透答案對錯）
+    // 中性幾何預覽線（全面統一暖琥珀中性色，嚴禁紅綠破題！）
     let previewOverlay = "";
     if (isEmt && selectedGeomId === "fend_left") {
       previewOverlay = `
-        <path d="M98 228 Q170 218 228 158 L412 158" fill="none" stroke="#52b788" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#arrowGreen-${uid})"/>
+        <path d="M98 228 Q170 218 228 158 L412 158" fill="none" stroke="#d99b26" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#arrowAmber-${uid})"/>
         <line x1="288" y1="256" x2="404" y2="256" stroke="#f5d27a" stroke-width="2.4" stroke-dasharray="5 4"/>
-        <rect x="262" y="130" width="218" height="26" rx="5" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.3"/>
-        <text x="371" y="148" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">上游向左斜停 28°｜預留 ≥10m 緩衝</text>
+        <rect x="252" y="130" width="228" height="26" rx="5" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.3"/>
+        <text x="366" y="148" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">上游向左斜停｜與事故車拉開一段距離</text>
       `;
     } else if (isEmt && selectedGeomId === "close_straight") {
       previewOverlay = `
-        <rect x="394" y="232" width="24" height="46" rx="4" fill="#c93b33" fill-opacity="0.32" stroke="#f58c84" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="392" y1="256" x2="412" y2="256" stroke="#d99b26" stroke-width="3" stroke-dasharray="4 3"/>
         <rect x="220" y="130" width="224" height="26" rx="5" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.3"/>
-        <text x="332" y="148" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">直向貼近事故車約 3m（車間窄縫）</text>
+        <text x="332" y="148" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">順向貼近事故車後方約 3 公尺停放</text>
       `;
     } else if (isEmt && selectedGeomId === "downstream_park") {
       previewOverlay = `
         <path d="M96 256 L402 256" fill="none" stroke="#d99b26" stroke-width="3" stroke-dasharray="7 5"/>
         <rect x="242" y="130" width="224" height="26" rx="5" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.3"/>
-        <text x="354" y="148" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">停於事故車下游｜上游無車體阻擋</text>
+        <text x="354" y="148" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">越過事故點停在前方下游外側車道</text>
       `;
     } else if (!isEmt && selectedGeomId === "sidewalk_watch") {
       previewOverlay = `
-        <path d="M122 332 L68 258" fill="none" stroke="#52b788" stroke-width="3" stroke-dasharray="6 4"/>
-        <path d="M148 358 L200 358" fill="none" stroke="#52b788" stroke-width="2.6" stroke-dasharray="5 4"/>
-        <rect x="190" y="344" width="248" height="26" rx="5" fill="#12100e" fill-opacity="0.94" stroke="#52b788" stroke-width="1.3"/>
-        <text x="314" y="362" text-anchor="middle" class="tac-preview-label" fill="#9be0bc">人行道外側安全側｜全程面向來車</text>
+        <path d="M122 332 L68 258" fill="none" stroke="#d99b26" stroke-width="3" stroke-dasharray="6 4"/>
+        <path d="M148 358 L200 358" fill="none" stroke="#d99b26" stroke-width="2.6" stroke-dasharray="5 4"/>
+        <rect x="190" y="344" width="248" height="26" rx="5" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.3"/>
+        <text x="314" y="362" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">站立於外側人行道邊｜面向來車方向</text>
       `;
     } else if (!isEmt && selectedGeomId === "crush_zone_help") {
       previewOverlay = `
-        <rect x="318" y="230" width="76" height="48" rx="5" fill="#c93b33" fill-opacity="0.22" stroke="#f58c84" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="290" y1="256" x2="404" y2="256" stroke="#d99b26" stroke-width="3" stroke-dasharray="4 3"/>
         <rect x="210" y="130" width="234" height="26" rx="5" fill="#12100e" fill-opacity="0.94" stroke="#d99b26" stroke-width="1.3"/>
         <text x="327" y="148" text-anchor="middle" class="tac-preview-label" fill="#f5d27a">站於救護車尾與事故機車之間空隙</text>
       `;
@@ -753,13 +742,11 @@ window.TACTICAL_MAPS = {
     const html = `
     <div class="tactical-card ${isZoomed ? "is-zoomed" : ""}" aria-label="雨夜平面雙線道俯視戰術圖">
       <div class="tactical-header">
-        <span class="tactical-title">【道路戰術圖】雨夜平面雙線道（速限 60）</span>
+        <span class="tactical-title">【道路配置圖】雨夜平面雙線道（速限 60）</span>
         <div class="tactical-header-right">
           <span class="tactical-legend">
-            <span class="lg-item"><i class="lg-dot lg-exit"></i>外側人行道安全區</span>
             <span class="lg-item"><i class="lg-dot lg-police"></i>119 救護車</span>
             <span class="lg-item"><i class="lg-dot lg-patient"></i>事故機車／傷患</span>
-            <span class="lg-item"><i class="lg-dot lg-hazard"></i>上游來車／油膜</span>
           </span>
           ${zoomBtnHtml}
         </div>
@@ -768,11 +755,11 @@ window.TACTICAL_MAPS = {
 
       <svg class="tactical-svg" viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <marker id="arrowGreen-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#52b788"/>
+          <marker id="arrowAmber-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d99b26"/>
           </marker>
           <marker id="arrowTraffic-${uid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f58c84"/>
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#c9baa0"/>
           </marker>
         </defs>
 
@@ -781,24 +768,21 @@ window.TACTICAL_MAPS = {
 
         <!-- 頂部：中央雙黃分向線與對向示意 -->
         <rect x="0" y="10" width="640" height="62" fill="#1f2228"/>
-        <text x="320" y="45" text-anchor="middle" class="tac-micro-label" fill="#9aa4b2">← 對向車道（雨夜視線霧茫）</text>
+        <text x="320" y="45" text-anchor="middle" class="tac-micro-label" fill="#9aa4b2">← 對向車道</text>
         <line x1="0" y1="74" x2="640" y2="74" stroke="#e3b341" stroke-width="3.2"/>
         <line x1="0" y1="81" x2="640" y2="81" stroke="#e3b341" stroke-width="3.2"/>
 
         <!-- 內側快車道（y: 84–192）與外側車道（y: 192–316） -->
         <rect x="0" y="83" width="640" height="234" fill="#23262c"/>
-        <!-- 車道分隔白虛線（實務 4m 線段＋6m 間隔＝10 公尺參考尺） -->
+        <!-- 車道分隔白虛線 -->
         <line x1="16" y1="192" x2="624" y2="192" stroke="#dce2ea" stroke-width="3.2" stroke-dasharray="44 52"/>
         <rect x="26" y="92" width="174" height="24" rx="5" fill="#14181e" fill-opacity="0.9" stroke="rgba(220,226,234,0.35)" stroke-width="1"/>
-        <text x="113" y="109" text-anchor="middle" class="tac-micro-label" fill="#dbe3ee">內側車道（車流 → 下游）</text>
-        <rect x="424" y="92" width="194" height="24" rx="5" fill="#14181e" fill-opacity="0.9" stroke="rgba(217,155,38,0.45)" stroke-width="1"/>
-        <text x="521" y="109" text-anchor="middle" class="tac-micro-label" fill="#f5d27a">標線參考：1 虛線＋間隔＝10m</text>
+        <text x="113" y="109" text-anchor="middle" class="tac-micro-label" fill="#dbe3ee">內側車道（車流 →）</text>
 
-        <!-- 上游來車方向箭頭＋盲彎警示（左側） -->
-        <rect x="10" y="198" width="96" height="106" rx="6" fill="#3a1c1b" fill-opacity="0.6" stroke="#e5736a" stroke-width="1.6" stroke-dasharray="5 3"/>
-        <text x="58" y="226" text-anchor="middle" class="tac-micro-label" fill="#ffb8b2">上游盲彎</text>
-        <text x="58" y="246" text-anchor="middle" class="tac-micro-label" fill="#f5d27a">50m+ 佈錐</text>
-        <line x1="22" y1="274" x2="88" y2="274" stroke="#f58c84" stroke-width="3.5" marker-end="url(#arrowTraffic-${uid})"/>
+        <!-- 上游來車方向箭頭（中性標示） -->
+        <rect x="10" y="210" width="88" height="82" rx="6" fill="#1e2228" fill-opacity="0.82" stroke="#8a929e" stroke-width="1.4" stroke-dasharray="5 3"/>
+        <text x="54" y="242" text-anchor="middle" class="tac-micro-label" fill="#dbe3ee">上游彎道</text>
+        <line x1="22" y1="268" x2="84" y2="268" stroke="#c9baa0" stroke-width="3" marker-end="url(#arrowTraffic-${uid})"/>
 
         <!-- 交通錐示意（上游漸變線） -->
         <g fill="#f97316" stroke="#fff7ed" stroke-width="1.3">
@@ -807,10 +791,10 @@ window.TACTICAL_MAPS = {
           <polygon points="174,256 180,242 186,256"/>
         </g>
 
-        <!-- 外側白實邊線與底部人行道／騎樓安全區（y: 320–410） -->
+        <!-- 外側白實邊線與底部人行道／騎樓（中性色，無綠色安全暗示） -->
         <line x1="0" y1="318" x2="640" y2="318" stroke="#f0f4f8" stroke-width="4"/>
-        <rect x="0" y="321" width="640" height="90" fill="#1c2c24"/>
-        <text x="20" y="401" text-anchor="start" class="tac-micro-label" fill="#98f0c0">外側人行道與騎樓（相對安全區・撤離方向 ↓）</text>
+        <rect x="0" y="321" width="640" height="90" fill="#1f2124"/>
+        <text x="20" y="401" text-anchor="start" class="tac-micro-label" fill="#cbd3de">外側人行道與騎樓</text>
 
         <!-- 外側車道事故機車與倒地騎士 -->
         <g transform="translate(454, 256)">

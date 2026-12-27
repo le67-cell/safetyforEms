@@ -253,10 +253,14 @@
 
       <!-- 主舞台＋宣紙對話選項容器 -->
       <div class="play-main">
-        <!-- 主視覺舞台：場景圖＋左右立繪／戰術圖／水墨青銅羅盤 -->
+        <!-- 主視覺舞台：2.5D 場景圖＋大氣 Canvas＋左右立繪＋實機儀器＋戰術圖＋R1 無線電突發掃頻 -->
         <section class="stage-wrap" id="stage-wrap">
           <img id="stage-bg" class="stage-bg" src="assets/scenes/station_night.jpg" alt="現場場景背景" />
+          <canvas id="stage-fx-canvas" class="stage-fx-canvas" aria-hidden="true"></canvas>
           <div class="stage-vignette" aria-hidden="true"></div>
+
+          <!-- 實時氣體偵測器浮動視窗（卷四節點 2 入屋飆值專用） -->
+          <div id="stage-detector-dock" class="stage-detector-dock hidden"></div>
 
           <!-- 角色雙立繪層 -->
           <div id="stage-sprites" class="stage-sprites">
@@ -268,145 +272,55 @@
             </div>
           </div>
 
-          <!-- 節點 4：互動 SVG 戰術俯視圖容器 -->
+          <!-- 節點 4：互動戰術俯視圖／實景巡檢容器 -->
           <div id="stage-tactical" class="stage-overlay hidden"></div>
 
-          <!-- 節點 6：水墨古銅羅盤突發轉盤容器 -->
+          <!-- 實機儀器微互動容器（偵測器班前實測／血氧 99%×氧氣流量錶） -->
+          <div id="stage-instrument" class="stage-overlay hidden"></div>
+
+          <!-- 節點 6：R1 現代 119 現場無線電掃頻突發鎖定介面 -->
           <div id="stage-wheel" class="stage-overlay hidden">
-            <div class="wheel-panel">
-              <div class="wheel-header">
-                <span class="wheel-badge" id="wheel-mode-badge">自學隨機模式</span>
-                <h2 class="wheel-title">現場突發羅盤・動態情境感知</h2>
-                <p class="wheel-sub">正確 SOP 必定穩定避險；此羅盤僅決定現場突發之環境與人為變數。</p>
+            <div class="radio-panel" id="radio-panel">
+              <div class="radio-header">
+                <span class="wheel-badge" id="wheel-mode-badge">自學隨機掃頻模式</span>
+                <h2 class="radio-title">119 現場無線電・突發狀況鎖定</h2>
+                <p class="radio-sub">現場變數隨時可能介入，保持警戒並接收本趟突發通報。</p>
               </div>
-              <div class="wheel-arena">
-                <!-- 古銅朱砂指針 -->
-                <svg class="wheel-pointer-svg" viewBox="0 0 40 46" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="ptrGold" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stop-color="#f7dc94"/>
-                      <stop offset="55%" stop-color="#c99335"/>
-                      <stop offset="100%" stop-color="#7c5419"/>
-                    </linearGradient>
-                  </defs>
-                  <path d="M20 44 L7 12 L20 2 L33 12 Z" fill="#181310" stroke="url(#ptrGold)" stroke-width="2.6" stroke-linejoin="round"/>
-                  <path d="M20 37 L13 15 L20 8 L27 15 Z" fill="#b82c25"/>
-                  <circle cx="20" cy="15" r="3.2" fill="#f7e2a8"/>
-                </svg>
 
-                <!-- 精緻水墨古銅 SVG 羅盤本體（各象限中心：甲45° 乙135° 丙225° 丁315°） -->
-                <svg id="wheel-disc" class="wheel-disc-svg" viewBox="0 0 320 320" role="img" aria-label="水墨古銅現場突發羅盤">
-                  <defs>
-                    <radialGradient id="compassRim" cx="50%" cy="50%" r="50%">
-                      <stop offset="80%" stop-color="#2a2118"/>
-                      <stop offset="91%" stop-color="#8b6b38"/>
-                      <stop offset="96%" stop-color="#e3c078"/>
-                      <stop offset="100%" stop-color="#5c421e"/>
-                    </radialGradient>
-                    <radialGradient id="quadA" cx="50%" cy="50%" r="75%">
-                      <stop offset="12%" stop-color="#7d2520"/>
-                      <stop offset="72%" stop-color="#4d1614"/>
-                      <stop offset="100%" stop-color="#2b0d0c"/>
-                    </radialGradient>
-                    <radialGradient id="quadB" cx="50%" cy="50%" r="75%">
-                      <stop offset="12%" stop-color="#70451c"/>
-                      <stop offset="72%" stop-color="#472b11"/>
-                      <stop offset="100%" stop-color="#29180a"/>
-                    </radialGradient>
-                    <radialGradient id="quadC" cx="50%" cy="50%" r="75%">
-                      <stop offset="12%" stop-color="#234859"/>
-                      <stop offset="72%" stop-color="#17303c"/>
-                      <stop offset="100%" stop-color="#0d1c24"/>
-                    </radialGradient>
-                    <radialGradient id="quadD" cx="50%" cy="50%" r="75%">
-                      <stop offset="12%" stop-color="#2c4a30"/>
-                      <stop offset="72%" stop-color="#1d3220"/>
-                      <stop offset="100%" stop-color="#101d12"/>
-                    </radialGradient>
-                    <radialGradient id="sealHub" cx="35%" cy="30%" r="70%">
-                      <stop offset="0%" stop-color="#c9362e"/>
-                      <stop offset="100%" stop-color="#7c1814"/>
-                    </radialGradient>
-                  </defs>
-
-                  <!-- 外層古銅輪框 -->
-                  <circle cx="160" cy="160" r="156" fill="url(#compassRim)" stroke="#f0d38c" stroke-width="1.5"/>
-                  <circle cx="160" cy="160" r="144" fill="#181411" stroke="#b99352" stroke-width="1.6"/>
-
-                  <!-- 24 道羅盤刻線 -->
-                  <g stroke="#d6b472" stroke-linecap="round" opacity="0.72">
-                    <line x1="160" y1="18" x2="160" y2="29" stroke-width="2.4"/>
-                    <line x1="160" y1="291" x2="160" y2="302" stroke-width="2.4"/>
-                    <line x1="18" y1="160" x2="29" y2="160" stroke-width="2.4"/>
-                    <line x1="291" y1="160" x2="302" y2="160" stroke-width="2.4"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(15 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(30 160 160)"/>
-                    <line x1="160" y1="19" x2="160" y2="28" stroke-width="1.8" transform="rotate(45 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(60 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(75 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(105 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(120 160 160)"/>
-                    <line x1="160" y1="19" x2="160" y2="28" stroke-width="1.8" transform="rotate(135 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(150 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(165 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(195 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(210 160 160)"/>
-                    <line x1="160" y1="19" x2="160" y2="28" stroke-width="1.8" transform="rotate(225 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(240 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(255 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(285 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(300 160 160)"/>
-                    <line x1="160" y1="19" x2="160" y2="28" stroke-width="1.8" transform="rotate(315 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(330 160 160)"/>
-                    <line x1="160" y1="20" x2="160" y2="27" stroke-width="1.3" transform="rotate(345 160 160)"/>
-                  </g>
-
-                  <!-- 四象限水墨色扇（嚴格對應 A=45°, B=135°, C=225°, D=315°） -->
-                  <path d="M160 160 L160 30 A130 130 0 0 1 290 160 Z" fill="url(#quadA)"/>
-                  <path d="M160 160 L290 160 A130 130 0 0 1 160 290 Z" fill="url(#quadB)"/>
-                  <path d="M160 160 L160 290 A130 130 0 0 1 30 160 Z" fill="url(#quadC)"/>
-                  <path d="M160 160 L30 160 A130 130 0 0 1 160 30 Z" fill="url(#quadD)"/>
-
-                  <!-- 內圈宣紙紋理裝飾環與十字分界銅線 -->
-                  <circle cx="160" cy="160" r="130" fill="none" stroke="#d9b775" stroke-width="2.2"/>
-                  <circle cx="160" cy="160" r="118" fill="none" stroke="rgba(244,230,200,0.22)" stroke-width="1" stroke-dasharray="4 4"/>
-                  <line x1="160" y1="30" x2="160" y2="290" stroke="#d9b775" stroke-width="2.2"/>
-                  <line x1="30" y1="160" x2="290" y2="160" stroke="#d9b775" stroke-width="2.2"/>
-
-                  <!-- 四枚古銅鉚釘 -->
-                  <circle cx="160" cy="30" r="4" fill="#f0d38c" stroke="#3b2b15" stroke-width="1.2"/>
-                  <circle cx="290" cy="160" r="4" fill="#f0d38c" stroke="#3b2b15" stroke-width="1.2"/>
-                  <circle cx="160" cy="290" r="4" fill="#f0d38c" stroke="#3b2b15" stroke-width="1.2"/>
-                  <circle cx="30" cy="160" r="4" fill="#f0d38c" stroke="#3b2b15" stroke-width="1.2"/>
-
-                  <!-- 四象限無劇透書法字樣（依當前卷次動態更新） -->
-                  <g transform="rotate(45 160 160)">
-                    <text id="compass-sub-A" x="160" y="74" text-anchor="middle" class="compass-sub">突發・甲</text>
-                    <text id="compass-main-A" x="160" y="99" text-anchor="middle" class="compass-main">桌邊寒光</text>
-                  </g>
-                  <g transform="rotate(135 160 160)">
-                    <text id="compass-sub-B" x="160" y="74" text-anchor="middle" class="compass-sub">突發・乙</text>
-                    <text id="compass-main-B" x="160" y="99" text-anchor="middle" class="compass-main">內外夾擊</text>
-                  </g>
-                  <g transform="rotate(225 160 160)">
-                    <text id="compass-sub-C" x="160" y="74" text-anchor="middle" class="compass-sub">突發・丙</text>
-                    <text id="compass-main-C" x="160" y="99" text-anchor="middle" class="compass-main">異常掙扎</text>
-                  </g>
-                  <g transform="rotate(315 160 160)">
-                    <text id="compass-sub-D" x="160" y="74" text-anchor="middle" class="compass-sub">突發・丁</text>
-                    <text id="compass-main-D" x="160" y="99" text-anchor="middle" class="compass-main">梯間變故</text>
-                  </g>
-
-                  <!-- 中央古銅輪軸與朱砂方圓印 -->
-                  <circle cx="160" cy="160" r="45" fill="#181411" stroke="#d9b775" stroke-width="2.5"/>
-                  <circle cx="160" cy="160" r="37" fill="url(#sealHub)" stroke="#f6dfa3" stroke-width="1.8"/>
-                  <circle cx="160" cy="160" r="32" fill="none" stroke="rgba(255,240,210,0.5)" stroke-width="1" stroke-dasharray="3 2"/>
-                  <text x="160" y="167" text-anchor="middle" class="compass-hub">突發</text>
-                </svg>
+              <div class="radio-body" id="radio-body">
+                <div class="radio-lcd">
+                  <div class="radio-lcd-meta">
+                    <span class="radio-rx-pill" id="radio-rx-pill">RX STANDBY</span>
+                    <strong class="radio-freq" id="radio-freq">CH-119.0 MHz</strong>
+                  </div>
+                  <div class="radio-wave-bars" id="radio-wave-bars" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                  <div class="radio-ch-grid" id="radio-ch-grid">
+                    <div class="radio-ch-cell" data-event-id="A">
+                      <span class="radio-ch-code">CH-01</span>
+                      <span class="radio-ch-state" id="compass-main-A">突發頻道・甲</span>
+                    </div>
+                    <div class="radio-ch-cell" data-event-id="B">
+                      <span class="radio-ch-code">CH-02</span>
+                      <span class="radio-ch-state" id="compass-main-B">突發頻道・乙</span>
+                    </div>
+                    <div class="radio-ch-cell" data-event-id="C">
+                      <span class="radio-ch-code">CH-03</span>
+                      <span class="radio-ch-state" id="compass-main-C">突發頻道・丙</span>
+                    </div>
+                    <div class="radio-ch-cell" data-event-id="D">
+                      <span class="radio-ch-code">CH-04</span>
+                      <span class="radio-ch-state" id="compass-main-D">突發頻道・丁</span>
+                    </div>
+                  </div>
+                </div>
               </div>
+
               <div id="wheel-result-box" class="wheel-result-box hidden"></div>
               <div class="wheel-actions">
-                <button id="btn-spin-wheel" class="primary-btn" type="button">撥動現場突發羅盤</button>
+                <button id="btn-spin-wheel" class="primary-btn" type="button">接收現場突發訊號</button>
                 <button id="btn-enter-event" class="primary-btn hidden" type="button">立即應變此突發狀況 →</button>
               </div>
             </div>
@@ -620,7 +534,7 @@
             </label>
             <label class="toggle-row">
               <input id="chk-inst-sfx-only" type="checkbox" />
-              <span><strong>課堂講解音效模式</strong>（關閉背景音樂避免干擾口頭講評，僅保留按鈕、心跳與羅盤音效）</span>
+              <span><strong>課堂講解音效模式</strong>（關閉背景音樂避免干擾口頭講評，僅保留按鈕、心跳與無線電音效）</span>
             </label>
             <label class="toggle-row">
               <input id="chk-disable-crisis-timer" type="checkbox" />
@@ -629,7 +543,7 @@
           </div>
 
           <div class="inst-section">
-            <h4>突發羅盤事件鎖定（課堂可控）</h4>
+            <h4>突發無線電事件鎖定（課堂可控）</h4>
             <select id="sel-wheel-lock" class="ink-select">
               <option value="random">隨機抽取（預設自學模式）</option>
               <option value="A">鎖定突發甲：桌邊美工刀突襲（撤退優先）</option>
@@ -766,7 +680,7 @@
           </div>
           <div class="volume-row" style="margin-bottom:4px;">
             <div class="volume-head">
-              <label for="range-sfx">互動與現場音效（119 派遣鈴／無線電／羅盤／蓋印）</label>
+              <label for="range-sfx">互動與現場音效（119 派遣鈴／無線電掃頻／心跳／蓋印）</label>
               <strong id="label-sfx-vol">55%</strong>
             </div>
             <input id="range-sfx" class="ink-range" type="range" min="0" max="100" step="5" value="55" />
@@ -900,6 +814,7 @@
   <script src="js/script_case03.js"></script>
   <script src="js/script_case04.js"></script>
   <script src="js/tactical_maps.js"></script>
+  <script src="js/immersion.js"></script>
   <script src="js/engine.js"></script>
 </body>
 </html>

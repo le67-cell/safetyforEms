@@ -592,6 +592,31 @@
         playFilteredNoise(650, 1.2, now, 0.09, 0.22, sfxGain);
         break;
       }
+      case "detectorBoot": {
+        // 隨身氣體偵測器開機自檢雙短鳴
+        playTone(2350, "square", now, 0.065, 0.14, sfxGain, 0.004);
+        playTone(2780, "square", now + 0.1, 0.08, 0.16, sfxGain, 0.004);
+        break;
+      }
+      case "o2Valve": {
+        // 氧氣鋼瓶按壓單向閥充飽儲氣袋氣流聲
+        playFilteredNoise(2600, 1.4, now, 0.34, 0.18, sfxGain);
+        playTone(620, "sine", now + 0.26, 0.09, 0.1, sfxGain, 0.005);
+        break;
+      }
+      case "radioScan": {
+        // 119 手持無線電掃頻短雜訊與頻道跳音
+        playFilteredNoise(1850, 2.2, now, 0.065, 0.15, sfxGain);
+        playTone(1040, "sine", now + 0.02, 0.035, 0.09, sfxGain, 0.003);
+        break;
+      }
+      case "radioLock": {
+        // 119 無線電鎖定突發警報雙音＋靜噪收尾
+        playFilteredNoise(2100, 1.8, now, 0.1, 0.18, sfxGain);
+        playTone(988, "triangle", now + 0.05, 0.12, 0.24, sfxGain, 0.005);
+        playTone(1318, "triangle", now + 0.19, 0.22, 0.26, sfxGain, 0.005);
+        break;
+      }
       default:
         break;
     }
@@ -739,15 +764,28 @@
     playSfx: playSfx,
     playWheelSequence: function () {
       if (prefs.muted || prefs.sfxVolume <= 0.001) return;
-      const offsets = [60, 125, 195, 270, 355, 450, 560, 685, 825, 985, 1165, 1365, 1590, 1840, 2060];
-      offsets.forEach((ms) => {
+      if (prefs.bgmStyle === "wuxia") {
+        const offsets = [60, 140, 240, 360, 510, 690, 900, 1140, 1380];
+        offsets.forEach((ms) => {
+          setTimeout(() => {
+            if (!prefs.muted) playSfx("wheelTick");
+          }, ms);
+        });
         setTimeout(() => {
-          if (!prefs.muted) playSfx("wheelTick");
+          if (!prefs.muted) playSfx("wheelStop");
+        }, 1520);
+        return;
+      }
+      // 現代警消無線電掃頻＋鎖定警報音效（配合 1.55s R1 無線電掃頻動畫）
+      const scanOffsets = [40, 210, 390, 580, 780, 1000, 1240];
+      scanOffsets.forEach((ms) => {
+        setTimeout(() => {
+          if (!prefs.muted) playSfx("radioScan");
         }, ms);
       });
       setTimeout(() => {
-        if (!prefs.muted) playSfx("wheelStop");
-      }, 2200);
+        if (!prefs.muted) playSfx("radioLock");
+      }, 1480);
     },
     initReducedMotionClass: function () {
       document.body.classList.toggle("reduced-motion", prefs.reducedMotion);

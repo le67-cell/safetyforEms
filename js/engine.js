@@ -263,6 +263,11 @@
   let wheelCurrentDeg = 0;
   let isTransitioning = false;
   let kbdFocusIdx = -1;
+  let prevPpeSnapshot = {};
+  let radioScanTimer = null;
+  let sceneInspectStep = "inspect";
+  let o2SimState = null;
+  let actionSimState = null;
 
   const instructor = {
     unlocked: false,
@@ -358,7 +363,7 @@
     if ($("brand-sub")) $("brand-sub").textContent = `${CFG.appSubtitleEn}・${volLabel}`;
     if ($("hero-subtitle")) $("hero-subtitle").textContent = `全部弟兄，平安回家・${volLabel}`;
     if ($("summary-tag")) $("summary-tag").textContent = `${CFG.appTitle}・${activeCase.volumeTag || "演練"}結算評語`;
-    if ($("ppe-panel-label")) $("ppe-panel-label").textContent = activeCase.ppePanelLabel || "個人防護裝備（點擊看說明）";
+    if ($("ppe-panel-label")) $("ppe-panel-label").textContent = "本趟現場紀錄（完成處置翻牌解鎖）";
     syncCompassSvgLabels();
   }
 
@@ -742,6 +747,9 @@
     if (name !== "play") {
       stopHazardTimer();
       stopCrisisTimer(true);
+      if (window.EMS_INSTRUMENTS) {
+        window.EMS_INSTRUMENTS.unmountLiveCoDetector($("stage-detector-dock"));
+      }
     }
     ["title", "play", "be", "summary"].forEach((s) => {
       $("screen-" + s).classList.toggle("hidden", s !== name);
@@ -915,9 +923,18 @@
     };
   }
 
+  function isTacticalSvgActiveNode(node) {
+    return Boolean(
+      node &&
+        (node.type === "tactical" ||
+          (node.type === "scene_inspect" && node.sceneInspect && node.sceneInspect.cutawayMode === "tactical_svg"))
+    );
+  }
+
   function renderTacticalMapElement(node, labelMap, onSelect, opts) {
-    const mapId = (node && node.mapId) || activeCase.tacticalMapId || "apt4f";
-    const mergedOpts = Object.assign({}, opts || {}, { hazardScan: buildHazardScanOpts(node) });
+    const mapId = (node && (node.mapId || (node.sceneInspect && node.sceneInspect.tacticalMapId))) || activeCase.tacticalMapId || "apt4f";
+    const skipHz = Boolean(opts && opts.skipHazardScan);
+    const mergedOpts = Object.assign({}, opts || {}, { hazardScan: skipHz ? null : buildHazardScanOpts(node) });
     if (typeof window.TACTICAL_MAPS.render === "function") {
       return window.TACTICAL_MAPS.render(mapId, state.roleTier, state.selectedTacticalSpot, labelMap, onSelect, mergedOpts);
     }
@@ -927,10 +944,10 @@
   function openTacticalZoomModal() {
     if (!state) return;
     const node = activeCase.nodes[state.nodeId];
-    if (!node || node.type !== "tactical") return;
+    if (!isTacticalSvgActiveNode(node)) return;
     const zoomTitleEl = $("map-zoom-title-text");
     if (zoomTitleEl) {
-      zoomTitleEl.textContent = node.zoomTitle || activeCase.tacticalZoomTitle || "全尺寸戰術圖";
+      zoomTitleEl.textContent = node.zoomTitle || activeCase.tacticalZoomTitle || "全尺寸配置圖";
     }
     renderTacticalZoomContent();
     openModal("modal-map-zoom");
@@ -939,13 +956,14 @@
   function renderTacticalZoomContent() {
     if (!state) return;
     const node = activeCase.nodes[state.nodeId];
-    if (!node || node.type !== "tactical") return;
+    if (!isTacticalSvgActiveNode(node)) return;
     const rawChoices = node.roleChoices ? node.roleChoices[state.roleTier] : node.choices;
     const ordered = getShuffledItems(`${state.nodeId}_${state.roleTier}`, rawChoices);
     const labelMap = buildTacticalLabelMap(ordered);
     const zoomBody = $("map-zoom-body");
     if (!zoomBody) return;
     zoomBody.innerHTML = "";
+    const skipHz = node.type === "scene_inspect";
     zoomBody.appendChild(
       renderTacticalMapElement(
         node,
@@ -956,7 +974,7 @@
           renderTacticalZoomContent();
           renderCurrentNode();
         },
-        { isZoomed: true }
+        { isZoomed: true, skipHazardScan: skipHz }
       )
     );
   }
@@ -964,12 +982,13 @@
   function refreshTacticalSvgOnly() {
     if (!state) return;
     const node = activeCase.nodes[state.nodeId];
-    if (!node || node.type !== "tactical") return;
+    if (!isTacticalSvgActiveNode(node)) return;
     const rawChoices = node.roleChoices ? node.roleChoices[state.roleTier] : node.choices;
     const ordered = getShuffledItems(`${state.nodeId}_${state.roleTier}`, rawChoices);
     const labelMap = buildTacticalLabelMap(ordered);
     const tacticalEl = $("stage-tactical");
     tacticalEl.innerHTML = "";
+    const skipHz = node.type === "scene_inspect";
     tacticalEl.appendChild(
       renderTacticalMapElement(
         node,
@@ -979,7 +998,7 @@
           state.selectedTacticalSpot = clickedGid;
           renderCurrentNode();
         },
-        { isZoomed: false, onZoom: openTacticalZoomModal }
+        { isZoomed: false, onZoom: openTacticalZoomModal, skipHazardScan: skipHz }
       )
     );
   }
@@ -1119,36 +1138,65 @@
       }
     });
 
-    // 渲染四項個人防護／安全檢核徽章（支援各卷劇本自訂覆寫）
+    // 渲染四項「1A 盲盒翻牌」現場紀錄徽章（未做到前隱藏名稱防劇透，做對當場翻牌亮燈；教官開提詞可預覽）
     const ppePanelLbl = $("ppe-panel-label");
-    if (ppePanelLbl) ppePanelLbl.textContent = activeCase.ppePanelLabel || "個人防護裝備（點擊看說明）";
+    if (ppePanelLbl) ppePanelLbl.textContent = "本趟現場紀錄（完成處置翻牌解鎖）";
     const rack = $("ppe-rack");
     rack.innerHTML = "";
-    getPpeCatalog().forEach((item) => {
+    const LOCK_ICO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg>`;
+    const nextSnap = {};
+    getPpeCatalog().forEach((item, idx) => {
       const st = state.ppe[item.id] || "off";
+      nextSnap[item.id] = st;
+      const isRevealed = st === "on" || st === "unavailable";
+      const isHintPreview = !isRevealed && instructor.showHints;
+      const justFlipped = isRevealed && prevPpeSnapshot[item.id] === "off";
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "ppe-badge state-" + st;
       btn.dataset.ppeId = item.id;
       const statusText = getPpeStatusText(st, false);
-      btn.title = `${item.name}（${statusText}）— 點擊檢視說明`;
-      btn.innerHTML = `
-        ${PPE_ICONS[item.icon] || ""}
-        <span>${item.shortName}</span>
-      `;
-      btn.addEventListener("click", () => {
-        const note = state.ppeNotes[item.id] || (st === "on" ? "已完成功能檢查並落實。" : "尚未於本趟出勤前整備或檢核階段完成確認。");
-        openInfoModal(
-          `${activeCase.ppeSectionTitle || "安全檢核項目"}：${item.name}`,
-          `<p><strong>目前狀態：</strong>${statusText}</p>
-           <p><strong>本趟備註：</strong>${note}</p>
-           <p><strong>實務原則：</strong>${item.desc}</p>`
-        );
-      });
+
+      if (!isRevealed && !isHintPreview) {
+        btn.className = "ppe-badge state-off is-blind";
+        btn.title = "尚未解鎖的現場關鍵處置（做出正確安全處置後自動翻牌顯示）";
+        btn.innerHTML = `${LOCK_ICO}<span>紀錄 ${idx + 1}</span>`;
+        btn.addEventListener("click", () => {
+          openInfoModal(
+            `現場紀錄槽 ${idx + 1}（尚未解鎖）`,
+            `<p><strong>目前狀態：</strong>尚未觸發</p>
+             <p>為避免提前洩漏本卷考點，關鍵安全處置於行動前保持隱藏；當你在現場做出正確處置時，此徽章將即時翻牌亮燈並記錄詳情。</p>`
+          );
+        });
+      } else if (isHintPreview) {
+        btn.className = "ppe-badge state-off is-hint-preview";
+        btn.title = `[教官預覽] ${item.name}（尚未落實）`;
+        btn.innerHTML = `${PPE_ICONS[item.icon] || ""}<span>${item.shortName}</span>`;
+        btn.addEventListener("click", () => {
+          openInfoModal(
+            `[教官預覽] ${item.name}`,
+            `<p><strong>目前狀態：</strong>${statusText}（學員端隱藏防劇透）</p>
+             <p><strong>實務原則：</strong>${item.desc}</p>`
+          );
+        });
+      } else {
+        btn.className = "ppe-badge state-" + st + (justFlipped ? " is-just-flipped" : "");
+        btn.title = `${item.name}（${statusText}）— 點擊檢視紀錄`;
+        btn.innerHTML = `${PPE_ICONS[item.icon] || ""}<span>${item.shortName}</span>`;
+        btn.addEventListener("click", () => {
+          const note = state.ppeNotes[item.id] || (st === "on" ? "已完成確認並落實。" : "本趟不適用。");
+          openInfoModal(
+            `已解鎖現場紀錄：${item.name}`,
+            `<p><strong>目前狀態：</strong>${statusText}</p>
+             <p><strong>本趟紀錄：</strong>${note}</p>
+             <p><strong>實務原則：</strong>${item.desc}</p>`
+          );
+        });
+      }
       rack.appendChild(btn);
     });
+    prevPpeSnapshot = nextSnap;
 
-    // 同步手機單行迷你 HUD 數值與裝備完成數
+    // 同步手機單行迷你 HUD 數值與紀錄完成數
     const shortMap = {
       safety: (statLabels.safety || "安全防護").slice(0, 2),
       control: (statLabels.control || "現場掌控").slice(-2),
@@ -1169,7 +1217,7 @@
     }
     const ppeCat = getPpeCatalog();
     const ppeOnCount = ppeCat.filter((it) => state.ppe[it.id] === "on").length;
-    if ($("m-ppe-count")) $("m-ppe-count").textContent = `檢核 ${ppeOnCount}/${ppeCat.length}`;
+    if ($("m-ppe-count")) $("m-ppe-count").textContent = `紀錄 ${ppeOnCount}/${ppeCat.length}`;
 
     $("btn-undo").classList.toggle("hidden", state.history.length === 0);
     syncStressEffects();
@@ -1217,6 +1265,9 @@
     state.drawnEventId = prev.drawnEventId;
     state.selectedTacticalSpot = prev.selectedTacticalSpot;
     state.isbarPickedIds = [];
+    sceneInspectStep = "inspect";
+    o2SimState = null;
+    actionSimState = null;
     state.pendingResponse = null;
     state.activeBE = null;
     state.isEnded = false;
@@ -1268,24 +1319,43 @@
   }
 
   // -------------------------------------------------------------------------
-  // 舞台渲染（背景＋立繪＋戰術圖＋突發轉盤）
+  // 舞台渲染（2.5D 背景＋大氣 Canvas＋立繪＋戰術圖／實景巡檢＋實機儀器＋R1 無線電）
   // -------------------------------------------------------------------------
-  function renderStage(sceneKey, leftKey, rightKey, activeSide, mode, tacticalLabels) {
+  function renderStage(sceneKey, leftKey, rightKey, activeSide, mode, tacticalLabels, isAlarm) {
     applyAssetSlot($("stage-bg"), "scenes", sceneKey || "station_night");
 
     const spritesEl = $("stage-sprites");
     const tacticalEl = $("stage-tactical");
+    const instEl = $("stage-instrument");
     const wheelEl = $("stage-wheel");
 
     const stageWrap = $("stage-wrap");
     const playScreen = $("screen-play");
     tacticalEl.classList.add("hidden");
+    if (instEl) {
+      instEl.classList.add("hidden");
+      instEl.innerHTML = "";
+    }
     wheelEl.classList.add("hidden");
     spritesEl.classList.remove("hidden");
-    stageWrap.classList.toggle("has-overlay", mode === "tactical" || mode === "wheel");
+    const isOverlay =
+      mode === "tactical" ||
+      mode === "wheel" ||
+      mode === "scene_inspect" ||
+      mode === "oxygen_sim" ||
+      mode === "action_sim";
+    stageWrap.classList.toggle("has-overlay", isOverlay);
     playScreen.classList.toggle("is-tactical-layout", mode === "tactical");
     playScreen.classList.toggle("is-wheel-layout", mode === "wheel");
     playScreen.classList.toggle("is-isbar-layout", mode === "isbar");
+    playScreen.classList.toggle(
+      "is-instrument-layout",
+      mode === "scene_inspect" || mode === "oxygen_sim" || mode === "action_sim"
+    );
+
+    if (window.STAGE_FX) {
+      window.STAGE_FX.setMood(activeCase.id, sceneKey || "station_night", Boolean(isAlarm));
+    }
 
     // 若警消已完成防穿刺背心著裝，且老顧正在嚴肅警戒時，仍維持標準執勤立繪為主，
     // 亦可在選配槽存在時顯示對應表情（此處嚴格使用劇本指定槽位）
@@ -1333,6 +1403,12 @@
       spritesEl.classList.add("hidden");
       wheelEl.classList.remove("hidden");
       renderWheelOverlay();
+    } else if (mode === "scene_inspect") {
+      spritesEl.classList.add("hidden");
+      tacticalEl.classList.remove("hidden");
+    } else if (mode === "oxygen_sim" || mode === "action_sim") {
+      spritesEl.classList.add("hidden");
+      if (instEl) instEl.classList.remove("hidden");
     }
   }
 
@@ -1369,6 +1445,10 @@
     renderHUD(lastDeltas);
     $("prep-counter").classList.add("hidden");
 
+    if (window.EMS_INSTRUMENTS) {
+      window.EMS_INSTRUMENTS.unmountLiveCoDetector($("stage-detector-dock"));
+    }
+
     // 1) 若正在顯示上一個選擇的「即時回應對話」
     if (state.pendingResponse) {
       stopCrisisTimer(true);
@@ -1378,7 +1458,9 @@
         resp.leftChar !== undefined ? resp.leftChar : node.leftChar,
         resp.rightChar !== undefined ? resp.rightChar : node.rightChar,
         resp.activeSide || "left",
-        "dialogue"
+        "dialogue",
+        null,
+        false
       );
       renderSpeaker(resp.speaker || "senior");
       setDialogueText(interpolate(resp.text), false);
@@ -1399,6 +1481,9 @@
           state.nodeId = nextId;
           state.selectedTacticalSpot = null;
           state.isbarPickedIds = [];
+          sceneInspectStep = "inspect";
+          o2SimState = null;
+          actionSimState = null;
           saveGameSnapshot();
           renderCurrentNode();
         }
@@ -1407,10 +1492,16 @@
       return;
     }
 
-    // 2) 判斷該節點類型：整備 / 戰術圖 / 轉盤 / ISBAR 組句交班 / 一般分支或過場
+    // 2) 判斷該節點類型：整備 / 戰術圖 / 實景巡檢 / 氧氣實機模擬 / 無線電突發 / ISBAR 組句 / 一般分支
     const mode =
       node.type === "tactical"
         ? "tactical"
+        : node.type === "scene_inspect"
+        ? "scene_inspect"
+        : node.type === "oxygen_sim"
+        ? "oxygen_sim"
+        : node.type === "action_sim"
+        ? "action_sim"
         : node.type === "wheel"
         ? "wheel"
         : node.type === "isbar_order"
@@ -1421,9 +1512,15 @@
     const rawChoices = node.roleChoices ? node.roleChoices[state.roleTier] : node.choices;
     const orderedChoices = rawChoices ? getShuffledItems(`${state.nodeId}_${state.roleTier}`, rawChoices) : [];
     const tacticalLabels = mode === "tactical" ? buildTacticalLabelMap(orderedChoices) : null;
+    const isAlarmNode = Boolean(node.liveInstrument === "co_alarm_meter" || node.isCrisisNode);
 
-    renderStage(node.scene, node.leftChar, node.rightChar, node.activeSide, mode, tacticalLabels);
+    renderStage(node.scene, node.leftChar, node.rightChar, node.activeSide, mode, tacticalLabels, isAlarmNode);
     renderSpeaker(node.speaker);
+
+    // 卷四節點 2：入屋立即於右上角浮出隨身氣體偵測器實機 0 → 115 ppm 狂飆視窗
+    if (node.liveInstrument === "co_alarm_meter" && window.EMS_INSTRUMENTS) {
+      window.EMS_INSTRUMENTS.mountLiveCoDetector($("stage-detector-dock"), node.livePeakPpm || 115);
+    }
 
     const textRaw = node.dynamicText ? node.dynamicText[state.roleTier] : node.text;
     setDialogueText(interpolate(textRaw), Boolean(node.typewriter));
@@ -1434,6 +1531,24 @@
     const choicesEl = $("choices-container");
     choicesEl.innerHTML = "";
     choicesEl.classList.remove("grid-2col");
+
+    // --- 節點類型：卷四實景水墨圖直接巡檢 → 無破題底色空間決策 ---
+    if (node.type === "scene_inspect" && window.EMS_INSTRUMENTS) {
+      renderSceneInspectNode(node, orderedChoices, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：卷四血氧 99% × 浮球氧氣流量錶與呼吸儲氣袋實機操作台 ---
+    if (node.type === "oxygen_sim" && window.EMS_INSTRUMENTS) {
+      renderOxygenSimNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：實景連貫處置切換／空間佈設模擬（卷二節點 3/5、卷三節點 3） ---
+    if (node.type === "action_sim" && window.EMS_INSTRUMENTS) {
+      renderActionSimNode(node, choicesEl);
+      return;
+    }
 
     // --- 節點類型：ISBAR 依序組句交班（每局隨機洗牌段落，逐段湊成完整回報） ---
     if (node.type === "isbar_order") {
@@ -1475,6 +1590,57 @@
         });
         btn.addEventListener("click", () => {
           const sfx = act.id === "prep_ppe" || act.sfx === "equip" ? "equip" : "select";
+          if (act.instrumentCheck === "photo_equip_check" && act.equipCheck && window.EMS_INSTRUMENTS) {
+            if (AUDIO) AUDIO.playSfx("equip");
+            const playScreen = $("screen-play");
+            const stageWrap = $("stage-wrap");
+            const spritesEl = $("stage-sprites");
+            const instEl = $("stage-instrument");
+            if (playScreen) playScreen.classList.add("is-instrument-layout");
+            if (stageWrap) stageWrap.classList.add("has-overlay");
+            if (spritesEl) spritesEl.classList.add("hidden");
+            if (choicesEl) choicesEl.classList.add("hidden");
+            const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+            window.EMS_INSTRUMENTS.renderEquipmentCheckSim(instEl, {
+              roleTier: state.roleTier,
+              config: act.equipCheck,
+              sceneSrc: scenesMap[act.equipCheck.sceneKey] || `assets/scenes/${act.equipCheck.sceneKey}.jpg`,
+              showHints: instructor.showHints,
+              isInstructor: instructor.unlocked,
+              onComplete: (checkResult) => {
+                if (playScreen) playScreen.classList.remove("is-instrument-layout");
+                if (stageWrap) stageWrap.classList.remove("has-overlay");
+                if (spritesEl) spritesEl.classList.remove("hidden");
+                if (choicesEl) choicesEl.classList.remove("hidden");
+                handlePrepAction(node, act, checkResult);
+              }
+            });
+            return;
+          }
+          if (act.instrumentCheck === "gas_detector_prep" && window.EMS_INSTRUMENTS) {
+            if (AUDIO) AUDIO.playSfx("equip");
+            const playScreen = $("screen-play");
+            const stageWrap = $("stage-wrap");
+            const spritesEl = $("stage-sprites");
+            const instEl = $("stage-instrument");
+            if (playScreen) playScreen.classList.add("is-instrument-layout");
+            if (stageWrap) stageWrap.classList.add("has-overlay");
+            if (spritesEl) spritesEl.classList.add("hidden");
+            const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+            window.EMS_INSTRUMENTS.renderDetectorPrepCheck(instEl, {
+              roleTier: state.roleTier,
+              sceneSrc: scenesMap.c4_act_detector_pov || "assets/scenes/c4_act_detector_pov.jpg",
+              wearSceneSrc: scenesMap.c4_act_detector_wear || "assets/scenes/c4_act_detector_wear.jpg",
+              showHints: instructor.showHints,
+              onComplete: (checkResult) => {
+                if (playScreen) playScreen.classList.remove("is-instrument-layout");
+                if (stageWrap) stageWrap.classList.remove("has-overlay");
+                if (spritesEl) spritesEl.classList.remove("hidden");
+                handlePrepAction(node, act, checkResult);
+              }
+            });
+            return;
+          }
           runWithPickAnim(btn, choicesEl, sfx, () => handlePrepAction(node, act));
         });
         choicesEl.appendChild(btn);
@@ -1552,6 +1718,288 @@
 
   function sidForIdx(choices, sid) {
     return sid;
+  }
+
+  // -------------------------------------------------------------------------
+  // 實景水墨圖全物件無標點巡檢 → 手繪 2.5D 立體建築剖面空間決策（卷四節點 4）
+  // -------------------------------------------------------------------------
+  function renderSceneInspectNode(node, orderedChoices, choicesEl) {
+    const cfg = node.sceneInspect;
+    if (!cfg) return;
+    if (!Array.isArray(state.hazardsFound)) state.hazardsFound = [];
+    const reqCount = cfg.requiredCount || 2;
+    const bonus = cfg.controlBonus || 15;
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const sceneSrc = scenesMap[node.scene] || "assets/scenes/c4_winter_apt_balcony.jpg";
+    const cutawaySrc = scenesMap[cfg.cutawayScene || "c4_act_apt_cutaway"] || "assets/scenes/c4_act_apt_cutaway.jpg";
+    let lastNote = cfg.defaultNote || "直接點擊畫面內各處門窗、家具與陽台設備進行現場巡檢。";
+    let lastNoteKind = "neutral"; // "neutral" | "anomaly" | "normal"
+    let lastObjId = null;
+
+    const rerender = () => {
+      // 若第二步驟尚在等待手繪 2.5D Flow 圖，先以「去劇透色與小抄之平面配置圖」承接步驟 2 空間決策
+      if (sceneInspectStep === "decide" && cfg.cutawayMode === "tactical_svg") {
+        const stageTactical = $("stage-tactical");
+        const labelMap = buildTacticalLabelMap(orderedChoices);
+        stageTactical.innerHTML = "";
+        const wrap = document.createElement("div");
+        wrap.className = "photo-sim-wrap cutaway-decide-wrap";
+        const bar = document.createElement("div");
+        bar.className = "photo-sim-bar";
+        bar.innerHTML = `
+          <span class="photo-sim-status">${cfg.decidePrompt || "空間配置決策：點選圖上 A／B／C 預覽位置，再由下方選項執行"}</span>
+          <button type="button" class="ghost-btn spatial-back-btn" id="btn-back-inspect">${cfg.backLabel || "← 回看現場實景"}</button>
+        `;
+        wrap.appendChild(bar);
+        const mapEl = renderTacticalMapElement(
+          node,
+          labelMap,
+          (gid) => {
+            if (AUDIO) AUDIO.playSfx("mapSpot");
+            state.selectedTacticalSpot = gid;
+            rerender();
+          },
+          { isZoomed: false, onZoom: openTacticalZoomModal, skipHazardScan: true }
+        );
+        wrap.appendChild(mapEl);
+        stageTactical.appendChild(wrap);
+
+        const backBtn = bar.querySelector("#btn-back-inspect");
+        if (backBtn) {
+          backBtn.addEventListener("click", () => {
+            if (AUDIO) AUDIO.playSfx("hover");
+            sceneInspectStep = "inspect";
+            rerender();
+          });
+        }
+
+        choicesEl.innerHTML = "";
+        const tacPrefix = node.tacticalChoicePrefix || activeCase.tacticalChoicePrefix || "站位";
+        orderedChoices.forEach((ch, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          const spotLetter = ch.geomId && labelMap ? labelMap[ch.geomId] : null;
+          const highlighted = Boolean(ch.geomId && state.selectedTacticalSpot === ch.geomId);
+          btn.className = "choice-btn" + (highlighted ? " is-highlighted" : "");
+          btn.style.setProperty("--stagger-idx", String(idx));
+          btn.dataset.choiceIndex = String(idx + 1);
+          if (ch.geomId) btn.dataset.geomId = ch.geomId;
+          if (ch.triggerBE) btn.dataset.beId = ch.triggerBE;
+          btn.innerHTML = `
+            <span class="choice-cursor" aria-hidden="true">▸</span>
+            <div class="choice-main">
+              <span class="choice-key">${spotLetter || idx + 1}</span>
+              <span>${spotLetter ? `${tacPrefix} ${spotLetter}：` : ""}${interpolate(ch.label)}</span>
+            </div>
+            ${instructor.showHints && ch.instructorHint ? `<div class="choice-hint">[教官提詞] ${ch.instructorHint}</div>` : ""}
+          `;
+          btn.addEventListener("mouseenter", () => {
+            if (AUDIO) AUDIO.playSfx("hover");
+            if (ch.geomId && state.selectedTacticalSpot !== ch.geomId) {
+              state.selectedTacticalSpot = ch.geomId;
+              rerender();
+            }
+          });
+          btn.addEventListener("click", () => {
+            stopCrisisTimer(true);
+            runWithPickAnim(btn, choicesEl, "select", () => {
+              sceneInspectStep = "inspect";
+              handleChoice(node, ch);
+            });
+          });
+          choicesEl.appendChild(btn);
+        });
+        return;
+      }
+
+      window.EMS_INSTRUMENTS.renderSceneInspectAndDecide($("stage-tactical"), choicesEl, {
+        node: node,
+        sceneSrc: sceneSrc,
+        cutawaySrc: cutawaySrc,
+        foundIds: state.hazardsFound.slice(),
+        step: sceneInspectStep,
+        lastNote: lastNote,
+        lastNoteKind: lastNoteKind,
+        lastObjId: lastObjId,
+        controlLabel: getStatLabels().control || "鑑別洞察",
+        orderedChoices: orderedChoices,
+        selectedGeomId: state.selectedTacticalSpot,
+        showHints: instructor.showHints,
+        isInstructor: instructor.unlocked,
+        onInspectObject: (obj) => {
+          if (!obj) {
+            lastObjId = null;
+            lastNote = cfg.missNote || "此處看起來沒有明顯異常，試著查看牆面高處或後方陽台。";
+            lastNoteKind = "normal";
+            if (AUDIO) AUDIO.playSfx("hover");
+            rerender();
+            return;
+          }
+          lastObjId = obj.id;
+          if (obj.isAnomaly) {
+            lastNote = obj.note;
+            lastNoteKind = "anomaly";
+            if (!state.hazardsFound.includes(obj.id)) {
+              state.hazardsFound.push(obj.id);
+              if (AUDIO) AUDIO.playSfx("hazardFound");
+              if (state.hazardsFound.length >= reqCount && !state.hazardBonusAwarded) {
+                state.hazardBonusAwarded = true;
+                const deltas = applyEffects({ stats: { control: bonus } });
+                if (AUDIO) AUDIO.playSfx("statUp");
+                renderHUD(deltas);
+              }
+              saveGameSnapshot();
+            } else if (AUDIO) {
+              AUDIO.playSfx("select");
+            }
+          } else {
+            lastNote = `${obj.title}：${obj.note}`;
+            lastNoteKind = "normal";
+            if (AUDIO) AUDIO.playSfx("hover");
+          }
+          rerender();
+        },
+        onGoDecide: () => {
+          const canAdvance = state.hazardsFound.length >= reqCount || instructor.unlocked;
+          if (!canAdvance) return;
+          if (AUDIO) AUDIO.playSfx("select");
+          sceneInspectStep = "decide";
+          if (!state.selectedTacticalSpot && orderedChoices.length > 0) {
+            state.selectedTacticalSpot = orderedChoices[0].geomId;
+          }
+          rerender();
+        },
+        onBackInspect: () => {
+          if (AUDIO) AUDIO.playSfx("hover");
+          sceneInspectStep = "inspect";
+          rerender();
+        },
+        onSelectZone: (gid) => {
+          if (AUDIO) AUDIO.playSfx("mapSpot");
+          state.selectedTacticalSpot = gid;
+          rerender();
+        },
+        onConfirmChoice: (ch) => {
+          if (AUDIO) AUDIO.playSfx("select");
+          sceneInspectStep = "inspect";
+          handleChoice(node, ch);
+        }
+      });
+    };
+
+    rerender();
+  }
+
+  // -------------------------------------------------------------------------
+  // 救護車後艙實景 5 連貫動作分解給氧操作（卷四節點 5）
+  // -------------------------------------------------------------------------
+  function renderOxygenSimNode(node, choicesEl) {
+    const cfg = node.oxygenSim;
+    if (!cfg) return;
+    if (!o2SimState) {
+      o2SimState = {
+        view: "workbench", // "workbench" | "flowmeter" | "prime_valve"
+        device: null, // "nasal" | "nrm"
+        flow: 0, // 0 | 2 | 6 | 10 | 15
+        bagPrimed: false,
+        blanketOn: false,
+        windowClosed: true,
+        hvacFreshAir: false,
+        activePopover: null, // null | "monitor" | "bag" | "window"
+        statusNote: "直接點選車艙內實體器材操作：監視器、壁面流量計、前座急救包、上方毛毯櫃或右側車窗。",
+        locked: false
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    window.EMS_INSTRUMENTS.renderOxygenSim($("stage-instrument"), choicesEl, {
+      node: node,
+      simState: o2SimState,
+      showHints: instructor.showHints,
+      assets: {
+        workbench: scenesMap.c4_act_o2_workbench || "assets/scenes/c4_act_o2_workbench.jpg",
+        flowmeter: scenesMap.c4_act_o2_flowmeter || "assets/scenes/c4_act_o2_flowmeter.jpg",
+        primeValve: scenesMap.c4_act_o2_prime_valve || "assets/scenes/c4_act_o2_prime_valve.jpg",
+        bagCollapse: scenesMap.c4_act_o2_bag_collapse || "assets/scenes/c4_act_o2_bag_collapse.jpg",
+        perfectWarm: scenesMap.c4_act_o2_perfect_warm || "assets/scenes/c4_act_o2_perfect_warm.jpg"
+      },
+      onSubmitResult: (tier, meta) => {
+        const roleOutcomes = cfg.outcomes[state.roleTier] || cfg.outcomes.emt;
+        const baseChosen = roleOutcomes[tier] || roleOutcomes.perfect;
+        const chosen = JSON.parse(JSON.stringify(baseChosen));
+        if (tier === "perfect" && meta && chosen.response && chosen.response.text) {
+          if (meta.windowClosed === false) {
+            chosen.response.text += "\n\n老顧順手把透進冷雨的側窗拉回關好：「純居家一氧化碳毒源在屋裡不在衣物上，11 度寒流關窗蓋毛毯、空調切外氣循環就好！」";
+          } else if (meta.blanketOn === false) {
+            chosen.response.text += "\n\n老顧順手從上方器材櫃抽出深藍灰毛毯幫阿嬤蓋好：「外面才 11 度，高流量純氧接穩之餘，長輩保暖也別忘了。」";
+          }
+        }
+        o2SimState = null;
+        handleChoice(node, chosen);
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 實景連貫處置切換／空間佈設操作（卷二節點 3/5、卷三節點 3）
+  // -------------------------------------------------------------------------
+  function renderActionSimNode(node, choicesEl) {
+    const cfg = node.actionSim;
+    if (!cfg) return;
+    if (!actionSimState || actionSimState.nodeId !== state.nodeId) {
+      actionSimState = {
+        nodeId: state.nodeId,
+        doneTasks: [],
+        selectedPlaceId: null,
+        lastId: null,
+        obsKind: "neutral",
+        obsNote:
+          (cfg.defaultNoteByRole && cfg.defaultNoteByRole[state.roleTier]) ||
+          cfg.defaultNote ||
+          ""
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const resolveScene = (k) => (k ? scenesMap[k] || `assets/scenes/${k}.jpg` : "");
+
+    window.EMS_INSTRUMENTS.renderActionSceneSim($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: actionSimState,
+      roleTier: state.roleTier,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      sceneSrc: resolveScene(cfg.sceneKey),
+      beforeSceneSrc: resolveScene(cfg.beforeSceneKey),
+      afterSceneSrc: resolveScene(cfg.afterSceneKey),
+      onSubmit: (res) => {
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+        let outcomeKey = "perfect";
+        if (res.mode === "spatial_place") {
+          outcomeKey = res.placeId;
+        } else {
+          const done = new Set(res.doneTasks || []);
+          const req = cfg.requiredTaskIds || [];
+          const beMissing = cfg.beIfMissingAny || [];
+          const beMinReq = cfg.beIfCompletedFewerThan;
+          const missingFatal = beMissing.some((id) => !done.has(id));
+          const reqCountDone = req.filter((id) => done.has(id)).length;
+          if (missingFatal || (typeof beMinReq === "number" && reqCountDone < beMinReq)) {
+            outcomeKey = "be";
+          } else if (req.every((id) => done.has(id))) {
+            outcomeKey = "perfect";
+          } else {
+            outcomeKey = "partial";
+          }
+        }
+        const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
+        actionSimState = null;
+        if (chosen) {
+          handleChoice(node, chosen);
+        }
+      }
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -1730,14 +2178,27 @@
   // -------------------------------------------------------------------------
   // 處理整備動作
   // -------------------------------------------------------------------------
-  function handlePrepAction(node, act) {
+  function handlePrepAction(node, act, checkResult) {
     pushHistory();
     state.prepDoneIds.push(act.id);
 
     let feedbackText = act.feedback || "";
     let deltas = null;
+    const wearOutcome =
+      act.wearOutcomes && checkResult && checkResult.wearPos ? act.wearOutcomes[checkResult.wearPos] : null;
 
-    if (act.roleSpecificEffect) {
+    if (wearOutcome) {
+      feedbackText = wearOutcome.feedback || feedbackText;
+      deltas = applyEffects({
+        stats: wearOutcome.stats,
+        ppeOn: wearOutcome.ppeOn,
+        ppeUnavailable: wearOutcome.ppeUnavailable,
+        ppeNote: wearOutcome.ppeNote,
+        flags: wearOutcome.flags,
+        competency: wearOutcome.competency,
+        mistake: wearOutcome.mistake
+      });
+    } else if (act.roleSpecificEffect) {
       const roleEff = act.roleSpecificEffect[state.roleTier];
       feedbackText = roleEff.feedback;
       deltas = applyEffects({
@@ -1787,17 +2248,17 @@
     // 特殊判定 1：突發 A 撤離時，檢查先前站位退路是否暢通！
     if (ch.checkExitAndGear && !state.flags.exitClear) {
       if (state.flags.hasFlashlight) {
-        // 整備時有檢查手電筒：觸發「強光＋器材格擋驚險脫困 Near-Miss」支線
+        // 整備時有檢查手電筒：觸發「強光＋器材格擋驚險脫困」支線
         const deltas = applyEffects({
           stats: { safety: -8, control: 5, team: 10, stress: 12 },
-          mistake: "突發 A（幾近錯誤 Near-Miss）：因節點 4 退路受阻，所幸靠整備時檢查的手電筒強光直射與急救包擋開才驚險脫困（手冊 p.111）。"
+          mistake: "突發 A（驚險脫困）：因稍早退路受阻，所幸靠整備時實測過的手電筒強光直射與急救包格擋才硬生生衝出大門（手冊 p.111）。"
         });
         state.pendingResponse = {
           speaker: "senior",
           leftChar: "senior_serious",
           rightChar: "partner_shocked",
           activeSide: "left",
-          text: "【幾近錯誤 Near-Miss！】因為稍早站位退路被茶几卡住，你差點無處可退！千鈞一髮之際，你抽出整備時測過的戰術手電筒直射強光干擾對方視線、舉起急救包擋在身前才硬生生衝出大門！老顧心有餘悸：「這趟靠裝備撿回一條命，回去一定要報 Near-Miss 檢討站位！」",
+          text: "【驚險閃過！】剛才退路一時卡住，差點退不出去！危急瞬間你抽出整備時測過的手電筒直射強光干擾視線、順手舉起急救包擋在身前才硬生生衝出大門！老顧心有餘悸拍拍你：「這趟靠裝備撿回一條命，回分隊一定要把這起驚險插曲寫下來，大家好好檢討站位！」",
           nextNodeId: "ending_evaluation"
         };
         saveGameSnapshot();
@@ -1805,9 +2266,13 @@
         return;
       } else {
         // 沒留退路又沒備手電筒 → 直接觸發 BE-4 受困死角
+        const trappedNote =
+          state.roleTier === "volunteer"
+            ? "剛才踏進屋內彎腰收刀讓退路中斷、手電筒也沒先測，等亮刀才想退已經來不及——協勤務必穩守門外退路，別單身深入屋內。"
+            : "前面站進沙發內側把退路堵死、手電筒也沒先測，等亮刀才想退已經出不去——進門第一步一定要先把退路站好。";
         applyEffects({
           stats: { safety: -60, control: -15, stress: 25 },
-          mistake: "前面站進沙發內側把退路堵死、手電筒也沒先測，等亮刀才想退已經出不去——進門第一步一定要先把退路站好。"
+          mistake: trappedNote
         });
         triggerBadEnding("be4_trapped");
         return;
@@ -1839,6 +2304,10 @@
 
     // 特殊判定 2：突發 C 正確處置但未戴標準 PPE（口罩／手套）時補加提醒
     let respText = ch.response ? ch.response.text : "";
+    if (ch.response && ch.response.textByFlag) {
+      const bf = ch.response.textByFlag;
+      respText = state.flags[bf.flag] ? bf.whenTrue : bf.whenFalse;
+    }
     if (ch.checkStandardPPE && (state.ppe.mask !== "on" || state.ppe.gloves !== "on")) {
       const ppeWarn =
         "\n\n老顧補了一句：「這波判斷很準，不過剛才出門漏戴了口罩或手套，碰到劇烈掙扎的病人超容易被抓傷或噴到口水——下次上車先把基本防護戴滿！」";
@@ -1880,30 +2349,53 @@
   }
 
   // -------------------------------------------------------------------------
-  // 節點 6：可控水墨突發轉盤邏輯
+  // 節點 6：R1 現代 119 現場無線電掃頻突發鎖定邏輯（取代古銅轉盤）
   // -------------------------------------------------------------------------
   function renderWheelOverlay() {
     syncCompassSvgLabels();
     const lock = instructor.wheelLock;
     const badge = $("wheel-mode-badge");
     if (lock === "random") {
-      badge.textContent = "自學隨機模式（4 大突發變數）";
+      badge.textContent = "自學隨機掃頻模式（4 大現場變數）";
     } else {
       const ev = activeCase.wheelEvents.find((e) => e.id === lock);
-      badge.textContent = `教官鎖定模式：將指定抽出「${ev ? ev.title : lock}」`;
+      badge.textContent = `教官指定頻道：將鎖定「${ev ? ev.title : lock}」`;
     }
 
     const spinBtn = $("btn-spin-wheel");
     const enterBtn = $("btn-enter-event");
     const resBox = $("wheel-result-box");
+    const rxPill = $("radio-rx-pill");
+    const freqEl = $("radio-freq");
+    const waveEl = $("radio-wave-bars");
+    const radioBody = $("radio-body");
+    const cells = document.querySelectorAll("#radio-ch-grid .radio-ch-cell");
 
-    if (state.drawnEventId && !wheelSpinning) {
+    cells.forEach((c) => {
+      c.classList.remove("is-scanning-hit", "is-locked");
+      if (state && state.drawnEventId && !wheelSpinning && c.dataset.eventId === state.drawnEventId) {
+        c.classList.add("is-locked");
+      }
+    });
+
+    if (waveEl) waveEl.classList.toggle("is-scanning", wheelSpinning);
+    if (radioBody) {
+      radioBody.classList.toggle("is-scanning", wheelSpinning);
+      radioBody.classList.toggle("is-locked", Boolean(state && state.drawnEventId && !wheelSpinning));
+    }
+
+    if (state && state.drawnEventId && !wheelSpinning) {
       const ev = activeCase.wheelEvents.find((e) => e.id === state.drawnEventId);
+      const freqMap = { A: "CH-119.2 MHz", B: "CH-119.4 MHz", C: "CH-119.6 MHz", D: "CH-119.8 MHz" };
+      if (rxPill) rxPill.textContent = "RX LOCKED";
+      if (freqEl) freqEl.textContent = freqMap[ev.id] || "CH-119.9 MHz";
       spinBtn.classList.add("hidden");
       enterBtn.classList.remove("hidden");
       resBox.classList.remove("hidden");
       resBox.textContent = `${ev.title} — ${ev.tag}`;
     } else {
+      if (rxPill) rxPill.textContent = wheelSpinning ? "SCANNING..." : "RX STANDBY";
+      if (freqEl && !wheelSpinning) freqEl.textContent = "CH-119.0 MHz";
       spinBtn.classList.remove("hidden");
       spinBtn.disabled = wheelSpinning;
       enterBtn.classList.add("hidden");
@@ -1924,20 +2416,32 @@
       chosen = activeCase.wheelEvents[idx];
     }
 
-    // 計算轉盤目標角度（0° 在正上方指標，各象限中心：A=45°, B=135°, C=225°, D=315°）
-    // 旋轉順時針 deg 度後，正上方指標對到的是 (360 - deg % 360) % 360
-    const centerMap = { A: 45, B: 135, C: 225, D: 315 };
-    const targetSectorAngle = centerMap[chosen.id] || 45;
-    const neededMod = (360 - targetSectorAngle) % 360;
-    const currentMod = ((wheelCurrentDeg % 360) + 360) % 360;
-    const diff = (neededMod - currentMod + 360) % 360;
-    wheelCurrentDeg += 360 * 4 + diff;
-
-    const disc = $("wheel-disc");
-    disc.style.transform = `rotate(${wheelCurrentDeg}deg)`;
+    if (radioScanTimer) {
+      clearInterval(radioScanTimer);
+      radioScanTimer = null;
+    }
+    renderWheelOverlay();
     if (AUDIO) AUDIO.playWheelSequence();
 
+    const ids = ["A", "B", "C", "D"];
+    const freqs = ["CH-119.1 MHz", "CH-119.3 MHz", "CH-119.5 MHz", "CH-119.7 MHz", "CH-119.9 MHz"];
+    let tick = 0;
+    const freqEl = $("radio-freq");
+    const cells = Array.from(document.querySelectorAll("#radio-ch-grid .radio-ch-cell"));
+
+    radioScanTimer = setInterval(() => {
+      const curId = ids[tick % ids.length];
+      cells.forEach((c) => c.classList.toggle("is-scanning-hit", c.dataset.eventId === curId));
+      if (freqEl) freqEl.textContent = freqs[tick % freqs.length];
+      tick += 1;
+    }, 120);
+
+    const scanMs = AUDIO && AUDIO.isReducedMotion() ? 350 : 1550;
     setTimeout(() => {
+      if (radioScanTimer) {
+        clearInterval(radioScanTimer);
+        radioScanTimer = null;
+      }
       wheelSpinning = false;
       state.drawnEventId = chosen.id;
 
@@ -1950,7 +2454,7 @@
 
       saveGameSnapshot();
       renderWheelOverlay();
-    }, 2250);
+    }, scanMs);
   }
 
   function enterDrawnEvent() {
@@ -1996,7 +2500,8 @@
     $("be-title").textContent = be.title;
     applyAssetSlot($("be-cg-img"), "endings", beId);
     $("be-cg-img").alt = be.title + " 警示插圖";
-    $("be-summary").textContent = interpolate(be.summary);
+    const sumRaw = be.roleSummary && be.roleSummary[state.roleTier] ? be.roleSummary[state.roleTier] : be.summary;
+    $("be-summary").textContent = interpolate(sumRaw);
 
     // 動態裝備補充警示
     const extraEl = $("be-gear-extra");
@@ -2138,13 +2643,24 @@
     if (!endedViaBE && !codex.clearedTiers.includes(state.roleTier)) {
       codex.clearedTiers.push(state.roleTier);
     }
+    if (!endedViaBE && Array.isArray(activeCase.nearMissStamps)) {
+      const mCount = state.mistakes.length;
+      activeCase.nearMissStamps.forEach((nm) => {
+        const hit =
+          (nm.flagKey && state.flags && state.flags[nm.flagKey]) ||
+          (typeof nm.minMistakes === "number" && mCount >= nm.minMistakes);
+        if (hit && !codex.nearMissIds.includes(nm.id)) {
+          codex.nearMissIds.push(nm.id);
+        }
+      });
+    }
     if (nmHit && !codex.nearMissIds.includes(nmHit.id)) {
       codex.nearMissIds.push(nmHit.id);
     }
     saveCodex(codex, activeCase.id);
 
     const evObj = activeCase.wheelEvents.find((e) => e.id === state.drawnEventId);
-    const evName = evObj ? evObj.title : "尚未進入突發轉盤";
+    const evName = evObj ? evObj.title : "尚未進入現場突發";
     const rw = state.rewindCount || 0;
     const passTag = endedViaBE ? `事故中止（回溯 ${rw} 次）` : rw === 0 ? "一次通關" : `回溯修正 ${rw} 次`;
 
@@ -2607,7 +3123,7 @@
       ctx.fillText("五維能力雷達圖", 594, 82);
       ctx.fillStyle = "#b5aba0";
       ctx.font = "12px sans-serif";
-      ctx.fillText("越往外拉滿代表表現越穩健", 594, 102);
+      ctx.fillText("越往外撐開代表表現越穩健", 594, 102);
 
       // 繪製正五邊形雷達圖（純 Canvas 向量，file:// 零限制）
       const rcx = 751;
@@ -2859,6 +3375,9 @@
         state.activeBE = null;
         state.selectedTacticalSpot = null;
         state.isbarPickedIds = [];
+        sceneInspectStep = "inspect";
+        o2SimState = null;
+        actionSimState = null;
         if (ch.id === (activeCase.wheelNodeId || "node6_wheel")) {
           state.drawnEventId = null;
         }
@@ -2920,7 +3439,7 @@
         const ok = codex.eventIds.includes(ev.id);
         return `<div class="codex-item ${ok ? "unlocked" : ""}">
           <strong>${ok ? UI_ICONS.check : UI_ICONS.lockQ}<span>${ok ? ev.title : "尚未遭遇突發 " + ev.id}</span></strong>
-          <span>${ok ? ev.tag : "可透過現場突發羅盤或教官模式探索"}</span>
+          <span>${ok ? ev.tag : "可透過 119 現場無線電突發掃頻或教官模式探索"}</span>
         </div>`;
       })
       .join("");
@@ -3000,6 +3519,7 @@
   // -------------------------------------------------------------------------
   function init() {
     $("brand-title").textContent = CFG.appTitle;
+    if (window.STAGE_FX) window.STAGE_FX.init();
 
     // 恢復學員免密碼字級偏好與上次選用卷次
     const uiPrefs = loadUiPrefs();
@@ -3205,6 +3725,10 @@
       const roleObj = activeCase.roles.find((r) => r.id === selectedTitleRoleId) || activeCase.roles[0];
       const nameVal = $("input-player-name").value;
       state = createInitialState(roleObj, nameVal);
+      prevPpeSnapshot = {};
+      sceneInspectStep = "inspect";
+      o2SimState = null;
+      actionSimState = null;
       crisisUrgedNodes = {};
       prevStressTier = "low";
       saveGameSnapshot();

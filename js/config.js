@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "1.7.0",
+  version: "2.3.0",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
 
@@ -87,7 +87,26 @@ window.GAME_CONFIG = {
       c3_rainy_road_crash: "assets/scenes/c3_rainy_road_crash.jpg",
       c3_er_ambulance_bay: "assets/scenes/c3_er_ambulance_bay.jpg",
       c4_winter_apt_balcony: "assets/scenes/c4_winter_apt_balcony.jpg",
-      c4_er_triage_counter: "assets/scenes/c4_er_triage_counter.jpg"
+      c4_er_triage_counter: "assets/scenes/c4_er_triage_counter.jpg",
+      c4_act_detector_pov: "assets/scenes/c4_act_detector_pov.jpg",
+      c4_act_detector_wear: "assets/scenes/c4_act_detector_wear.jpg",
+      c4_act_apt_cutaway: "assets/scenes/c4_act_apt_cutaway.jpg",
+      c4_act_o2_workbench: "assets/scenes/c4_act_o2_workbench.jpg",
+      c4_act_o2_flowmeter: "assets/scenes/c4_act_o2_flowmeter.jpg",
+      c4_act_o2_prime_valve: "assets/scenes/c4_act_o2_prime_valve.jpg",
+      c4_act_o2_bag_collapse: "assets/scenes/c4_act_o2_bag_collapse.jpg",
+      c4_act_o2_perfect_warm: "assets/scenes/c4_act_o2_perfect_warm.jpg",
+      c1_act_gear_table: "assets/scenes/c1_act_gear_table.jpg",
+      c1_act_apt4f_cutaway: "assets/scenes/c1_act_apt4f_cutaway.jpg",
+      c2_act_chair_inspect: "assets/scenes/c2_act_chair_inspect.jpg",
+      c2_act_patient_chair_strap: "assets/scenes/c2_act_patient_chair_strap.jpg",
+      c2_act_strap_secured: "assets/scenes/c2_act_strap_secured.jpg",
+      c2_act_stair_cutaway: "assets/scenes/c2_act_stair_cutaway.jpg",
+      c2_act_stretcher_load: "assets/scenes/c2_act_stretcher_load.jpg",
+      c2_act_stretcher_locked_ok: "assets/scenes/c2_act_stretcher_locked_ok.jpg",
+      c3_act_road_gear_check: "assets/scenes/c3_act_road_gear_check.jpg",
+      c3_act_cones_distance: "assets/scenes/c3_act_cones_distance.jpg",
+      c3_act_road_25d_cutaway: "assets/scenes/c3_act_road_25d_cutaway.jpg"
     },
     endings: {
       be1_hotzone: "assets/endings/be1_hotzone.jpg",
@@ -131,7 +150,7 @@ window.GAME_CONFIG = {
       spriteKey: "player_avatar",
       isAvatar: true,
       duty: "由你扮演之第一線主手或協勤守望夥伴；可於首頁自由替換為學員自己的姓名或代號。",
-      traits: "冷靜觀察現場細節、在壓力與催促下守住 SOP 底線，讓學長、同梯與病患都能穩穩過關。",
+      traits: "冷靜觀察現場細節、在壓力與催促下守住救護安全底線，讓學長、同梯與病患都能穩穩過關。",
       quote: "「救人之前先把退路跟扣環看清楚，全部弟兄平安回家才算結案。」"
     },
     {

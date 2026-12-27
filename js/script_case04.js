@@ -30,9 +30,9 @@ window.CASE_04 = {
   id: "case04_winter_co",
   volumeTag: "第四卷",
   shortTitle: "寒夜急病",
-  themeBadge: "一氧化碳・鑑別交班",
+  themeBadge: "寒夜急病・現場鑑別",
   title: "第四卷・寒夜急病：99% 的假象",
-  subtitle: "寒流傍晚住宅急病・隨身氣體偵測撤離、內科鑑別與急診交班",
+  subtitle: "寒流傍晚住宅急病・現場安全評估與急診交班",
   summary: "寒流傍晚 18:10，北部老舊公寓二樓 72 歲阿嬤頭暈無力，門窗緊閉的屋內忽然響起陣陣急促蜂鳴……",
   tacticalMapId: "apt_co_balcony",
   tacticalZoomTitle: "二樓公寓與加蓋封閉違建陽台・環境戰術圖",
@@ -124,7 +124,7 @@ window.CASE_04 = {
       tier: "emt",
       label: "警消（EMT）",
       badge: "第一級・主導鑑別",
-      summary: "擔任第一線主手，負責出勤前裝備實測、聽見異常果斷撤離、戶外內科評估、給氧決策與急診檢傷台交班。"
+      summary: "擔任第一線主手，負責出勤前裝備檢查、現場安全評估、臨床處置與院端交班。"
     },
     {
       id: "volunteer",
@@ -140,10 +140,10 @@ window.CASE_04 = {
     { id: "node1_prep", label: "節點 1：發車前裝備檢查" },
     { id: "node2_co_alarm", label: "節點 2：二樓公寓偵測器狂叫" },
     { id: "node3_outdoor_assess", label: "節點 3：戶外評估與問病史" },
-    { id: "node4_tactical", label: "節點 4：二樓公寓與違建陽台戰術圖" },
-    { id: "node5_spo2_trap", label: "節點 5：救護車上血氧 99% 判斷" },
-    { id: "node6_wheel", label: "節點 6：寒夜現場突發羅盤" },
-    { id: "node7_er_handover", label: "節點 7：急診檢傷台交班" }
+    { id: "node4_tactical", label: "節點 4：二樓公寓實景巡檢與處置" },
+    { id: "node5_spo2_trap", label: "節點 5：救護車後艙・送醫途中處置" },
+    { id: "node6_wheel", label: "節點 6：119 現場無線電突發插播" },
+    { id: "node7_er_handover", label: "節點 7：急診檢傷台・結構化順序交班" }
   ],
 
   /**
@@ -206,7 +206,7 @@ window.CASE_04 = {
     unlockEndingCgKey: "c4_ending_er_handover",
     unlockEndingCgCaption: "活著返隊｜All Buddies Come Back Home! — 急診檢傷台完整交班，林芝薇決定報名救護志工",
     codexHiddenTitle: "急診學妹決定報名救護志工",
-    codexHiddenHint: "全趟零失誤完成隨身氣體偵測器實測、先撤通風、戶外內科排除、不被 99% 血氧誤導與完整急診交班即可解鎖",
+    codexHiddenHint: "全趟零失誤並妥善完成行前檢點、現場安全處置與急診順序交班即可解鎖",
     text: "交班完趁著檢傷台難得空出半分鐘，穿著院內淺藍綠護師服的林芝薇快步走到急診玻璃門內側叫住你，有點不好意思卻很認真地說：「{{playerName}}學長，剛剛醫師還在說你們這趟抓得超準！我以前一直以為救護車就是把人安全載來醫院就好，今天看你們從進門聽偵測器先撤、在外面測血糖排內科，到沒被 99% 血氧騙過去還問出熱水器位置——原來在進急診門之前，你們就已經先救了阿嬤一命。我決定了，這禮拜排休我就去你們分隊報名救護志工，到時候換你帶我喔！」"
   },
 
@@ -300,18 +300,39 @@ window.CASE_04 = {
         emt: [
           {
             id: "c4_prep_detector",
-            label: "按開隨身氣體偵測器測電量跟警報，夾胸前不關靜音。",
-            instructorHint: "正確（手冊 p.7 功能性實測；寒流洗澡尖峰必戴隨身氣體偵測器於呼吸帶高度，絕不只看交班表打勾）。",
-            ppeOn: ["co_detector"],
-            ppeNote: { co_detector: "已實際開機歸零與測試蜂鳴，夾在胸前呼吸帶並戴好口罩手套" },
-            feedback: "你順手按下胸前隨身氣體偵測器測了一下蜂鳴跟電量、確認歸零正常再戴好口罩手套。老顧點點頭：「對，點班表不要只打勾，要真的測試過。」",
-            stats: { safety: 8, control: 8, team: 4, stress: -5 },
-            flags: { detectorTested: true },
-            competency: "c4_detector_test"
+            instrumentCheck: "gas_detector_prep",
+            label: "把配發的隨身氣體偵測器拿出來檢查並佩戴好。",
+            instructorHint: "正確（手冊 p.7 班前功能性實測；物理性質與職安實務基準：長按開機確認 FAS? 歸零，因 CO 比重約 0.967 接近空氣易均勻擴散，須夾於胸前領口呼吸帶且感測口朝外）。",
+            wearOutcomes: {
+              chest: {
+                ppeOn: ["co_detector"],
+                ppeNote: { co_detector: "已長按開機完成新鮮空氣歸零，夾於胸前領口呼吸帶（距口鼻 15–30 公分、感測口朝外）並戴好口罩手套" },
+                feedback: "你長按開機確認蜂鳴紅燈與新鮮空氣歸零正常，再把偵測器夾在胸前反光背心領口處、感測口朝外。老顧點頭笑說：「對，點班表不要只打勾，要真的測試過！一氧化碳比重約 0.967 跟空氣差不多、會均勻擴散，夾胸前呼吸帶才測得到你真正吸進去的空氣。」",
+                stats: { safety: 8, control: 8, team: 4, stress: -5 },
+                flags: { detectorTested: true },
+                competency: "c4_detector_test"
+              },
+              waist: {
+                ppeOn: ["co_detector"],
+                ppeNote: { co_detector: "開機歸零正常；原夾腰間皮帶，經老顧以呼吸帶與衣物遮蔽風險提醒後改夾胸前領口" },
+                feedback: "你把開好機的偵測器夾到腰間黑色勤務皮帶上，老顧立刻伸手叫住你：「等等！掛腰帶看起來順手，但彎腰評估或套外套就會把上緣進氣口蓋住，離口鼻遠、紅燈閃了餘光也看不到！一氧化碳比重約 0.967 跟空氣幾乎等重，一定要夾胸前領口呼吸帶才準！」說完幫你改夾回胸前。",
+                stats: { safety: -4, control: -6, team: 2, stress: 6 },
+                flags: { detectorTested: true },
+                mistake: "將隨身氣體偵測器夾在腰間勤務皮帶，未佩戴於胸前領口呼吸帶（離口鼻遠且易被衣物遮蔽進氣口）"
+              },
+              floor: {
+                ppeOn: ["co_detector"],
+                ppeNote: { co_detector: "開機歸零正常；原掛腳邊急救包低處，經老顧區分 CO(0.967) 與液化石油氣(1.5) 比重差異後改夾胸前" },
+                feedback: "你順手把偵測器掛到地上急救包底端，老顧搖頭叫住你：「別把一氧化碳跟桶裝瓦斯搞混啦！桶裝瓦斯比重約 1.5 才會沉在地板，一氧化碳比重約 0.967 跟空氣差不多，遇熱對流會均勻擴散甚至從上方氣窗灌進屋！掛在腳邊不但容易撞壞淋濕，還可能比口鼻更晚響，要夾胸前呼吸帶！」說完幫你改夾回胸前。",
+                stats: { safety: -4, control: -6, team: 2, stress: 6 },
+                flags: { detectorTested: true },
+                mistake: "誤認一氧化碳會沉積地面而將偵測器掛於腳邊低處（CO 比重約 0.967 接近空氣，須夾於胸前呼吸帶）"
+              }
+            }
           },
           {
             id: "c4_prep_o2_bg",
-            label: "檢查氧氣瓶壓力、純氧面罩儲氣袋，再按開血糖機看電量。",
+            label: "檢查車上氧氣瓶壓力、給氧面罩與血糖機電量。",
             instructorHint: "正確（手冊 p.7 器材實測；提前確認高流量氧氣與血糖機可用，排除內科與缺氧雙重情境）。",
             feedback: "你轉開氧氣閥確認壓力夠、面罩儲氣袋沒破，順手按開血糖機確認有電有試紙。郝衝笑說：「不管是低血糖還是要給大流量氧氣都能馬上用！」",
             stats: { safety: 6, control: 8, team: 4, stress: -3 },
@@ -319,7 +340,7 @@ window.CASE_04 = {
           },
           {
             id: "c4_prep_brief",
-            label: "跟老顧、郝衝先講好：進屋別光量血壓，順便看門窗跟人數。",
+            label: "跟老顧、郝衝講好進屋分工，邊看病人邊巡環境。",
             instructorHint: "正確（手冊 p.25 TRM 事前簡報；寒流室內急病進門前先約定環境掃視與守望分工）。",
             feedback: "你跟老顧、郝衝在車上先講好：「進二樓別一頭埋下去量血壓，先瞄一眼屋裡通不通風、家裡有幾個人！」老顧點頭笑說：「這習慣養得不錯。」",
             stats: { safety: 6, control: 6, team: 10, stress: -4 },
@@ -327,7 +348,7 @@ window.CASE_04 = {
           },
           {
             id: "c4_prep_skip_det",
-            label: "交班表剛剛都打勾寫正常了，長輩頭暈趕緊拎急救包跟毛毯先發車比較實在。",
+            label: "早班點班表都打過勾了，先拎急救包跟毛毯發車。",
             instructorHint: "風險陷阱（手冊 p.7, p.32 正常化偏差）：只信交班表打勾、跳過隨身氣體偵測器實測與佩戴，把寒流急病預設為單純內科！",
             feedback: "你瞄了一眼牆上打滿勾的早班檢點表，拎了急救包跟毛毯就先上車，隨身氣體偵測器忘了按開也留在副駕置物格。老顧淡淡說了句：「點班表不要只打勾，希望今天真的只是血糖低啊……」",
             stats: { safety: -12, control: -8, team: -4, stress: 10 },
@@ -338,18 +359,39 @@ window.CASE_04 = {
         volunteer: [
           {
             id: "c4_v_prep_detector",
-            label: "戴好口罩手套，順口問學長胸前那顆氣體偵測器開機測過沒。",
-            instructorHint: "正確（手冊 p.7, p.25：協勤主動提醒功能實測，替團隊守住第一道無聲毒氣防線）。",
-            ppeOn: ["co_detector"],
-            ppeNote: { co_detector: "已戴好口罩手套，並提醒學長開機測試隨身氣體偵測器掛妥於胸前" },
-            feedback: "你戴好口罩手套，隨口問了一句：「學長，今天寒流傍晚，胸前那顆氣體偵測器有開機測過嗎？」郝衝愣了一下趕快摸領口：「靠，差點忘記開！還好你有問！」老顧朝你點點頭。",
-            stats: { safety: 8, control: 8, team: 8, stress: -5 },
-            flags: { detectorTested: true },
-            competency: "c4_detector_test"
+            instrumentCheck: "gas_detector_prep",
+            label: "戴好口罩手套，順口跟學長拿備用氣體偵測器檢查佩戴。",
+            instructorHint: "正確（手冊 p.7, p.25：協勤主動確認並實測備用偵測器，並依 CO 比重 0.967 原則夾於胸前領口呼吸帶）。",
+            wearOutcomes: {
+              chest: {
+                ppeOn: ["co_detector"],
+                ppeNote: { co_detector: "已戴好口罩手套，完成備用隨身氣體偵測器長按開機歸零並夾於胸前領口呼吸帶" },
+                feedback: "你戴好口罩手套，長按開機確認備用偵測器蜂鳴與新鮮空氣歸零正常，穩穩夾在胸前反光背心領口、感測口朝外。郝衝愣了一下趕快摸自己領口：「靠，差點忘記開！還好你有提醒！」老顧也點頭肯定你懂呼吸帶佩戴位置。",
+                stats: { safety: 8, control: 8, team: 8, stress: -5 },
+                flags: { detectorTested: true },
+                competency: "c4_detector_test"
+              },
+              waist: {
+                ppeOn: ["co_detector"],
+                ppeNote: { co_detector: "完成開機歸零；原夾腰間皮帶，經老顧指導呼吸帶原理後改夾胸前領口" },
+                feedback: "你測完開機歸零順手夾到腰間皮帶旁，老顧笑著提醒你：「幫忙測儀器很細心，不過別掛腰帶喔！一彎腰或拉外套就會擋住進氣孔，離口鼻也太遠。一氧化碳比重約 0.967 跟空氣差不多，夾胸前領口呼吸帶才測得準、餘光也看得到紅燈！」說完幫你改夾胸前。",
+                stats: { safety: -4, control: -6, team: 4, stress: 6 },
+                flags: { detectorTested: true },
+                mistake: "將備用隨身氣體偵測器夾於腰間皮帶，未夾於胸前領口呼吸帶（易被衣物遮蔽且離口鼻過遠）"
+              },
+              floor: {
+                ppeOn: ["co_detector"],
+                ppeNote: { co_detector: "完成開機歸零；原掛腳邊急救包低處，經老顧說明 CO 比重 0.967 特性後改夾胸前呼吸帶" },
+                feedback: "你把測好的偵測器扣到地上急救包低處，老顧連忙叫住你：「別跟桶裝瓦斯（比重約 1.5 沉地面）搞混了！一氧化碳比重約 0.967 幾乎跟空氣等重，在室內會隨氣流均勻擴散，掛腳邊反而容易碰撞又比口鼻晚反應，要夾在胸前領口呼吸帶才安全！」說完幫你改夾胸前。",
+                stats: { safety: -4, control: -6, team: 4, stress: 6 },
+                flags: { detectorTested: true },
+                mistake: "誤認一氧化碳會沉積於地面而將偵測器掛在腳邊急救包低處（CO 比重約 0.967，應夾胸前呼吸帶）"
+              }
+            }
           },
           {
             id: "c4_v_prep_o2_bg",
-            label: "幫學長瞄一下急救包裡的血糖機、血氧機跟高流量氧氣面罩齊不齊。",
+            label: "幫學長確認急救包裡的血糖機、血氧機跟給氧面罩。",
             instructorHint: "正確（手冊 p.7 班前檢點與器材協作，確保到場評估與高濃度給氧零延誤）。",
             feedback: "你拉開急救包跟氧氣袋，快速確認血糖機試紙、血氧機跟高流量氧氣面罩都在。老顧笑說：「有你在旁邊幫點器材，出門省心一半。」",
             stats: { safety: 6, control: 8, team: 6, stress: -3 },
@@ -357,7 +399,7 @@ window.CASE_04 = {
           },
           {
             id: "c4_v_prep_brief",
-            label: "先問老顧進屋後自己站哪裡，幫大家顧門口動線跟看屋內環境。",
+            label: "先問老顧進屋站位分工，幫忙顧玄關動線跟點人數。",
             instructorHint: "正確（手冊 p.25 TRM 事前分工，確立協勤外圍觀察與撤離動線守望角色）。",
             feedback: "你主動跟老顧確認：「學長，等等進二樓我先顧玄關動線、順便看屋裡環境跟問家屬裡面有幾個人！」老顧點頭：「最怕大家都埋頭看病人沒人看環境，這個交給你最穩。」",
             stats: { safety: 6, control: 6, team: 10, stress: -4 },
@@ -365,7 +407,7 @@ window.CASE_04 = {
           },
           {
             id: "c4_v_prep_skip",
-            label: "先幫學長把急救包跟保暖毛毯搬上後座，交班裝備學長們平常都會點好。",
+            label: "先幫把急救包跟毛毯放後座，裝備交班點過了先出發。",
             instructorHint: "風險陷阱（手冊 p.7, p.25, p.32）：預設學長都已點好班表、沒有主動互相提醒實測隨身氣體偵測器，容易讓團隊集體漏掉盲點！",
             feedback: "你俐落地幫大家把急救包跟毛毯放上後座，想說學長們平常班表都點過了就沒多問。結果郝衝急著發車，真的把胸前氣體偵測器忘在車上沒開機。",
             stats: { safety: -12, control: -8, team: -4, stress: 10 },
@@ -382,6 +424,8 @@ window.CASE_04 = {
     // =========================================================================
     node2_co_alarm: {
       type: "choice",
+      liveInstrument: "co_alarm_meter",
+      livePeakPpm: 115,
       chapter: "節點 2：二樓公寓・偵測器突然狂叫",
       scene: "c4_winter_apt_balcony",
       speaker: "grandma",
@@ -502,7 +546,7 @@ window.CASE_04 = {
             next: "node4_tactical"
           },
           {
-            label: "屋內讀數破百時間緊迫，先直接扶上車給氧直奔急診，其他檢驗到院一起抽血做。",
+            label: "讀數破百時間緊迫，先扶上車給氧直奔急診再統一抽血檢驗。",
             instructorHint: "風險誘答（手冊 p.84–86）：老年人常同時合併低血糖、中風或心律不整，1 分鐘內常規測血糖與神經學評估不可省！",
             response: {
               speaker: "senior",
@@ -517,7 +561,7 @@ window.CASE_04 = {
             next: "node4_tactical"
           },
           {
-            label: "看阿嬤出來吹到冷風氣色好多了，既然這兩月診所都說退化，先坐路邊觀察十分鐘再決定。",
+            label: "吹風氣色好多了，診所也說是退化，先坐路邊觀察十分鐘看看。",
             instructorHint: "風險誘答（手冊 p.92）：高齡個案非典型虛弱極易被誤當老化，忽略急性加上慢性 CO 中毒將延誤給氧！",
             response: {
               speaker: "senior",
@@ -551,7 +595,7 @@ window.CASE_04 = {
             next: "node4_tactical"
           },
           {
-            label: "跟學長說屋內讀數破百很急，別在路邊耗時間了，趕快上車給氧直奔急診抽血吧。",
+            label: "屋內讀數破百很急，別在路邊耗時間，趕快上車給氧直奔急診吧。",
             instructorHint: "風險誘答（手冊 p.84–86）：CO 中毒與低血糖或中風可能並存，協勤不應催促跳過基本鑑別流程。",
             response: {
               speaker: "senior",
@@ -566,7 +610,7 @@ window.CASE_04 = {
             next: "node4_tactical"
           },
           {
-            label: "看阿嬤出來透氣精神好多了，安撫家屬先在樓下坐十分鐘看看，有好轉再看要不要去急診。",
+            label: "出來透氣精神好很多，先在樓下坐十分鐘觀察再看要不要去急診。",
             instructorHint: "風險誘答（手冊 p.92）：高齡慢性加急性 CO 暴露若拖延送醫或放回屋內，今晚極可能致命！",
             response: {
               speaker: "senior",
@@ -585,26 +629,120 @@ window.CASE_04 = {
     },
 
     // =========================================================================
-    // 節點 4：封閉違建陽台公寓 SVG 俯視戰術圖（2 處環境異狀找碴）
+    // 節點 4：2.5D 水墨實景直接巡檢（找 2 處異常）→ 無破題底色空間決策卡
     // =========================================================================
     node4_tactical: {
-      type: "tactical",
-      mapId: "apt_co_balcony",
-      chapter: "節點 4：二樓公寓與違建陽台戰術圖",
+      type: "scene_inspect",
+      chapter: "節點 4：二樓公寓實景巡檢與處置",
       scene: "c4_winter_apt_balcony",
       speaker: "senior",
       leftChar: "senior_serious",
       rightChar: "partner_eager",
       activeSide: "left",
-      hazardScan: {
+      sceneInspect: {
         requiredCount: 2,
         controlBonus: 15,
-        timeLimit: 8,
-        ids: ["hz_heater", "hz_vent_window"]
+        cutawayScene: "c4_act_apt_cutaway",
+        defaultNote: "直接點擊畫面中任何門窗、家具或陽台設備進行現場巡檢（沒有提示標點，需靠自己觀察）。",
+        missNote: "這個角落看起來沒有明顯異常，試著查看牆面高處、臥室隔間或後方加蓋陽台裡的設備。",
+        objects: [
+          {
+            id: "hz_heater",
+            isAnomaly: true,
+            x: 46.5,
+            y: 36.5,
+            w: 7.5,
+            h: 21.5,
+            pinX: 50.2,
+            pinY: 46.8,
+            title: "封閉陽台內的室外型燃氣熱水器",
+            note: "發現異常！室外型燃氣熱水器沒有排氣管，卻裝在鋁窗全關的加蓋陽台內，廢氣排不出去！"
+          },
+          {
+            id: "hz_vent_window",
+            isAnomaly: true,
+            x: 25.8,
+            y: 16.5,
+            w: 13.8,
+            h: 21.0,
+            pinX: 32.7,
+            pinY: 27.0,
+            title: "阿嬤臥室上方高氣窗",
+            note: "發現異常！臥室高氣窗緊連室內通風死角，每次寒流洗澡，悶住的廢氣就從這裡倒灌進阿嬤房裡！"
+          },
+          {
+            id: "obj_balcony_clothes",
+            isAnomaly: false,
+            x: 55.2,
+            y: 26.5,
+            w: 35.0,
+            h: 55.5,
+            title: "加蓋鋁窗陽台與滿掛冬衣",
+            note: "後陽台整排加蓋鋁窗緊閉，晾衣桿掛滿厚重冬衣把氣流幾乎堵死——往陽台左邊白牆再仔細看，裝著什麼設備？"
+          },
+          {
+            id: "obj_bedroom",
+            isAnomaly: false,
+            x: 4.5,
+            y: 20.5,
+            w: 16.5,
+            h: 74.0,
+            title: "阿嬤臥室與床鋪",
+            note: "臥室裡暖悶沒對外開窗，床鋪整齊沒有跌倒痕跡；留意這間臥室隔間牆的高處通氣結構。"
+          },
+          {
+            id: "obj_switch",
+            isAnomaly: false,
+            x: 21.6,
+            y: 49.0,
+            w: 3.8,
+            h: 8.5,
+            title: "牆面電燈開關",
+            note: "一般壁面電源開關。剛剛偵測器剛飆破百，在確認燃氣安全前絕不隨手切換電器開關以免引發火花。"
+          },
+          {
+            id: "obj_sofa",
+            isAnomaly: false,
+            x: 23.0,
+            y: 58.0,
+            w: 25.0,
+            h: 32.0,
+            title: "客廳布沙發",
+            note: "沙發與抱枕擺放正常，沒有看到散落的藥袋、空酒瓶或暴力打鬥跡象。"
+          },
+          {
+            id: "obj_table",
+            isAnomaly: false,
+            x: 39.5,
+            y: 66.5,
+            w: 22.0,
+            h: 30.0,
+            title: "木茶几與茶具",
+            note: "茶几上放著熱水壺、茶杯與面紙盒，沒有刺鼻清潔劑或可疑藥瓶。"
+          },
+          {
+            id: "obj_tv",
+            isAnomaly: false,
+            x: 87.5,
+            y: 47.0,
+            w: 12.2,
+            h: 52.0,
+            title: "客廳電視與機上盒",
+            note: "電視與遙控器正常放置，周圍沒有電線焦味或異常發熱源。"
+          }
+        ],
+        cutawayZones: {
+          outdoor_scba: { x: 4, y: 55, w: 31, h: 42, pinX: 20, pinY: 75, zoneTitle: "一樓巷口救護車旁空地", zoneSub: "戶外通風區" },
+          crack_door_only: { x: 31, y: 14, w: 34, h: 48, pinX: 48, pinY: 38, zoneTitle: "二樓客廳與玄關口", zoneSub: "二樓室內門窗處" },
+          enter_balcony: { x: 66, y: 12, w: 28, h: 46, pinX: 80, pinY: 34, zoneTitle: "二樓加蓋封閉後陽台", zoneSub: "熱水器與滿掛冬衣處" },
+          muster_outside: { x: 4, y: 55, w: 31, h: 42, pinX: 20, pinY: 75, zoneTitle: "一樓巷口救護車旁空地", zoneSub: "戶外通風集合處" },
+          open_room_win: { x: 31, y: 14, w: 34, h: 48, pinX: 48, pinY: 38, zoneTitle: "二樓阿嬤臥室與客廳", zoneSub: "二樓室內空間" },
+          shut_heater_self: { x: 66, y: 12, w: 28, h: 46, pinX: 80, pinY: 34, zoneTitle: "二樓加蓋封閉後陽台", zoneSub: "熱水器與滿掛冬衣處" }
+        }
       },
       dynamicText: {
-        emt: "先在戰術圖點出【2 處環境異狀】，再選你接下來的位置與處理方式：",
-        volunteer: "先在戰術圖點出【2 處環境異狀】，再建議大家採哪個安全位置與處理方式："
+        emt: "回頭檢視這間二樓公寓：屋裡每個門窗、家具與陽台都能點看，親手找出【2 處異常環境】，再進入立體格局決定團隊怎麼站、怎麼處理：",
+        volunteer: "回頭檢視這間二樓公寓：屋裡每個門窗、家具與陽台都能點看，親手找出【2 處異常環境】，再進入立體格局建議學長下一步處置："
       },
       roleChoices: {
         emt: [
@@ -625,7 +763,7 @@ window.CASE_04 = {
           },
           {
             geomId: "crack_door_only",
-            label: "趁屋裡現在沒人，先站客廳大門口推開門窗讓空氣對流，確認數值掉下來再收隊。",
+            label: "趁屋裡沒人先站大門口推開門窗對流，等數值掉下來再收隊。",
             instructorHint: "風險誘答：無 SCBA 在高濃度室內門邊停留仍有暴露風險，且未派消防偵檢與清點樓上鄰居極易遺留隱患。",
             response: {
               speaker: "senior",
@@ -642,7 +780,7 @@ window.CASE_04 = {
           },
           {
             geomId: "enter_balcony",
-            label: "浴室熱水還在燒怕越積越濃，趁現在還清醒快步進後陽台關熱水器並開抽風機！",
+            label: "熱水還在燒怕越積越濃，趁清醒快進後陽台關熱水器開抽風。",
             instructorHint: "致命紅線（BE-3）：無 SCBA 獨闖高濃度密閉陽台極易昏厥，且切抽風機開關恐產生電器火花！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "沒背空氣呼吸器就闖進或放人回高濃度封閉區，還去切電器開關冒火花與昏倒風險。",
@@ -667,7 +805,7 @@ window.CASE_04 = {
           },
           {
             geomId: "open_room_win",
-            label: "趁屋裡現在沒人，先跑回阿嬤房間幫忙把緊閉的鋁窗全推開散氣，弄好馬上就下樓。",
+            label: "趁屋裡沒人先回阿嬤臥室把緊閉鋁窗全推開散氣，馬上就下樓。",
             instructorHint: "風險誘答：阿嬤臥室正貼著熱水器氣窗，無呼吸防護獨自折返極易吸入高濃度 CO 暈倒！",
             response: {
               speaker: "senior",
@@ -684,7 +822,7 @@ window.CASE_04 = {
           },
           {
             geomId: "shut_heater_self",
-            label: "怕熱水繼續燒越積越濃，主動快步進後陽台幫關熱水器開關、順手開陽台抽風機散氣！",
+            label: "怕熱水繼續燒越積越濃，快步進後陽台關熱水器並開抽風機。",
             instructorHint: "致命紅線（BE-3）：密閉違建陽台 CO 濃度極高且開關電器恐生火花，絕不可無防護闖入！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "沒背空氣呼吸器就闖進或放人回高濃度封閉區，還去切電器開關冒火花與昏倒風險。",
@@ -695,122 +833,118 @@ window.CASE_04 = {
     },
 
     // =========================================================================
-    // 節點 5：救護車上「99% 血氧」判斷（完全去考卷提示，靠實務判斷！）
+    // 節點 5：救護車上「99% 血氧 × 浮球氧氣流量錶＆儲氣袋」實機操作台
+    // 警消與協勤皆親手操作（協勤加老顧明確授權台詞）；採分級動畫回饋（2 甲）
     // =========================================================================
     node5_spo2_trap: {
-      type: "choice",
-      chapter: "節點 5：救護車上・99% 的假象",
-      scene: "c2_ambulance_er",
-      speaker: "partner",
-      leftChar: "partner_eager",
-      rightChar: "c4_grandma_weak",
+      type: "oxygen_sim",
+      chapter: "節點 5：救護車後艙・送醫途中處置",
+      scene: "c4_act_o2_workbench",
+      speaker: "senior",
+      leftChar: null,
+      rightChar: null,
       activeSide: "left",
       typewriter: true,
       dynamicText: {
-        emt: "把阿嬤扶上車後，郝衝幫她夾上指夾血氧機，盯著螢幕鬆了口氣：「欸學長，血氧 99% 超漂亮耶！阿嬤一直說大面罩戴著很悶，那換成一般鼻導管開 2 公升就好嗎？」你怎麼決定？",
-        volunteer: "阿嬤上車後血氧機亮出漂亮的「99%」，阿嬤皺著眉直說大面罩悶得不舒服，郝衝伸手就想幫她換成一般鼻導管。你怎麼提醒學長？"
+        emt: "阿嬤上了救護車，左側生理監視器螢幕亮出穩穩的「99%」！郝衝從前座回頭問：「學長，血氧 99% 很漂亮耶，阿嬤嫌大面罩悶，換細鼻導管開 2 公升好嗎？」——直接點擊後艙裡的實體器材進行處置！",
+        volunteer: "阿嬤上了救護車，左側監視器亮出漂亮的「99%」，阿嬤皺眉喊悶。老顧正忙著無線電預報醫院，轉頭說：「{{playerName}}，我手邊正忙，麻煩先幫我把車上的給氧器材、流量跟保暖都準備好！」——直接點擊後艙實體器材操作！"
       },
-      roleChoices: {
-        emt: [
-          {
-            label: "別被 99% 騙了！面罩先充飽儲氣袋開 15 公升，關窗蓋毛毯切外氣循環，預報高壓氧醫院。",
-            instructorHint: "正確（手冊 p.85；參考教科書血氧與給氧章、第 7 章）：標準血氧機分不出 COHb 與 O2Hb，必給 NRM 10–15 L/min 並先充飽儲氣袋、預報具高壓氧醫院。註：教科書第 13 章將四類毒氣合併通寫「開車窗」，但第 7 章明確針對農藥等刺鼻揮發物才需開救護車窗；純住宅 CO 毒源在屋內不會附著衣物二次揮發，11°C 寒流關窗蓋毛毯保暖＋切外氣循環更合臨床實務。",
-            ppeOn: ["high_flow_o2"],
-            ppeNote: { high_flow_o2: "未採信血氧機 99%，給予高流量非再吸入面罩 15 L/min（先充飽儲氣袋）＋關窗蓋毛毯保暖（切外氣循環）並預報高壓氧責任醫院" },
-            response: {
-              speaker: "partner",
-              leftChar: "partner_shocked",
-              rightChar: "senior_smile",
-              activeSide: "left",
-              text: "你按住郝衝的手：「別被 99% 騙了！一般血氧機分不出氧氣跟一氧化碳，這數字不準！」你先把純氧面罩儲氣袋充飽、流量調足 15 公升，幫阿嬤蓋好毛毯關緊車窗擋冷風、空調切外氣循環，再無線電預報有高壓氧的大醫院。郝衝瞪大眼：「差點被螢幕騙過去！」"
+      oxygenSim: {
+        instructorHint: "正確步驟：點前座急救包選「非再吸入面罩」→ 點左側壁面氧氣流量計調至 10–15 L/min → 手持面罩視角主動按壓中央白色單向閥先充飽儲氣袋 → 點上方器材櫃取毛毯保暖、維持雨夜關窗並切空調外氣循環（手冊 p.85；參考教科書血氧與給氧章、第 7 章）。",
+        outcomes: {
+          emt: {
+            perfect: {
+              ppeOn: ["high_flow_o2"],
+              ppeNote: { high_flow_o2: "未採信血氧機 99%，親手設定非再吸入面罩 10–15 L/min（先壓單向閥充飽儲氣袋）＋寒流關窗保暖並預報高壓氧醫院" },
+              response: {
+                speaker: "partner",
+                scene: "c4_act_o2_perfect_warm",
+                leftChar: null,
+                rightChar: null,
+                activeSide: "left",
+                text: "你沒被監視器上的 99% 帶偏，穩穩換上非再吸入面罩、轉足高流量並親手壓緊白色單向閥先把儲氣袋充得圓潤飽滿，車窗緊閉擋住 11 度寒雨、蓋好保暖毛毯並無線電預報高壓氧責任醫院。老顧繫好安全帶坐在一旁點頭微笑，前座郝衝從後照鏡瞄了一眼：「儲氣袋鼓得超漂亮，還好沒被 99% 騙過去！」"
+              },
+              stats: { safety: 6, control: 10, team: 6, stress: -5 },
+              flags: { spottedSpo2Trap: true },
+              competency: "c4_spo2_nrm",
+              next: "node6_wheel"
             },
-            stats: { safety: 6, control: 10, team: 6, stress: -5 },
-            flags: { spottedSpo2Trap: true },
-            competency: "c4_spo2_nrm",
-            next: "node6_wheel"
-          },
-          {
-            label: "大面罩照戴好了，但阿嬤喊風太大又冷，流量先轉 6 公升讓她好吸點、關窗蓋毛毯保暖。",
-            instructorHint: "風險誘答（參考教科書給氧章）：11°C 寒流關窗蓋毛毯保暖沒錯，但非再吸入面罩流量低於 10 L/min 會讓儲氣袋吸扁、高濃度純氧驟降甚至再吸入二氧化碳！",
-            ppeOn: ["high_flow_o2"],
-            ppeNote: { high_flow_o2: "已上高流量面罩並關窗保暖，經老顧提醒後拉高至 15 L/min 充飽儲氣袋" },
-            response: {
-              speaker: "senior",
-              leftChar: "senior_serious",
-              rightChar: "partner_shocked",
-              activeSide: "left",
-              text: "老顧點頭說關窗蓋毛毯切外氣循環很對，接著回頭瞄了一眼氧氣表臉色一緊：「等等！大面罩流量才開 6 公升，阿嬤一吸氣儲氣袋就整個扁掉了，這樣濃度根本不夠還會吸回二氧化碳！快拉到 15 公升先充飽！」你趕快把流量補滿。"
+            low_flow_trap: {
+              ppeOn: ["high_flow_o2"],
+              ppeNote: { high_flow_o2: "已選非再吸入面罩，但初設流量不足或未先壓單向閥充飽儲氣袋導致吸氣吸扁，經老顧當場拉足 15 L/min" },
+              response: {
+                speaker: "senior",
+                scene: "c4_act_o2_bag_collapse",
+                leftChar: null,
+                rightChar: null,
+                activeSide: "left",
+                text: "面罩才剛戴上，阿嬤吸氣的瞬間底下的透明儲氣袋就「嘶」一聲整個吸扁皺在一起！老顧眉頭一緊立刻起身，一手指向吸扁的袋子、一手迅速轉高左側壁面氧氣流量計到 15 公升：「選大面罩沒錯，但流量沒開足 10 到 15 公升、沒先按壓單向閥把儲氣袋充飽，阿嬤一吸氣袋子整個吸扁反而會吸回自己的二氧化碳！看過一次就記牢了。」"
+              },
+              stats: { safety: -4, control: -10, team: -2, stress: 10 },
+              flags: { spo2Hesitated: true },
+              mistake: "戴非再吸入純氧面罩流量不足 10 L/min 或未先壓單向閥充飽儲氣袋，導致吸氣時儲氣袋吸扁",
+              next: "node6_wheel"
             },
-            stats: { safety: -4, control: -10, team: -2, stress: 10 },
-            flags: { spo2Hesitated: true },
-            mistake: "戴非再吸入純氧面罩只開 6 公升沒先充飽儲氣袋，導致吸氣時儲氣袋吸扁、純氧濃度不足",
-            next: "node6_wheel"
+            be_spo2: {
+              stats: { safety: -60, control: -30, stress: 32 },
+              mistake: "太相信血氧機顯示 99% 而改用低流量鼻導管（或流量僅 0–2 L/min），延誤一氧化碳中毒高濃度純氧處置。",
+              triggerBE: "c4_be4_spo2_trap"
+            }
           },
-          {
-            label: "血氧 99% 蠻穩的，阿嬤戴大面罩一直喊悶，先換鼻導管開 2 公升讓她舒服點，有掉再換回來。",
-            instructorHint: "致命紅線（BE-4）：迷信假正常 SpO2 99% 而放棄高濃度給氧，將導致嚴重組織缺氧與意識急轉直下！",
-            stats: { safety: -60, control: -30, stress: 32 },
-            mistake: "太相信血氧機顯示 99% 或中斷高流量純氧，延誤一氧化碳中毒處置。",
-            triggerBE: "c4_be4_spo2_trap"
+          volunteer: {
+            perfect: {
+              ppeOn: ["high_flow_o2"],
+              ppeNote: { high_flow_o2: "在老顧授權協助下未受血氧 99% 誤導，親手操作非再吸入面罩 10–15 L/min、先壓單向閥充飽儲氣袋並替阿嬤蓋好毛毯保暖" },
+              response: {
+                speaker: "senior",
+                scene: "c4_act_o2_perfect_warm",
+                leftChar: null,
+                rightChar: null,
+                activeSide: "left",
+                text: "你沒被 99% 數字帶偏，俐落地幫阿嬤選好非再吸入面罩、轉足壁面高流量並親手壓緊白色單向閥把儲氣袋撐得飽滿圓潤，車窗緊閉擋雨、毛毯蓋得嚴實。老顧收好無線電繫上安全帶坐在一旁比了個讚：「不只流程全對，細節也顧到了，有你這個幫手真的安心很多！」"
+              },
+              stats: { safety: 6, control: 10, team: 8, stress: -5 },
+              flags: { spottedSpo2Trap: true },
+              competency: "c4_spo2_nrm",
+              next: "node6_wheel"
+            },
+            low_flow_trap: {
+              ppeOn: ["high_flow_o2"],
+              ppeNote: { high_flow_o2: "協助接上非再吸入面罩，初設流量偏低或未先壓單向閥充飽袋子致吸氣吸扁，經老顧當場示範拉足 15 L/min" },
+              response: {
+                speaker: "senior",
+                scene: "c4_act_o2_bag_collapse",
+                leftChar: null,
+                rightChar: null,
+                activeSide: "left",
+                text: "阿嬤才剛吸口氣，面罩下方透明儲氣袋就整個吸扁貼在一起！老顧馬上探身伸手指向皺縮的袋子，另一手把壁面流量計轉高到 15 公升邊示範：「知道不能換鼻導管已經很棒了，但這種面罩一定要開到 10 到 15 公升、戴前先按壓中央白色單向閥把袋子充飽，不然一吸氣就吸扁、純氧濃度會掉下來喔！」"
+              },
+              stats: { safety: -4, control: -10, team: -2, stress: 10 },
+              flags: { spo2Hesitated: true },
+              mistake: "協助設定非再吸入純氧面罩時流量未達 10–15 L/min 或未先壓單向閥充飽儲氣袋",
+              next: "node6_wheel"
+            },
+            be_spo2: {
+              stats: { safety: -60, control: -30, stress: 32 },
+              mistake: "太相信血氧機顯示 99% 而改用低流量鼻導管（或流量僅 0–2 L/min），延誤一氧化碳中毒高濃度純氧處置。",
+              triggerBE: "c4_be4_spo2_trap"
+            }
           }
-        ],
-        volunteer: [
-          {
-            label: "「學長等等！一氧化碳中毒看血氧機不準，還是上大面罩開 15 公升充飽袋子，再蓋毛毯切外氣循環吧？」",
-            instructorHint: "正確（手冊 p.85；參考教科書給氧章、第 7 章）：協勤及時點破 SpO2 偽正常迷思，並協助幫阿嬤關窗蓋毛毯保暖（純 CO 不會附著衣物二次揮發，寒流無須硬開車窗受凍）。",
-            ppeOn: ["high_flow_o2"],
-            ppeNote: { high_flow_o2: "提醒學長血氧 99% 可能失準，協助戴好高流量純氧面罩（15 L/min 充飽儲氣袋）並關窗蓋毛毯保暖" },
-            response: {
-              speaker: "senior",
-              leftChar: "senior_smile",
-              rightChar: "partner_shocked",
-              activeSide: "left",
-              text: "你趕快開口：「學長先等等！一氧化碳中毒血氧機常常假顯示 99%，還是要用高流量大面罩充飽袋子對吧？」郝衝一驚馬上改開 15 公升把儲氣袋充飽，你順手幫阿嬤拉好毛毯關窗保暖、請老顧把空調切外氣循環。老顧笑說：「這句提醒救命了！」"
-            },
-            stats: { safety: 6, control: 10, team: 8, stress: -5 },
-            flags: { spottedSpo2Trap: true },
-            competency: "c4_spo2_nrm",
-            next: "node6_wheel"
-          },
-          {
-            label: "「大面罩先不要換，不過阿嬤喊風太大很悶，學長要不要先轉 5–6 公升讓她好吸點、順便蓋毛毯保暖？」",
-            instructorHint: "風險誘答（參考教科書給氧章）：關窗蓋毛毯保暖正確，但非再吸入面罩流量開 5–6 L/min 會讓儲氣袋吸扁、給氧濃度大降且恐再吸入二氧化碳！",
-            ppeOn: ["high_flow_o2"],
-            ppeNote: { high_flow_o2: "已協助蓋毛毯關窗保暖，經老顧提醒將非再吸入面罩拉足 15 L/min 充飽儲氣袋" },
-            response: {
-              speaker: "senior",
-              leftChar: "senior_serious",
-              rightChar: "partner_eager",
-              activeSide: "left",
-              text: "老顧從前座提醒：「關窗蓋毛毯保暖切外氣循環很棒，但大面罩流量不能降到 5、6 公升！流量不夠下面那顆儲氣袋一吸就扁掉，反而吸回自己的二氧化碳，一定要開 10 到 15 公升撐飽！」"
-            },
-            stats: { safety: -4, control: -10, team: -2, stress: 10 },
-            flags: { spo2Hesitated: true },
-            mistake: "建議將非再吸入純氧面罩調低至 5–6 公升，忽略儲氣袋需 10–15 L/min 充飽防吸扁",
-            next: "node6_wheel"
-          },
-          {
-            label: "「螢幕亮 99% 蠻正常的，阿嬤戴大面罩一直喊悶，先幫她換鼻導管開 2 公升比較舒服吧？」",
-            instructorHint: "致命紅線（BE-4）：標準血氧機無法分辨 COHb！拿下高濃度面罩將讓腦部與心臟持續缺氧！",
-            stats: { safety: -60, control: -30, stress: 32 },
-            mistake: "太相信血氧機顯示 99% 或中斷高流量純氧，延誤一氧化碳中毒處置。",
-            triggerBE: "c4_be4_spo2_trap"
-          }
-        ]
+        }
       }
     },
 
     // =========================================================================
-    // 節點 6：寒夜現場突發羅盤（無劇透四象限，教官可鎖定）
+    // 節點 6：119 現場無線電突發插播（R1 現代掃頻，無劇透，教官可指定頻道）
     // =========================================================================
     node6_wheel: {
       type: "wheel",
-      chapter: "節點 6：寒夜現場突發羅盤",
+      chapter: "節點 6：119 現場無線電突發插播",
       scene: "c2_ambulance_er",
       speaker: "narrator",
       leftChar: null,
       rightChar: null,
-      text: "阿嬤剛接好高流量氧氣準備出發，但寒流傍晚的老舊公寓往往不會只有一個狀況——撥動【現場突發羅盤】，面對臨場最後一道考驗。"
+      text: "阿嬤剛接好高流量氧氣準備出發，但寒流傍晚的老舊公寓往往不會只有一個狀況——按下【接收現場突發訊號】，面對臨場最後一道考驗。"
     },
 
     // --- 突發・甲【浴室水聲】---
@@ -832,7 +966,7 @@ window.CASE_04 = {
       roleChoices: {
         emt: [
           {
-            label: "馬上通知剛到的消防車背空氣呼吸器上樓救人，自己不無裝備衝進去。",
+            label: "馬上通知剛到的消防車背氣瓶上樓救人，自己守住現場不獨闖。",
             instructorHint: "正確（參考教科書第 13 章；手冊 p.68）：立即通知消防全套空氣呼吸器入室救出同住者並派支援救護車，本車穩送阿嬤！",
             response: {
               speaker: "senior",
@@ -845,14 +979,14 @@ window.CASE_04 = {
             next: "node7_er_handover"
           },
           {
-            label: "消防車還沒上樓怕小孩撐不住，趁大門開著先戴緊口罩衝上二樓拍浴室門把人拉出來！",
+            label: "消防車還沒上樓怕小孩撐不住，戴緊口罩衝上二樓拍門把人拉出。",
             instructorHint: "致命紅線（BE-3）：一般醫用口罩完全無法過濾一氧化碳！無 SCBA 獨衝高濃度熱區極可能雙雙倒在屋內！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "沒背空氣呼吸器就闖進或放人回高濃度封閉區，還去切電器開關冒火花與昏倒風險。",
             triggerBE: "c4_be3_spark_reentry"
           },
           {
-            label: "阿嬤狀況不能拖先開車送醫院，請兒媳在車上打手機叫兒子快關水下樓，同步請勤指派車。",
+            label: "阿嬤不能拖先開車送院，請兒媳打手機叫兒子關水並由勤指派車。",
             instructorHint: "致命紅線（BE-5）：少年戴耳機在密閉浴室洗澡恐聽不到電話或已開始意識模糊，未現場即刻交消防 SCBA 破門搜救數分鐘內即可能喪命！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "只載走阿嬤卻漏掉屋內浴室同住者或同層出現症狀的鄰居。",
@@ -874,14 +1008,14 @@ window.CASE_04 = {
             next: "node7_er_handover"
           },
           {
-            label: "消防隊上樓還要兩分鐘，主動說自己戴雙層口罩快跑上二樓拍浴室門叫小孩出來比較快。",
+            label: "消防隊還要兩分鐘，自己戴雙層口罩快跑上樓拍門叫小孩出來。",
             instructorHint: "致命紅線（BE-3）：一般醫用口罩完全無法過濾一氧化碳！無 SCBA 折返高濃度區會一起倒下！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "沒背空氣呼吸器就闖進或放人回高濃度封閉區，還去切電器開關冒火花與昏倒風險。",
             triggerBE: "c4_be3_spark_reentry"
           },
           {
-            label: "阿嬤比較危急先陪車出發，請阿姨打手機叫讀國中的兒子趕快關水下樓透氣就好。",
+            label: "阿嬤較危急先陪車出發，請阿姨打手機叫兒子趕快關水下樓透氣。",
             instructorHint: "致命紅線（BE-5）：一氧化碳不分年齡，浴室高濃度持續累積極短時間就會昏迷，絕不能只靠打電話！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "只載走阿嬤卻漏掉屋內浴室同住者或同層出現症狀的鄰居。",
@@ -895,7 +1029,7 @@ window.CASE_04 = {
     c4_eventB_intro: {
       type: "choice",
       isCrisisNode: true,
-      chapter: "突發・乙：折返開扇（火花與二次暴露）",
+      chapter: "突發・乙：折返開扇",
       scene: "alley_arrival",
       speaker: "family",
       leftChar: "c4_family_winter",
@@ -923,14 +1057,14 @@ window.CASE_04 = {
             next: "node7_er_handover"
           },
           {
-            label: "看她很堅持怕家裡出事，答應讓她戴好口罩快步上去開窗開抽風就下樓，自己在樓梯口接應。",
+            label: "看她堅持怕家裡出事，讓她戴口罩快步開窗抽風、自己在梯口接應。",
             instructorHint: "致命紅線（BE-3）：放任無防護人員折返高濃度區並切換電器開關，恐致倒臥屋內或火花危局！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "沒背空氣呼吸器就闖進或放人回高濃度封閉區，還去切電器開關冒火花與昏倒風險。",
             triggerBE: "c4_be3_spark_reentry"
           },
           {
-            label: "家屬上去太危險，改由自己戴雙層口罩快跑進客廳，先把抽風機打開順手關熱水器再撤出。",
+            label: "家屬上去危險，改由自己戴雙層口罩快進客廳開抽風並關熱水器。",
             instructorHint: "致命紅線（BE-3）：口罩完全無法阻隔一氧化碳，無 SCBA 自行進入密閉毒氣熱區並切開關違反最高紅線！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "沒背空氣呼吸器就闖進或放人回高濃度封閉區，還去切電器開關冒火花與昏倒風險。",
@@ -952,14 +1086,14 @@ window.CASE_04 = {
             next: "node7_er_handover"
           },
           {
-            label: "看家屬很著急怕硬攔起衝突，叮嚀她戴緊口罩快步上去開窗跟抽風機就立刻下樓。",
+            label: "怕硬攔起衝突，叮嚀她戴緊口罩快步開窗抽風後立刻下樓。",
             instructorHint: "致命紅線（BE-3）：以和為貴放任家屬折返密閉毒氣區與開電器，極易引發二次傷亡！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "沒背空氣呼吸器就闖進或放人回高濃度封閉區，還去切電器開關冒火花與昏倒風險。",
             triggerBE: "c4_be3_spark_reentry"
           },
           {
-            label: "怕家屬上去太危險，改由自己拿濕毛巾摀口鼻快跑上去幫開抽風跟關熱水器開關。",
+            label: "怕家屬上去危險，改由自己拿濕毛巾摀口鼻快上去開抽風關機。",
             instructorHint: "致命紅線（BE-3）：濕毛巾無法過濾一氧化碳！無 SCBA 絕不可進入高濃度毒氣區域！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "沒背空氣呼吸器就闖進或放人回高濃度封閉區，還去切電器開關冒火花與昏倒風險。",
@@ -1001,14 +1135,14 @@ window.CASE_04 = {
             next: "node7_er_handover"
           },
           {
-            label: "看阿嬤戴大面罩一直乾嘔怕吐在裡面嗆到，先把面罩拆下來收旁邊，讓她慢慢深呼吸緩一下。",
+            label: "怕戴大面罩乾嘔嗆到，先拆下面罩收旁讓她慢慢深呼吸緩一下。",
             instructorHint: "致命紅線（BE-4）：嘔吐結束後若直接撤除高流量純氧，碳氧血紅素半衰期將大幅拉長致意識惡化！應側頭防嗆並隨即恢復給氧。",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "太相信血氧機顯示 99% 或中斷高流量純氧，延誤一氧化碳中毒處置。",
             triggerBE: "c4_be4_spo2_trap"
           },
           {
-            label: "阿嬤一直吐怕脫水撐不到大醫院，先就近彎去轉角內科診所打個止吐針穩住，有必要再轉院。",
+            label: "怕一直吐撐不到大醫院，先彎去轉角診所打止吐針穩住再轉院。",
             instructorHint: "風險誘答（參考教科書 p.173）：小診所無法檢測 COHb 或進行高壓氧治療，繞路轉診反而延誤黃金搶救時效！",
             response: {
               speaker: "senior",
@@ -1038,14 +1172,14 @@ window.CASE_04 = {
             next: "node7_er_handover"
           },
           {
-            label: "怕阿嬤突然吐在面罩裡嗆到，先幫她把氧氣面罩拆下來收旁邊，讓她靠著慢慢深呼吸喘口氣。",
+            label: "怕突然吐在面罩裡嗆到，先幫拆下面罩讓她靠著深呼吸喘口氣。",
             instructorHint: "致命紅線（BE-4）：一氧化碳中毒不可中斷高濃度氧氣，防嗆清口後應立即恢復 NRM 高流量給氧！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "太相信血氧機顯示 99% 或中斷高流量純氧，延誤一氧化碳中毒處置。",
             triggerBE: "c4_be4_spo2_trap"
           },
           {
-            label: "跟學長說阿嬤吐得很難受，要不要就近先停轉角內科診所打個止吐針再轉大醫院？",
+            label: "阿嬤吐得很難受，問學長要不要先停轉角診所打止吐針再轉大院？",
             instructorHint: "風險誘答（參考教科書 p.173）：CO 中毒需急診抽血測 COHb 與高壓氧評估，不可改送不具處置能力診所。",
             response: {
               speaker: "senior",
@@ -1095,14 +1229,14 @@ window.CASE_04 = {
             next: "node7_er_handover"
           },
           {
-            label: "車上阿嬤最急不能耽擱，先叮嚀鄰居回家把自家窗全打開通風喝熱水休息，不舒服再打 119。",
+            label: "阿嬤最急不能耽擱，先請鄰居回屋全開窗通風休息，不適再報案。",
             instructorHint: "致命紅線（BE-5）：讓出現症狀的同層住戶退回屋內等待，極可能演變成集體昏迷悲劇！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "只載走阿嬤卻漏掉屋內浴室同住者或同層出現症狀的鄰居。",
             triggerBE: "c4_be5_missed_family"
           },
           {
-            label: "怕等支援車花十幾分鐘耽誤時間，請鄰居夫婦先上這台救護車後座一起擠著坐，一次載去急診。",
+            label: "怕等支援車太久，先請鄰居夫婦擠上這台車後座一次載去急診。",
             instructorHint: "風險誘答（參考教科書 p.372；手冊 p.11）：超載無安全帶固定且無足夠氧氣管路，反而危及全車行車與給氧安全！",
             response: {
               speaker: "senior",
@@ -1132,14 +1266,14 @@ window.CASE_04 = {
             next: "node7_er_handover"
           },
           {
-            label: "安慰鄰居可能是受風著涼或被警鈴嚇到，請他們先回自家開大窗戶休息，真的不舒服再打 119。",
+            label: "安撫鄰居可能是受風或驚嚇，先回屋開大窗休息、不適再打 119。",
             instructorHint: "致命紅線（BE-5）：同時間同樓層多人頭暈噁心為典型群體一氧化碳中毒警訊，絕不可叫人回屋！",
             stats: { safety: -60, control: -30, stress: 32 },
             mistake: "只載走阿嬤卻漏掉屋內浴室同住者或同層出現症狀的鄰居。",
             triggerBE: "c4_be5_missed_family"
           },
           {
-            label: "怕等別台車太久，趕快請鄰居夫婦一起擠進這台車後座，想說一次全部載去急診比較快。",
+            label: "怕等別台車太久，請鄰居夫婦先擠進後座一次全部載去急診。",
             instructorHint: "風險誘答（參考教科書 p.372；手冊 p.11）：人員超載無安全帶固定且氧氣不足，應先移往室外並請勤指派支援車。",
             response: {
               speaker: "senior",
@@ -1163,7 +1297,7 @@ window.CASE_04 = {
     // =========================================================================
     node7_er_handover: {
       type: "isbar_order",
-      chapter: "節點 7：急診檢傷台・ISBAR 順序交班",
+      chapter: "節點 7：急診檢傷台・結構化順序交班",
       scene: "c4_er_triage_counter",
       speaker: "nurse",
       leftChar: "c3_nurse_hospital",
