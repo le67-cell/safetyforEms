@@ -4193,7 +4193,7 @@
     }
     if (voiceToggleBtn && voiceToggleLbl && AUDIO && typeof AUDIO.isVoiceEnabled === "function") {
       const vOn = AUDIO.isVoiceEnabled();
-      voiceToggleLbl.textContent = vOn ? "人聲：開" : "人聲：關";
+      voiceToggleLbl.textContent = vOn ? "旁白：開" : "旁白：關";
       voiceToggleBtn.classList.toggle("is-voice-off", !vOn);
     }
     if (replayBtn) {
@@ -4523,7 +4523,7 @@
       }
       if ($("btn-nt-voice-toggle") && $("nt-voice-toggle-lbl")) {
         const vOn = p.voiceEnabled !== false;
-        $("nt-voice-toggle-lbl").textContent = vOn ? "人聲：開" : "人聲：關";
+        $("nt-voice-toggle-lbl").textContent = vOn ? "旁白：開" : "旁白：關";
         $("btn-nt-voice-toggle").classList.toggle("is-voice-off", !vOn);
       }
     }

@@ -168,13 +168,13 @@ window.GAME_CONFIG = {
       carry: "assets/sprites/emt_sp_carry.png"
     },
     sprites25dReady: {
-      idle: false,
-      run1: false,
-      run2: false,
-      kneel: false,
-      cpr1: false,
-      cpr2: false,
-      carry: false
+      idle: true,
+      run1: true,
+      run2: true,
+      kneel: true,
+      cpr1: true,
+      cpr2: true,
+      carry: true
     }
   },
 
@@ -308,7 +308,26 @@ window.GAME_CONFIG = {
     },
     defaultVoiceEnabled: true,
     defaultVoiceVolume: 0.90,
-    voiceClips: {}
+    voiceClips: {
+      "nt01_01": "assets/audio/voice/nt01_01.m4a",
+      "nt01_02": "assets/audio/voice/nt01_02.m4a",
+      "nt01_c1": "assets/audio/voice/nt01_c1.m4a",
+      "nt01_06": "assets/audio/voice/nt01_06.m4a",
+      "nt01_08": "assets/audio/voice/nt01_08.m4a",
+      "nt02_01": "assets/audio/voice/nt02_01.m4a",
+      "nt02_c1": "assets/audio/voice/nt02_c1.m4a",
+      "nt03_01": "assets/audio/voice/nt03_01.m4a",
+      "nt03_c1": "assets/audio/voice/nt03_c1.m4a",
+      "nt03_05": "assets/audio/voice/nt03_05.m4a",
+      "nt04_01": "assets/audio/voice/nt04_01.m4a",
+      "nt04_06": "assets/audio/voice/nt04_06.m4a",
+      "nt04_c1": "assets/audio/voice/nt04_c1.m4a",
+      "nt04_07": "assets/audio/voice/nt04_07.m4a",
+      "nt05_01": "assets/audio/voice/nt05_01.m4a",
+      "nt05_c1": "assets/audio/voice/nt05_c1.m4a",
+      "nt05_06": "assets/audio/voice/nt05_06.m4a",
+      "nt05_10": "assets/audio/voice/nt05_10.m4a"
+    }
   },
 
   /**

@@ -137,7 +137,7 @@
       const effectiveMaster = prefs.muted ? 0 : 1;
       const effectiveBgm = prefs.classroomSfxOnly ? 0 : prefs.bgmVolume * voiceDuckFactor;
       masterGain.gain.setTargetAtTime(effectiveMaster, now, 0.04);
-      bgmGain.gain.setTargetAtTime(effectiveBgm, now, 0.12);
+      bgmGain.gain.setTargetAtTime(effectiveBgm, now, 0.2);
       sfxGain.gain.setTargetAtTime(prefs.sfxVolume, now, 0.03);
     }
     if (customAudioEl) {
@@ -151,7 +151,7 @@
   }
 
   function setVoiceDucking(ducked) {
-    const next = ducked ? 0.45 : 1.0;
+    const next = ducked ? 0.62 : 1.0;
     if (Math.abs(voiceDuckFactor - next) < 0.001) return;
     voiceDuckFactor = next;
     applyGainValues();
