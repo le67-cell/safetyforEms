@@ -7012,8 +7012,8 @@ body.high-stress-alert .stage-vignette {
 
 .t25-green-zone-mark {
   position: absolute;
-  left: 17%;
-  top: 73%;
+  left: 15%;
+  top: 69%;
   transform: translate(-50%, -50%) skewX(-18deg) rotate(-17deg);
   padding: 5px 14px;
   border: 2px dashed rgba(68, 204, 134, 0.72);
@@ -7237,12 +7237,25 @@ body.high-stress-alert .stage-vignette {
   animation: t25CprPump 0.55s ease-in-out infinite;
 }
 
+.t25-senior.is-cpr-active.is-facing-left .t25-sprite-wrap {
+  animation: t25CprPumpFlip 0.55s ease-in-out infinite;
+}
+
 @keyframes t25CprPump {
   0%, 100% {
     transform: translateY(0) scaleY(1);
   }
   45% {
     transform: translateY(4px) scaleY(0.95);
+  }
+}
+
+@keyframes t25CprPumpFlip {
+  0%, 100% {
+    transform: scaleX(-1) translateY(0) scaleY(1);
+  }
+  45% {
+    transform: scaleX(-1) translateY(4px) scaleY(0.95);
   }
 }
 
@@ -7471,14 +7484,43 @@ body.reduced-motion .t25-entity {
 
 /* ==========================================================================
    v2.8.0 共用 2.5D 多動作救護員小精靈 ＋ 分隊夜話人聲控制鈕
+   依各動作裁切長寬比等比換算寬度，確保站立／奔跑／跪地／壓胸頭身比例一致
    ========================================================================== */
-.t25-player.has-custom-sprite {
-  width: 11.4%;
-  min-width: 52px;
+.t25-player.has-custom-sprite,
+.t25-senior.has-custom-sprite {
+  width: 5.8%;
+  min-width: 0;
 }
 
-.t25-senior.has-custom-sprite {
-  width: 11.8%;
+.t25-player.has-custom-sprite[data-action="run"],
+.t25-senior.has-custom-sprite[data-action="run"] {
+  width: 8.2%;
+}
+
+.t25-player.has-custom-sprite[data-action="kneel"],
+.t25-senior.has-custom-sprite[data-action="kneel"] {
+  width: 8.4%;
+}
+
+.t25-player.has-custom-sprite[data-action="cpr"],
+.t25-senior.has-custom-sprite[data-action="cpr"] {
+  width: 9.0%;
+}
+
+.t25-player.has-custom-sprite[data-action="carry"],
+.t25-senior.has-custom-sprite[data-action="carry"] {
+  width: 9.6%;
+}
+
+/* 錯開平躺傷患紅 A 標籤（落於防水墊右下側）與胸口側壓胸老顧標籤，避免窄螢幕互疊 */
+.t25-patient.is-lying .t25-badge-slot {
+  align-self: flex-end;
+  margin-right: 4%;
+  transform: translateY(14px);
+}
+
+.t25-senior.is-cpr-active .t25-npc-tag {
+  transform: translate(6%, -2px);
 }
 
 .t25-player.has-custom-sprite .t25-player-sprite-wrap {
@@ -7530,9 +7572,22 @@ body.reduced-motion .nt-voice-btn.is-speaking {
 }
 
 @media (max-width: 760px) {
-  .t25-player.has-custom-sprite {
-    width: 13%;
-    min-width: 40px;
+  .t25-player.has-custom-sprite,
+  .t25-senior.has-custom-sprite {
+    width: 6.4%;
+    min-width: 0;
+  }
+  .t25-player.has-custom-sprite[data-action="run"],
+  .t25-senior.has-custom-sprite[data-action="run"] {
+    width: 8.8%;
+  }
+  .t25-player.has-custom-sprite[data-action="kneel"],
+  .t25-senior.has-custom-sprite[data-action="kneel"] {
+    width: 9.0%;
+  }
+  .t25-player.has-custom-sprite[data-action="cpr"],
+  .t25-senior.has-custom-sprite[data-action="cpr"] {
+    width: 9.6%;
   }
   .nt-voice-btn {
     padding: 3px 7px;

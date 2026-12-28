@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "2.8.0",
+  version: "2.8.2",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
   highStressCrisisTimerSeconds: 10,

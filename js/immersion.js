@@ -2140,8 +2140,15 @@
       if (typeof sim.playerY !== "number") sim.playerY = (cfg.playerStart && cfg.playerStart.y) || 83;
       if (typeof sim.playerFacing !== "number") sim.playerFacing = 1; // 1: 朝右, -1: 朝左
 
-      const seniorStart = cfg.seniorStart || { x: 20, y: 49 };
-      const seniorCpr = cfg.seniorCprPos || { x: 48, y: 76 };
+      const seniorStart = cfg.seniorStart || { x: 24, y: 48 };
+      const seniorCpr = cfg.seniorCprPos || { x: 39.2, y: 73.0, facing: -1 };
+      const pt1Obj = patients.find((p) => p.id === "pt1_ohca") || patients[0] || null;
+      const seniorCprFacing = typeof seniorCpr.facing === "number" ? seniorCpr.facing : -1;
+      const getSeniorZ = (isCpr, sy) => {
+        const baseZ = Math.round(sy * 10) + 1;
+        if (isCpr && pt1Obj) return Math.max(baseZ, Math.round(pt1Obj.y * 10) + 4);
+        return baseZ;
+      };
 
       let playerWalkTimer = null;
       let seniorWalkTimer = null;
@@ -2239,8 +2246,8 @@
             <div class="t25-walk-ripple hidden" id="t25-walk-ripple" aria-hidden="true"></div>
 
             <!-- 老顧（反應紅 A 啟動奔赴＋110 BPM 雙幀 CPR 壓胸） -->
-            <div class="t25-entity t25-npc t25-senior ${prevRedA ? "is-cpr-active" : ""} ${useCustomSeniorSprite ? "has-custom-sprite" : ""} ${hasDualCprFrames ? "has-cpr-frames" : ""}" id="t25-senior" data-action="${prevRedA ? "cpr" : "idle"}"
-              style="left:${initSx}%; top:${initSy}%; z-index:${Math.round(initSy * 10)};" aria-hidden="true">
+            <div class="t25-entity t25-npc t25-senior ${prevRedA ? "is-cpr-active" : ""} ${prevRedA && seniorCprFacing < 0 ? "is-facing-left" : ""} ${useCustomSeniorSprite ? "has-custom-sprite" : ""} ${hasDualCprFrames ? "has-cpr-frames" : ""}" id="t25-senior" data-action="${prevRedA ? "cpr" : "idle"}"
+              style="left:${initSx}%; top:${initSy}%; z-index:${getSeniorZ(prevRedA, initSy)};" aria-hidden="true">
               <span class="t25-npc-tag" id="t25-senior-tag">${prevRedA ? "紅 A 壓胸" : "老顧"}</span>
               <span class="t25-sprite-wrap">
                 <img class="t25-sprite-img ${useCustomSeniorSprite ? "t25-action-img" : ""}" id="t25-senior-img" src="${initSeniorImgSrc}" alt="老顧" draggable="false" />
@@ -2291,8 +2298,9 @@
       }
 
       function desiredPlayerRestAction() {
-        const isPtSelected = patients.some((p) => p.id === sim.selectedPtId);
-        return isPtSelected ? "kneel" : "idle";
+        const activePt = patients.find((p) => p.id === sim.selectedPtId);
+        if (!activePt) return "idle";
+        return activePt.assessAction || "kneel";
       }
 
       function showFloorRipple(x, y) {
@@ -2304,7 +2312,7 @@
         walkRipple.classList.add("is-pop");
       }
 
-      function movePlayerTo(tx, ty, showRipple) {
+      function movePlayerTo(tx, ty, showRipple, arriveFacing) {
         const nx = clamp(tx, 10, 91);
         const ny = clamp(ty, 35, 89);
         const dx = nx - sim.playerX;
@@ -2331,17 +2339,24 @@
           clearTimeout(playerWalkTimer);
           playerWalkTimer = null;
         }
+        const applyArrivalPose = () => {
+          if (typeof arriveFacing === "number" && arriveFacing !== 0) {
+            sim.playerFacing = arriveFacing < 0 ? -1 : 1;
+            playerEl.classList.toggle("is-facing-left", sim.playerFacing < 0);
+          }
+          setPlayerAction(desiredPlayerRestAction());
+        };
         if (dist > 1.2 && durMs > 0) {
           playerEl.classList.add("is-walking");
           setPlayerAction("run");
           playerWalkTimer = setTimeout(() => {
             playerEl.classList.remove("is-walking");
             playerWalkTimer = null;
-            setPlayerAction(desiredPlayerRestAction());
+            applyArrivalPose();
           }, durMs);
         } else {
           playerEl.classList.remove("is-walking");
-          setPlayerAction(desiredPlayerRestAction());
+          applyArrivalPose();
         }
       }
 
@@ -2465,34 +2480,41 @@
           }
         }
 
-        // 同步老顧動態反應：只要傷患 1 標為紅 A，老顧即快步奔至 1 號墊旁展開壓胸復甦！
+        // 同步老顧動態反應：只要傷患 1 標為紅 A，老顧即快步奔至 1 號墊胸口側旁並面向胸骨展開壓胸復甦！
         const isRedANow = Boolean(assigned.pt1_ohca === "red_a");
         if (seniorEl) {
           const sx = isRedANow ? seniorCpr.x : seniorStart.x;
           const sy = isRedANow ? seniorCpr.y : seniorStart.y;
           const dur = isReduced() ? 0 : 620;
+          const restFacingLeft = isRedANow ? seniorCprFacing < 0 : false;
           seniorEl.style.transitionDuration = `${dur}ms`;
           seniorEl.style.left = `${sx}%`;
           seniorEl.style.top = `${sy}%`;
-          seniorEl.style.zIndex = String(Math.round(sy * 10) + 1);
+          seniorEl.style.zIndex = String(getSeniorZ(isRedANow, sy));
           seniorEl.style.setProperty("--depth-scale", depthScale(sy));
           if (isRedANow !== prevRedA) {
             prevRedA = isRedANow;
             if (seniorWalkTimer) clearTimeout(seniorWalkTimer);
+            const runFacingLeft = isRedANow ? seniorCpr.x < seniorStart.x : seniorStart.x < seniorCpr.x;
             if (dur > 0) {
+              seniorEl.classList.toggle("is-facing-left", runFacingLeft);
+              seniorEl.classList.remove("is-cpr-active");
               seniorEl.classList.add("is-walking");
               setSeniorAction("run");
               seniorWalkTimer = setTimeout(() => {
                 seniorEl.classList.remove("is-walking");
+                seniorEl.classList.toggle("is-facing-left", restFacingLeft);
                 seniorEl.classList.toggle("is-cpr-active", isRedANow);
                 setSeniorAction(isRedANow ? "cpr" : "idle");
                 seniorWalkTimer = null;
               }, dur);
             } else {
+              seniorEl.classList.toggle("is-facing-left", restFacingLeft);
               seniorEl.classList.toggle("is-cpr-active", isRedANow);
               setSeniorAction(isRedANow ? "cpr" : "idle");
             }
           } else if (!seniorWalkTimer) {
+            seniorEl.classList.toggle("is-facing-left", restFacingLeft);
             seniorEl.classList.toggle("is-cpr-active", isRedANow);
             setSeniorAction(isRedANow ? "cpr" : "idle");
           }
@@ -2598,9 +2620,17 @@
         sim.confirmZero = false;
         sim.selectedPtId = pt.id;
         const isGreen = Boolean(pt.greenWalkPos && sim.assigned && sim.assigned[pt.id] === "green");
-        const standX = isGreen ? clamp(pt.greenWalkPos.x + 8, 12, 88) : pt.standX || pt.x - 10;
-        const standY = isGreen ? clamp(pt.greenWalkPos.y + 4, 38, 88) : pt.standY || pt.y + 3;
-        movePlayerTo(standX, standY, false);
+        const ptX = isGreen ? pt.greenWalkPos.x : pt.x;
+        const standX = isGreen ? clamp(pt.greenWalkPos.x + 9, 12, 88) : pt.standX || pt.x - 10;
+        const standY = isGreen ? clamp(pt.greenWalkPos.y + 3, 38, 88) : pt.standY || pt.y + 3;
+        const arriveFacing = isGreen
+          ? ptX >= standX ? 1 : -1
+          : typeof pt.standFacing === "number"
+          ? pt.standFacing
+          : ptX >= standX
+          ? 1
+          : -1;
+        movePlayerTo(standX, standY, false, arriveFacing);
         sim.obsKind = "ok";
         sim.obsNote = `${pt.name}：${pt.findings}`;
         if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("select");
@@ -2612,9 +2642,11 @@
         if (!crowd) return;
         sim.confirmZero = false;
         sim.selectedPtId = crowd.id;
+        const targetX = sim.crowdDirected ? crowd.greenPos.x : crowd.x;
         const standX = sim.crowdDirected ? clamp(crowd.greenPos.x + 10, 12, 88) : crowd.standX || crowd.x - 11;
-        const standY = sim.crowdDirected ? clamp(crowd.greenPos.y + 4, 38, 88) : crowd.standY || crowd.y + 2;
-        movePlayerTo(standX, standY, false);
+        const standY = sim.crowdDirected ? clamp(crowd.greenPos.y + 3, 38, 88) : crowd.standY || crowd.y + 2;
+        const arriveFacing = targetX >= standX ? 1 : -1;
+        movePlayerTo(standX, standY, false, arriveFacing);
         if (!sim.crowdDirected) {
           sim.crowdDirected = true;
           sim.obsKind = "ok";
@@ -2749,7 +2781,10 @@
           }
         });
         if (nearPt && sim.selectedPtId !== nearPt.id) {
+          const isG = Boolean(nearPt.greenWalkPos && sim.assigned && sim.assigned[nearPt.id] === "green");
+          const targetX = isG ? nearPt.greenWalkPos.x : nearPt.x;
           sim.selectedPtId = nearPt.id;
+          sim.playerFacing = targetX >= sim.playerX ? 1 : -1;
           sim.obsKind = "ok";
           sim.obsNote = `${nearPt.name}：${nearPt.findings}`;
           syncSceneEntities();
