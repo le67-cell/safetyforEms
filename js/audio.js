@@ -57,7 +57,7 @@
   let sfxGain = null;
   let noiseBuffer = null;
 
-  let currentTrack = "silence"; // 'station' | 'tension' | 'victory' | 'silence'
+  let currentTrack = "silence"; // 'station' | 'tension' | 'victory' | 'nighttalk' | 'silence'
   let highStressFlag = false;
   let stressLevel = 20;
   let stressActive = false;
@@ -67,6 +67,7 @@
   let bgmTimer = null;
   let bgmStep = 0;
   let customAudioEl = null;
+  let customFadeTimers = [];
   let lastHoverAt = 0;
   const listeners = [];
 
@@ -181,6 +182,41 @@
     osc2.start(startTime);
     osc1.stop(startTime + duration + 0.03);
     osc2.stop(startTime + duration + 0.03);
+  }
+
+  function playWarmKeys(freq, startTime, duration, vol, dest) {
+    if (!ctx || !dest) return;
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    const overtoneGain = ctx.createGain();
+
+    osc1.type = "sine";
+    osc2.type = "triangle";
+    osc1.frequency.setValueAtTime(freq, startTime);
+    osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1650, startTime);
+    filter.frequency.exponentialRampToValueAtTime(680, startTime + duration);
+
+    overtoneGain.gain.value = 0.14;
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(vol, startTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * 0.42), startTime + duration * 0.52);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc1.connect(filter);
+    osc2.connect(overtoneGain);
+    overtoneGain.connect(filter);
+    filter.connect(gain);
+    gain.connect(dest);
+
+    osc1.start(startTime);
+    osc2.start(startTime);
+    osc1.stop(startTime + duration + 0.04);
+    osc2.stop(startTime + duration + 0.04);
   }
 
   function playSoftDrum(freqStart, freqEnd, startTime, duration, vol, dest) {
@@ -355,16 +391,73 @@
     293.66, 0, 440.0, 587.33, 0, 0, 0, 0
   ];
 
+  const NIGHTTALK_WUXIA_MELODY = [
+    261.63, 0, 329.63, 392.0, 0, 440.0, 392.0, 0,
+    329.63, 0, 293.66, 261.63, 0, 392.0, 329.63, 0,
+    293.66, 0, 329.63, 440.0, 0, 523.25, 440.0, 0,
+    392.0, 0, 329.63, 293.66, 261.63, 0, 0, 0
+  ];
+
+  function clearFadeTimers() {
+    customFadeTimers.forEach((id) => clearInterval(id));
+    customFadeTimers = [];
+  }
+
+  function fadeOutAndStopAudio(el) {
+    if (!el) return;
+    const startVol = el.volume || 0;
+    if (el.paused || startVol <= 0.01) {
+      try { el.pause(); } catch (_) {}
+      return;
+    }
+    let step = 0;
+    const steps = 6;
+    const tid = setInterval(() => {
+      step += 1;
+      try {
+        el.volume = clamp01(startVol * (1 - step / steps));
+        if (step >= steps) {
+          clearInterval(tid);
+          el.pause();
+        }
+      } catch (_) {
+        clearInterval(tid);
+      }
+    }, 40);
+    customFadeTimers.push(tid);
+  }
+
+  function fadeInAudio(el, targetVol) {
+    if (!el) return;
+    el.volume = 0.001;
+    let step = 0;
+    const steps = 8;
+    const tid = setInterval(() => {
+      step += 1;
+      if (customAudioEl !== el) {
+        clearInterval(tid);
+        return;
+      }
+      try {
+        el.volume = clamp01(targetVol * (step / steps));
+        if (step >= steps) clearInterval(tid);
+      } catch (_) {
+        clearInterval(tid);
+      }
+    }, 42);
+    customFadeTimers.push(tid);
+  }
+
   function stopBgmLoop() {
     if (bgmTimer) {
       clearInterval(bgmTimer);
       bgmTimer = null;
     }
+    clearFadeTimers();
     if (customAudioEl) {
-      try {
-        customAudioEl.pause();
-      } catch (_) {}
+      const prevEl = customAudioEl;
       customAudioEl = null;
+      fadeOutAndStopAudio(prevEl);
     }
   }
 
@@ -379,13 +472,23 @@
     if (CFG.useCustomFiles && CFG.customFiles && CFG.customFiles[trackName]) {
       const a = new Audio(CFG.customFiles[trackName]);
       a.loop = true;
-      a.volume = clamp01(prefs.bgmVolume);
       a.muted = prefs.muted || prefs.classroomSfxOnly;
       customAudioEl = a;
-      a.play().catch(() => {
-        customAudioEl = null;
+      let fellBack = false;
+      const fallbackToInternal = () => {
+        if (fellBack || currentTrack !== trackName) return;
+        fellBack = true;
+        if (customAudioEl === a) customAudioEl = null;
         startInternalPattern(trackName);
-      });
+      };
+      a.addEventListener("error", fallbackToInternal, { once: true });
+      a.play()
+        .then(() => {
+          if (customAudioEl === a && !prefs.muted && !prefs.classroomSfxOnly) {
+            fadeInAudio(a, clamp01(prefs.bgmVolume));
+          }
+        })
+        .catch(fallbackToInternal);
       return;
     }
 
@@ -395,9 +498,24 @@
   function startInternalPattern(trackName) {
     bgmStep = 0;
 
+    // 柔和淡入 BGM 增益，切換音軌無生硬切斷感
+    if (ctx && bgmGain && !prefs.muted && !prefs.classroomSfxOnly) {
+      const now = ctx.currentTime;
+      bgmGain.gain.cancelScheduledValues(now);
+      bgmGain.gain.setValueAtTime(Math.max(0.001, bgmGain.gain.value * 0.25), now);
+      bgmGain.gain.linearRampToValueAtTime(prefs.bgmVolume, now + 0.32);
+    }
+
     // 彩蛋：武俠五聲音階模式
     if (prefs.bgmStyle === "wuxia") {
-      const stepMs = trackName === "tension" ? 420 : trackName === "victory" ? 390 : 480;
+      const stepMs =
+        trackName === "tension"
+          ? 420
+          : trackName === "victory"
+          ? 390
+          : trackName === "nighttalk"
+          ? 520
+          : 480;
       const tick = () => {
         if (!ctx || prefs.muted || prefs.classroomSfxOnly || currentTrack !== trackName) return;
         const now = ctx.currentTime + 0.02;
@@ -416,6 +534,10 @@
           if (note > 0) playPluck(note, now, 1.5, 0.15, bgmGain, 2100);
           if (bgmStep % 8 === 0) playPluck(146.83, now, 2.4, 0.13, bgmGain, 850);
           if (bgmStep % 8 === 4) playPluck(220.0, now, 2.0, 0.1, bgmGain, 950);
+        } else if (trackName === "nighttalk") {
+          const note = NIGHTTALK_WUXIA_MELODY[bgmStep % NIGHTTALK_WUXIA_MELODY.length];
+          if (note > 0) playPluck(note, now, 1.65, 0.12, bgmGain, 1550);
+          if (bgmStep % 8 === 0) playWarmKeys(130.81, now, 2.5, 0.075, bgmGain);
         }
         bgmStep += 1;
       };
@@ -424,27 +546,62 @@
       return;
     }
 
-    // 預設：現代警消環境氛圍（深夜待命柔和低鳴 / 現場低頻心跳脈衝 / 清晨交班暖和弦）
+    // 預設：現代警消四軌配樂（station 沉穩待命 / tension 警覺現場 / victory 清晨溫暖返隊 / nighttalk 深夜豆漿暖聊）
     const stepMs =
       trackName === "tension"
         ? highStressFlag
           ? 760
           : 1050
         : trackName === "victory"
-          ? 1450
-          : 1600;
+        ? 560
+        : trackName === "nighttalk"
+        ? 820
+        : 1350;
+
+    // victory：明亮舒心 G 大調清晨返隊和弦＋輕快電鋼琴分解音
+    const VICTORY_CHORDS = [
+      { root: 196.0, notes: [293.66, 369.99, 493.88, 587.33] }, // Gmaj7
+      { root: 146.83, notes: [293.66, 369.99, 440.0, 659.25] }, // Dadd9
+      { root: 164.81, notes: [293.66, 392.0, 493.88, 587.33] }, // Em7
+      { root: 130.81, notes: [261.63, 329.63, 392.0, 587.33] }  // Cadd9
+    ];
+    const VICTORY_LEAD = [
+      587.33, 659.25, 739.99, 0, 659.25, 587.33, 493.88, 0,
+      440.0, 493.88, 587.33, 0, 523.25, 587.33, 659.25, 0
+    ];
+
+    // nighttalk：溫馨療癒 F 大調深夜／清晨車庫豆漿電鋼琴＋柔和吉他撥弦
+    const NIGHTTALK_CHORDS = [
+      { root: 174.61, notes: [261.63, 329.63, 440.0] }, // Fmaj7
+      { root: 130.81, notes: [246.94, 329.63, 392.0] }, // Cmaj7
+      { root: 146.83, notes: [261.63, 329.63, 349.23] }, // Dm9
+      { root: 116.54, notes: [220.0, 293.66, 349.23] }  // Bbmaj7
+    ];
+    const NIGHTTALK_LEAD = [
+      523.25, 0, 587.33, 659.25, 0, 523.25, 440.0, 0,
+      392.0, 0, 440.0, 523.25, 0, 440.0, 349.23, 0
+    ];
 
     const modernTick = () => {
       if (!ctx || prefs.muted || prefs.classroomSfxOnly || currentTrack !== trackName) return;
       const now = ctx.currentTime + 0.02;
 
       if (trackName === "station") {
-        // 深夜分隊待命：沉穩低頻環境暖音＋偶發極輕微無線電靜噪
-        const baseFreq = bgmStep % 4 < 2 ? 110.0 : 130.81;
-        playTone(baseFreq, "sine", now, 1.8, 0.06, bgmGain, 0.25);
-        playTone(baseFreq * 1.5, "sine", now + 0.1, 1.6, 0.032, bgmGain, 0.3);
-        if (bgmStep % 6 === 3) {
-          playFilteredNoise(1850, 2.6, now + 0.4, 0.11, 0.024, bgmGain);
+        // 沉穩有溫度的分隊待命氛圍（Dadd9 / Cadd9 柔和暖墊音，不陰森）
+        const stChords = [
+          [146.83, 220.0, 329.63],
+          [130.81, 196.0, 293.66],
+          [146.83, 220.0, 369.99],
+          [196.0, 246.94, 293.66]
+        ];
+        const ch = stChords[Math.floor(bgmStep / 2) % stChords.length];
+        if (bgmStep % 2 === 0) {
+          ch.forEach((f, idx) => playWarmKeys(f, now + idx * 0.06, 2.5, 0.045, bgmGain));
+        } else {
+          playPluck(ch[2] * 2, now + 0.1, 1.3, 0.04, bgmGain, 1300);
+        }
+        if (bgmStep % 8 === 5) {
+          playFilteredNoise(1850, 2.6, now + 0.35, 0.09, 0.018, bgmGain);
         }
       } else if (trackName === "tension") {
         // 現場警覺氛圍：沉靜低頻底音與偶發無線電靜噪（生理心跳改由獨立高壓引擎驅動，避免重複打架）
@@ -458,17 +615,40 @@
           playFilteredNoise(1500, 3.0, now + 0.32, 0.09, 0.024, bgmGain);
         }
       } else if (trackName === "victory") {
-        // 08:00 清晨平安返隊：溫潤現代大調和弦墊音
-        const chords = [
-          [261.63, 329.63, 392.0],
-          [293.66, 369.99, 440.0],
-          [220.0, 261.63, 329.63],
-          [196.0, 246.94, 293.66]
-        ];
-        const ch = chords[bgmStep % chords.length];
-        ch.forEach((f, idx) => {
-          playTone(f, "sine", now + idx * 0.04, 1.55, 0.052, bgmGain, 0.18);
-        });
+        // 清晨平安返隊：明亮舒心 G 大調暖鍵盤＋柔和木吉他撥弦（徹底告別陰沉小調）
+        const barIdx = Math.floor(bgmStep / 4) % VICTORY_CHORDS.length;
+        const beatInBar = bgmStep % 4;
+        const ch = VICTORY_CHORDS[barIdx];
+        if (beatInBar === 0) {
+          playWarmKeys(ch.root, now, 2.1, 0.068, bgmGain);
+          ch.notes.forEach((f, idx) => {
+            playWarmKeys(f, now + idx * 0.045, 1.85, 0.046, bgmGain);
+          });
+        } else if (beatInBar === 2) {
+          playWarmKeys(ch.notes[1], now, 1.05, 0.034, bgmGain);
+          playWarmKeys(ch.notes[2], now + 0.05, 1.05, 0.032, bgmGain);
+        }
+        const lead = VICTORY_LEAD[bgmStep % VICTORY_LEAD.length];
+        if (lead > 0) {
+          playPluck(lead, now + 0.03, 1.15, 0.072, bgmGain, 2100);
+        }
+      } else if (trackName === "nighttalk") {
+        // 分隊夜話：溫暖療癒 F 大調 Lo-Fi 電鋼琴與溫潤撥弦，像捧著熱豆漿聊天
+        const barIdx = Math.floor(bgmStep / 4) % NIGHTTALK_CHORDS.length;
+        const beatInBar = bgmStep % 4;
+        const ch = NIGHTTALK_CHORDS[barIdx];
+        if (beatInBar === 0) {
+          playWarmKeys(ch.root, now, 2.9, 0.062, bgmGain);
+          ch.notes.forEach((f, idx) => {
+            playWarmKeys(f, now + idx * 0.08, 2.6, 0.042, bgmGain);
+          });
+        } else if (beatInBar === 2) {
+          playWarmKeys(ch.notes[2], now, 1.5, 0.03, bgmGain);
+        }
+        const lead = NIGHTTALK_LEAD[bgmStep % NIGHTTALK_LEAD.length];
+        if (lead > 0) {
+          playPluck(lead, now + 0.04, 1.6, 0.058, bgmGain, 1550);
+        }
       }
       bgmStep += 1;
     };
@@ -747,7 +927,7 @@
       savePrefs();
     },
     setTrack: function (trackName) {
-      const valid = ["station", "tension", "victory", "silence"].includes(trackName) ? trackName : "silence";
+      const valid = ["station", "tension", "victory", "nighttalk", "silence"].includes(trackName) ? trackName : "silence";
       if (currentTrack === valid && (bgmTimer || customAudioEl || valid === "silence")) {
         return;
       }

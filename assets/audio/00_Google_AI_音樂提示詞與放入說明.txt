@@ -1,0 +1,63 @@
+《活著返隊｜All Buddies Come Back Home!》Google AI（Lyria）四軌背景音樂提示詞與套用說明
+=====================================================================================
+
+【一、使用 Google AI Pro / Gemini 免費產出並下載 MP3 的步驟】
+1. 開啟瀏覽器前往 https://gemini.google.com 並登入 Google 帳號（AI Pro 額度較高）。
+2. 在對話輸入框旁點擊「+（上傳與工具）」或工具選單 → 選擇「創作音樂（Create music）」。
+3. 設定參數：
+   - 人聲（Vocals）：務必選「純器樂 / Instrumental（無人聲）」，避免歌聲干擾閱讀台詞。
+   - 長度（Length）：選約 1 分鐘或標準長度（引擎會自動平滑循環與跨軌淡入淡出）。
+   - 小技巧：可同步上傳括號內建議的遊戲實圖，讓 Lyria 更精準抓到該畫面的情緒與色調。
+4. 貼上下方 4 組英文／中英提示詞逐首生成（英文樂器與節奏詞對 Lyria 辨識最精準）；
+   若覺得太慢或太沉重，可直接追問微調（例如："Make it slightly brighter and warmer, keep purely instrumental"）。
+5. 滿意後點「下載 MP3」，將 4 個檔案重新命名並放入本資料夾（救護安全活俠傳/assets/audio/）：
+   - bgm_station.mp3    ← 首頁主視覺／分隊待命整備
+   - bgm_tension.mp3    ← 事故現場／高壓危機處置
+   - bgm_victory.mp3    ← 平安返隊結算頁（溫暖破曉大調，取代原本陰沉音色）
+   - bgm_nighttalk.mp3  ← 分隊夜話專屬（凌晨三點暖燈車庫喝熱豆漿）
+6. 放入後開啟 js/config.js，將 audio.useCustomFiles 改為 true（或直接告訴我，我幫你做音量正規化、頭尾平滑淡出並測試上線）。
+   ※ 未放入某首 MP3 時，遊戲會自動降級回內建暖調合成音，不會報錯或無聲。
+
+=====================================================================================
+【二、四軌專屬 Lyria 提示詞（直接複製貼上，皆指定純器樂無人聲）】
+=====================================================================================
+
+------------------------------------------------------------
+曲目 1：bgm_station.mp3（首頁主視覺・深夜分隊待命與整備）
+建議可附掛圖片：assets/scenes/title_key_visual.jpg
+------------------------------------------------------------
+Purely instrumental background music, NO vocals, NO singing, NO harsh alarms.
+Modern Taiwanese visual novel soundtrack for a pre-dawn fire station standby scene after rain.
+Warm restrained acoustic piano, gentle fingerpicked acoustic guitar, subtle warm cello pad, and very soft brushed percussion at a steady calm 78 BPM.
+Mood: grounded, dependable, quietly heroic, calm readiness with a gentle hint of warmth under garage lights — never gloomy, never scary.
+Clean smooth ending suitable for gentle looping, cinematic yet unobtrusive behind dialogue.
+
+------------------------------------------------------------
+曲目 2：bgm_tension.mp3（出勤現場・高壓危機與緊急處置）
+建議可附掛圖片：assets/scenes/c5_market_crash_rain.jpg
+------------------------------------------------------------
+Purely instrumental cinematic tension underscore, NO vocals, NO screaming sirens, NO piercing high frequencies.
+Modern emergency medical response tactical soundtrack in a rainy night urban scene.
+Tight pulsing muted low strings, crisp soft cinematic percussion and subtle ticking pulse at 104 BPM, deep steady bassline, restrained electric piano tension chords.
+Mood: focused urgency, adrenaline under control, high-stakes decision making — intense and gripping without overwhelming foreground heartbeat or radio sound effects.
+Consistent steady groove suitable for seamless looping.
+
+------------------------------------------------------------
+曲目 3：bgm_victory.mp3（平安返隊・結算頁溫暖破曉大調）
+建議可附掛圖片：assets/endings/c5_end_stone_soymilk.jpg
+------------------------------------------------------------
+Purely instrumental uplifting warm resolution soundtrack, NO vocals, NO lyrics.
+Bright comforting major-key sunrise theme for paramedics returning safely to the fire station after a tough shift ("all buddies come back home").
+Warm acoustic guitar strumming, clear expressive grand piano melody, gentle uplifting string swell, light steady soft drum brush groove at 92 BPM in D Major / G Major.
+Mood: deep relief, pride in teamwork, warm morning sunlight after rain, heartfelt and hopeful — completely free of gloom or melancholy.
+Smooth fade-ready warm chord cadence.
+
+------------------------------------------------------------
+曲目 4：bgm_nighttalk.mp3（分隊夜話・凌晨三點熱豆漿與同儕心聲）
+建議可附掛圖片：assets/scenes/station_dawn.jpg
+------------------------------------------------------------
+Purely instrumental intimate slice-of-life visual novel music, NO vocals, NO singing.
+3 AM Taiwan fire station garage table after shift, sharing hot soy milk and rice balls with trusted teammates.
+Soft Rhodes electric piano, delicate warm acoustic guitar arpeggios, very subtle mellow upright bass and faint gentle rain ambience vibe at a relaxed 72 BPM in warm major-7th jazz-folk chords.
+Mood: tender camaraderie, cozy late-night comfort, emotional warmth, safe harbor — comforting and heartfelt, NOT dark or depressing.
+Gentle unobtrusive volume dynamics perfect behind reading dialogue.

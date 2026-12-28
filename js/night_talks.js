@@ -505,5 +505,157 @@ window.NIGHT_TALKS = [
         text: "老顧立刻挺直背，嘴角卻藏不住笑意，回頭看了你一眼。\n「各位，說誰誰到——石頭學長提著熱豆漿來巡田水了。{{playerName}}，第一次帶新人，剛好給他電一下。」"
       }
     ]
+  },
+
+  {
+    id: "nt_05_after_rain",
+    caseId: "case05_market_mci",
+    volLabel: "第五卷幕間",
+    title: "雨停之後的那杯熱豆漿",
+    subtitle: "黃昏市場勤務隔天清晨・分隊車庫值班桌",
+    scene: "station_dawn",
+    summary: "隔天清晨雨過天晴，林芝薇帶來紅 A 阿伯搶回心跳的好消息；石頭學長提著熱豆漿繞來巡裝備，嘴硬唸完一輪，卻教會大家怎麼把沉重留在車庫門外。",
+    speakers: {
+      narrator: { name: "分隊夜話", title: "隔天清晨 08:15・分隊車庫" },
+      nurse: { name: "林芝薇", title: "轄區急診室護理師（下班便服）" },
+      partner: { name: "郝衝", title: "同梯警消 EMT" },
+      senior: { name: "顧安泉（老顧）", title: "資深 EMT-P 帶隊學長" },
+      stone: { name: "石守正（石頭學長）", title: "帶傷退休資深老學長" }
+    },
+    steps: [
+      {
+        scene: "station_dawn",
+        speaker: "narrator",
+        leftChar: null,
+        rightChar: null,
+        activeSide: "none",
+        text: "隔天早上八點十五分，下了一整晚的大雨終於停了。\n太陽斜照進分隊車庫，你跟郝衝把剛曬乾的防水墊捲起來收進車廂，空氣裡還留著淡淡的雨後青草味。"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_eager",
+        activeSide: "left",
+        text: "穿著深色便服外套的林芝薇剛下大夜班，順路繞進車庫，眼眶還有點紅卻笑得特別亮。\n「{{playerName}}學長、郝衝早安！我剛下班前繞去急診問過追蹤——昨晚那個紅 A 阿伯電擊加壓胸救回心跳了！現在還在加護病房觀察，醫師說還好現場第一時間沒放棄！」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_eager",
+        activeSide: "left",
+        text: "她又接著補充：「另外那個右小腿大出血的紅 B 大哥開完刀也很穩定，外傷醫師還特別誇你們止血帶上得超標準、時間 17:51 寫得清清楚楚，連腳都保住了！」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "partner",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_shocked",
+        activeSide: "right",
+        text: "郝衝整個人垮在椅背上長長吐出一口氣，手蓋住額頭。\n「媽呀……聽完這個我整顆心才掉下來。老實講我昨晚躺床上一閉眼就是我手上那張黑卡，一直想著如果當時真的貼下去怎麼辦……{{playerName}}，謝啦，還好你那時候直接按住我。」"
+      },
+      {
+        type: "choice",
+        scene: "station_dawn",
+        speaker: "narrator",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_eager",
+        activeSide: "none",
+        prompt: "看著總算鬆開眉頭的郝衝跟紅著眼眶笑的林芝薇，你想跟他們說——",
+        choices: [
+          {
+            label: "「其實昨晚我回到值班室手也還在抖，還好我們四個都在同一條線上撐住了。」",
+            replySteps: [
+              {
+                scene: "station_dawn",
+                speaker: "partner",
+                leftChar: "c3_nurse_casual",
+                rightChar: "partner_eager",
+                activeSide: "right",
+                text: "郝衝吸了吸鼻子笑出來：「厚，你也會抖喔？害我以為只有我跟芝薇兩個菜雞在偷哭欸！」"
+              },
+              {
+                scene: "station_dawn",
+                speaker: "nurse",
+                leftChar: "c3_nurse_casual",
+                rightChar: "partner_eager",
+                activeSide: "left",
+                text: "林芝薇也破涕為笑：「真的，昨晚洗完手出來還好學長先遞溫水沒急著開檢討會，不然我今天大夜班應該會一路想東想西。」"
+              }
+            ]
+          },
+          {
+            label: "「那種大雨加十幾個傷患的場面，本來就不可能靠一個人硬扛，互相拉住才是救護。」",
+            replySteps: [
+              {
+                scene: "station_dawn",
+                speaker: "nurse",
+                leftChar: "c3_nurse_casual",
+                rightChar: "partner_eager",
+                activeSide: "left",
+                text: "林芝薇用力點點頭：「嗯！以前在急診覺得自己夠快就好，昨晚在騎樓才真的懂，有人幫你守防線、有人幫你踩煞車，比什麼都安心。」"
+              },
+              {
+                scene: "station_dawn",
+                speaker: "partner",
+                leftChar: "c3_nurse_casual",
+                rightChar: "partner_eager",
+                activeSide: "right",
+                text: "郝衝拍拍胸口：「下次換我看著你啦！誰手抖誰先喝豆漿！」"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        scene: "station_dawn",
+        speaker: "stone",
+        leftChar: "c5_stone_stern",
+        rightChar: "senior_smile",
+        activeSide: "left",
+        text: "車庫門口響起清脆的手杖叩叩聲——石頭學長提著巷口二十四小時豆漿店的熱豆漿跟飯糰大步走進來，進門先往急救包瞄了一眼就開唸。\n「郝衝！止血帶歸位魔鬼氈沒摺平是怎樣？還有昨晚誰差點拿黑卡往活人身上貼？顧安泉，你這個帶隊的平時怎麼教的！」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "narrator",
+        leftChar: "c5_stone_warm",
+        rightChar: "senior_smile",
+        activeSide: "none",
+        text: "嘴上唸得兇，石頭學長卻熟門熟路把四杯還燙手的熱豆漿跟熱飯糰一一推到每個人面前，自己拉張折疊椅坐下，順手輕揉了一下微痠的右膝蓋。"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "stone",
+        leftChar: "c5_stone_warm",
+        rightChar: "senior_smile",
+        activeSide: "left",
+        text: "石頭學長語氣放軟下來，眼神直直看著你們三個年輕人。\n「聽好了，跑救護不是出勤沒受傷就叫過關。救回來的要記在心裡當底氣，救不回來的、昨晚腦袋裡那些畫面，回到車庫門外就給我放下來——有事就開口講，別跟傻子一樣自己悶著。」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "senior",
+        leftChar: "c5_stone_warm",
+        rightChar: "senior_smile",
+        activeSide: "right",
+        text: "老顧端起熱豆漿朝石頭學長舉了舉杯，笑得一派輕鬆。\n「聽到了沒？石頭學長難得講這麼溫柔的話，趕快趁熱啃飯糰。芝薇，下禮拜換班休息記得別熬太晚，聽說最近急診跟救護線血體液暴露通報變多了，下回巡車我順便帶你們重看一次感控跟針扎處置。」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "stone",
+        leftChar: "c5_stone_stern",
+        rightChar: "senior_smile",
+        activeSide: "left",
+        text: "石頭學長撐著手杖起身往車庫外走，頭也不回丟下一句：「誰溫柔了！下禮拜我再來抽檢，要是被我抓到點班表只打勾沒實測，我拿手杖敲桌！」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "narrator",
+        leftChar: "c3_nurse_casual",
+        rightChar: "senior_smile",
+        activeSide: "none",
+        text: "清晨的陽光照在擦得發亮的紅色救護車身上，手裡那杯熱豆漿暖進掌心。\n雨停了，這張值班桌旁，每個人都好好的。"
+      }
+    ]
   }
 ];

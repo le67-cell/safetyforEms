@@ -6964,3 +6964,507 @@ body.high-stress-alert .stage-vignette {
     display: none;
   }
 }
+
+/* ==========================================================================
+   v2.7.0 第五卷 2.5D 立體移動檢傷場（T25 Arena）＆止血帶 A–D 實景操作台
+   ========================================================================== */
+.t25-arena-frame {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
+
+.t25-arena-frame:focus {
+  outline: none;
+}
+
+.t25-bg-img {
+  pointer-events: none;
+}
+
+.t25-rain-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 940;
+  opacity: 0.22;
+  background-image: repeating-linear-gradient(
+    -74deg,
+    rgba(210, 228, 244, 0.36) 0px,
+    rgba(210, 228, 244, 0.36) 1px,
+    transparent 1px,
+    transparent 16px
+  );
+  background-size: 48px 48px;
+  animation: t25RainFall 0.55s linear infinite;
+}
+
+@keyframes t25RainFall {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -14px 48px;
+  }
+}
+
+.t25-green-zone-mark {
+  position: absolute;
+  left: 17%;
+  top: 73%;
+  transform: translate(-50%, -50%) skewX(-18deg) rotate(-17deg);
+  padding: 5px 14px;
+  border: 2px dashed rgba(68, 204, 134, 0.72);
+  border-radius: 10px;
+  background: rgba(24, 118, 72, 0.22);
+  color: rgba(226, 252, 238, 0.92);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  pointer-events: none;
+  z-index: 40;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+}
+
+.t25-walk-ripple {
+  position: absolute;
+  width: 34px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(245, 210, 122, 0.9);
+  transform: translate(-50%, -50%) scale(0.45);
+  pointer-events: none;
+  z-index: 48;
+  opacity: 0;
+}
+
+.t25-walk-ripple.is-pop {
+  animation: t25RipplePop 0.45s ease-out forwards;
+}
+
+@keyframes t25RipplePop {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.45);
+  }
+}
+
+.t25-entity {
+  position: absolute;
+  transform: translate(-50%, -88%) scale(var(--depth-scale, 1));
+  transform-origin: center bottom;
+  transition: left 0.48s cubic-bezier(0.22, 0.72, 0.28, 1), top 0.48s cubic-bezier(0.22, 0.72, 0.28, 1), transform 0.2s ease;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.t25-patient,
+.t25-crowd {
+  cursor: pointer;
+}
+
+.t25-npc,
+.t25-player {
+  pointer-events: none;
+}
+
+.t25-sprite-wrap {
+  width: 100%;
+  display: block;
+  position: relative;
+  z-index: 2;
+  transition: transform 0.16s ease, filter 0.18s ease;
+}
+
+.t25-entity.is-facing-left .t25-sprite-wrap {
+  transform: scaleX(-1);
+}
+
+.t25-sprite-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px rgba(8, 10, 14, 0.56));
+}
+
+.t25-shadow {
+  display: block;
+  width: 72%;
+  height: 11px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(6, 10, 16, 0.62) 0%, rgba(6, 10, 16, 0) 74%);
+  pointer-events: none;
+  z-index: 1;
+  transition: box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.t25-shadow.is-wide {
+  width: 88%;
+  height: 14px;
+  margin-top: -9px;
+}
+
+.t25-badge-slot {
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+  position: relative;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.t25-float-tag {
+  white-space: nowrap;
+  animation: t25TagFloat 2.1s ease-in-out infinite;
+}
+
+@keyframes t25TagFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.t25-patient:hover .t25-sprite-img,
+.t25-crowd:hover .t25-sprite-img {
+  filter: drop-shadow(0 0 8px rgba(245, 210, 122, 0.85)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+}
+
+.t25-entity.is-selected .t25-sprite-img {
+  filter: drop-shadow(0 0 10px rgba(248, 214, 118, 0.98)) drop-shadow(0 4px 7px rgba(0, 0, 0, 0.65));
+}
+
+.t25-entity.is-selected .t25-shadow {
+  box-shadow: 0 0 0 2px rgba(248, 214, 118, 0.88), 0 0 12px rgba(248, 214, 118, 0.52);
+}
+
+.t25-entity.is-inst-hint .t25-shadow {
+  box-shadow: 0 0 0 2px rgba(245, 210, 122, 0.78);
+  background: radial-gradient(ellipse at center, rgba(245, 210, 122, 0.45) 0%, rgba(245, 210, 122, 0) 76%);
+}
+
+/* 行走上下律動 */
+.t25-entity.is-walking .t25-sprite-wrap,
+.t25-player.is-walking .t25-player-body {
+  animation: t25WalkBob 0.24s ease-in-out infinite;
+}
+
+@keyframes t25WalkBob {
+  0%, 100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+.t25-entity.is-walking.is-facing-left .t25-sprite-wrap {
+  animation: t25WalkBobFlip 0.24s ease-in-out infinite;
+}
+
+@keyframes t25WalkBobFlip {
+  0%, 100% {
+    transform: scaleX(-1) translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: scaleX(-1) translateY(-5px) rotate(1.5deg);
+  }
+}
+
+/* 未引導之輕傷人群：路邊躁動揮手探頭律動 */
+.t25-crowd.is-pacing .t25-sprite-wrap {
+  animation: t25CrowdPace 1.9s ease-in-out infinite alternate;
+}
+
+@keyframes t25CrowdPace {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(5px, 2px);
+  }
+}
+
+/* 老顧 NPC 與紅 A 壓胸復甦律動 */
+.t25-senior {
+  width: 11.2%;
+}
+
+.t25-npc-tag,
+.t25-player-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.04em;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.t25-npc-tag {
+  background: rgba(24, 34, 48, 0.88);
+  color: #edf2f7;
+}
+
+.t25-npc-tag.is-cpr {
+  background: #b91c1c;
+  color: #fff5f5;
+  border-color: rgba(255, 224, 224, 0.85);
+}
+
+.t25-senior.is-cpr-active .t25-sprite-wrap {
+  animation: t25CprPump 0.55s ease-in-out infinite;
+}
+
+@keyframes t25CprPump {
+  0%, 100% {
+    transform: translateY(0) scaleY(1);
+  }
+  45% {
+    transform: translateY(4px) scaleY(0.95);
+  }
+}
+
+/* 玩家主角 2.5D 立體救護員角色棋子 */
+.t25-player {
+  width: 8.6%;
+  min-width: 44px;
+}
+
+.t25-player-tag {
+  background: rgba(182, 42, 34, 0.94);
+  color: #fff8ea;
+  border-color: rgba(245, 210, 122, 0.85);
+}
+
+.t25-player-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 3;
+  transition: transform 0.14s ease;
+}
+
+.t25-player.is-facing-left .t25-player-body {
+  transform: scaleX(-1);
+}
+
+.t25-player-head {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #f5d27a;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.62);
+  background: #23272e;
+  position: relative;
+  z-index: 3;
+}
+
+.t25-player-head img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+
+.t25-player-vest {
+  width: 24px;
+  height: 21px;
+  margin-top: -4px;
+  border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(180deg, #dce649 0%, #c1cf2f 68%, #1d2b3e 68%);
+  border: 1.5px solid #14171c;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+  position: relative;
+  z-index: 2;
+}
+
+.t25-vest-stripe {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 7px;
+  height: 3.5px;
+  background: rgba(236, 244, 250, 0.9);
+  box-shadow: 0 4.5px 0 rgba(236, 244, 250, 0.82);
+}
+
+.t25-player-legs {
+  display: flex;
+  gap: 4px;
+  margin-top: -1px;
+  z-index: 1;
+}
+
+.t25-player-legs i {
+  display: block;
+  width: 6px;
+  height: 11px;
+  border-radius: 2px 2px 3px 3px;
+  background: #1a2230;
+  border: 1px solid #0d1118;
+}
+
+.t25-player-ring {
+  width: 44px;
+  height: 13px;
+  margin-top: -5px;
+  border-radius: 50%;
+  border: 2px solid rgba(245, 210, 122, 0.88);
+  background: radial-gradient(ellipse at center, rgba(245, 210, 122, 0.34) 0%, rgba(245, 210, 122, 0) 76%);
+  box-shadow: 0 0 10px rgba(245, 210, 122, 0.45);
+  z-index: 2;
+}
+
+/* 止血帶 A–D 實景操作台：長按讀條與未註記時間遮片 */
+.tq-hit {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tq-hold-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 92px;
+  max-width: 92%;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: rgba(18, 20, 25, 0.92);
+  border: 1.5px solid #f5d27a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.62);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 15;
+}
+
+.tq-hit.is-holding .tq-hold-ring {
+  opacity: 1;
+}
+
+.tq-hold-fill {
+  display: block;
+  height: 5px;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #e5a93c 0%, #44cc86 100%);
+}
+
+.tq-hold-lbl {
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fff6dc;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.tq-time-mask {
+  position: absolute;
+  left: 42.1%;
+  top: 32.3%;
+  width: 7.8%;
+  height: 6.4%;
+  transform: rotate(10deg);
+  background: linear-gradient(135deg, #cacfd5 0%, #b7bdc4 55%, #a9afb7 100%);
+  border: 1px solid rgba(36, 40, 46, 0.42);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.tq-time-mask span {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(54, 58, 66, 0.55);
+}
+
+body.reduced-motion .t25-rain-layer,
+body.reduced-motion .t25-float-tag,
+body.reduced-motion .t25-crowd.is-pacing .t25-sprite-wrap,
+body.reduced-motion .t25-senior.is-cpr-active .t25-sprite-wrap,
+body.reduced-motion .t25-entity.is-walking .t25-sprite-wrap,
+body.reduced-motion .t25-player.is-walking .t25-player-body {
+  animation: none !important;
+}
+
+body.reduced-motion .t25-entity {
+  transition-duration: 0ms !important;
+}
+
+@media (max-width: 760px) {
+  .t25-player {
+    min-width: 30px;
+  }
+  .t25-player-head {
+    width: 24px;
+    height: 24px;
+    border-width: 1.5px;
+  }
+  .t25-player-vest {
+    width: 18px;
+    height: 15px;
+    margin-top: -3px;
+  }
+  .t25-vest-stripe {
+    top: 4.5px;
+    height: 2.5px;
+    box-shadow: 0 3.5px 0 rgba(236, 244, 250, 0.82);
+  }
+  .t25-player-legs i {
+    width: 4.5px;
+    height: 7px;
+  }
+  .t25-player-ring {
+    width: 30px;
+    height: 9px;
+  }
+  .t25-npc-tag,
+  .t25-player-tag {
+    font-size: 0.58rem;
+    padding: 1px 5px;
+  }
+  .t25-green-zone-mark {
+    font-size: 0.6rem;
+    padding: 3px 8px;
+  }
+  .tq-time-mask span {
+    font-size: 0.42rem;
+  }
+}

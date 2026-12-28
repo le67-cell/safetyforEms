@@ -274,6 +274,7 @@
   const EMS_INSTRUMENTS = (function () {
     let coRampTimer = null;
     let bootTimer = null;
+    let activeCleanupFn = null;
 
     const SVG_CHECK = `<svg class="inst-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
 
@@ -285,6 +286,12 @@
       if (bootTimer) {
         clearTimeout(bootTimer);
         bootTimer = null;
+      }
+      if (typeof activeCleanupFn === "function") {
+        try {
+          activeCleanupFn();
+        } catch (_) {}
+        activeCleanupFn = null;
       }
     }
 
@@ -2008,133 +2015,366 @@
     }
 
     /**
-     * 機關 ⑥：多重傷病患實景檢傷分類盤（卷五節點 3 — 零劇透、藏分母、不卡死、含輕傷分流與紅 A 判別）
-     * - 點擊畫面上每位傷患查閱客觀呼吸／循環／意識／外觀徵象，並由下方五組傷票鈕自由掛牌（紅 A／紅 B／黃／綠／黑）
-     * - 點擊右緣準備攔車的輕傷民眾可執行口令引導至綠區（次級漏項於高默契時由林芝薇補位）
+     * 機關 ⑥：多重傷病患 2.5D 立體移動檢傷場（卷五節點 3 — 零劇透、藏分母、不卡死、角色實際走位與動態反應）
+     * - 點擊畫面上任一傷患、路邊人群或騎樓空地，主角趙安返即會跨步移動過去並轉向（桌機同步支援 WASD / 方向鍵走動＋Enter 檢視）
+     * - 傷患 1（OHCA）掛上「紅 A」後，老顧會立刻快步趕至一號防水墊旁展開壓胸復甦動態
+     * - 傷患 4 掛上「綠」牌、或前往引導路邊準備攔車的輕傷人群，角色會實際轉身步行移往左側騎樓安全綠區
+     * - 嚴守零劇透：學員模式無問號提示、無亮框破題、隱藏分母、隨時可送出並依實際判定分級（OHCA 非紅 A 觸發 BE-2）
      */
     function renderTriageSim(stageEl, choicesEl, opts) {
       if (!stageEl || !choicesEl || !opts || !opts.config) return;
+      clearTimers();
+
       const cfg = opts.config;
       const sim = opts.simState;
       const patients = Array.isArray(cfg.patients) ? cfg.patients : [];
       const tags = Array.isArray(cfg.tags) ? cfg.tags : [];
       const crowd = cfg.crowdHotspot || null;
+      const sprites = opts.sprites || {};
       const tagMap = {};
       tags.forEach((t) => {
         tagMap[t.id] = t;
       });
 
-      function rerender() {
+      const isReduced = () => Boolean(window.AUDIO_ENGINE && window.AUDIO_ENGINE.isReducedMotion());
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const depthScale = (y) => (0.76 + (clamp(y, 28, 92) - 28) * 0.0044).toFixed(3);
+
+      // 初始化 2.5D 角色座標狀態
+      if (typeof sim.playerX !== "number") sim.playerX = (cfg.playerStart && cfg.playerStart.x) || 22;
+      if (typeof sim.playerY !== "number") sim.playerY = (cfg.playerStart && cfg.playerStart.y) || 83;
+      if (typeof sim.playerFacing !== "number") sim.playerFacing = 1; // 1: 朝右, -1: 朝左
+
+      const seniorStart = cfg.seniorStart || { x: 20, y: 49 };
+      const seniorCpr = cfg.seniorCprPos || { x: 48, y: 76 };
+
+      let playerWalkTimer = null;
+      let seniorWalkTimer = null;
+      let crowdWalkTimer = null;
+      let pt4WalkTimer = null;
+      let prevRedA = Boolean(sim.assigned && sim.assigned.pt1_ohca === "red_a");
+      let prevPt4Green = Boolean(sim.assigned && sim.assigned.pt4_minor === "green");
+      let prevCrowdDir = Boolean(sim.crowdDirected);
+
+      // 一次建立 2.5D 舞台 DOM，後續僅更新樣式與標籤以保有流暢 2.5D 移動補間動畫
+      const ptNodesHtml = patients
+        .map((pt) => {
+          const spSrc = sprites[pt.spriteKey] || `assets/characters/${pt.spriteKey}.png`;
+          const isGreenWalk = Boolean(pt.greenWalkPos && sim.assigned && sim.assigned[pt.id] === "green");
+          const px = isGreenWalk ? pt.greenWalkPos.x : pt.x;
+          const py = isGreenWalk ? pt.greenWalkPos.y : pt.y;
+          const wPct = pt.spriteWidth || 15;
+          return `
+            <button type="button"
+              class="t25-entity t25-patient ${pt.pose === "lying" ? "is-lying" : ""}"
+              id="t25-pt-${pt.id}"
+              data-triage-pt="${pt.id}"
+              style="left:${px}%; top:${py}%; width:${wPct}%; z-index:${Math.round(py * 10)};"
+              aria-label="評估 ${pt.name}">
+              <span class="t25-badge-slot" id="t25-badge-${pt.id}"></span>
+              <span class="t25-sprite-wrap">
+                <img class="t25-sprite-img" src="${spSrc}" alt="${pt.name}" draggable="false" />
+              </span>
+              <span class="t25-shadow ${pt.pose === "lying" ? "is-wide" : ""}" aria-hidden="true"></span>
+            </button>
+          `;
+        })
+        .join("");
+
+      let crowdNodeHtml = "";
+      if (crowd) {
+        const crowdSrc = sprites[crowd.spriteKey] || `assets/characters/${crowd.spriteKey}.png`;
+        const cx = sim.crowdDirected ? crowd.greenPos.x : crowd.x;
+        const cy = sim.crowdDirected ? crowd.greenPos.y : crowd.y;
+        crowdNodeHtml = `
+          <button type="button"
+            class="t25-entity t25-crowd ${sim.crowdDirected ? "is-crowd-done" : "is-pacing"}"
+            id="t25-crowd"
+            data-triage-crowd="${crowd.id}"
+            style="left:${cx}%; top:${cy}%; width:${crowd.spriteWidth || 14}%; z-index:${Math.round(cy * 10)};"
+            aria-label="${crowd.title}">
+            <span class="t25-badge-slot" id="t25-badge-crowd"></span>
+            <span class="t25-sprite-wrap">
+              <img class="t25-sprite-img" src="${crowdSrc}" alt="${crowd.title}" draggable="false" />
+            </span>
+            <span class="t25-shadow is-wide" aria-hidden="true"></span>
+          </button>
+        `;
+      }
+
+      const seniorSrc = sprites.senior_serious || "assets/characters/senior_serious.png";
+      const playerSrc = sprites.player_avatar || "assets/characters/player_avatar.png";
+      const initSx = prevRedA ? seniorCpr.x : seniorStart.x;
+      const initSy = prevRedA ? seniorCpr.y : seniorStart.y;
+
+      stageEl.innerHTML = `
+        <div class="photo-sim-wrap triage-sim-wrap t25-arena-wrap">
+          <div class="photo-sim-bar" id="t25-top-bar">
+            <span class="photo-sim-status" id="t25-status-title"></span>
+            <button type="button" class="primary-btn photo-sim-cta" id="btn-triage-submit"></button>
+          </div>
+          <div class="photo-sim-frame triage-photo-frame t25-arena-frame" id="triage-photo-frame" tabindex="0" aria-label="2.5D 冷區檢傷移動舞台，點擊傷患或空地移動，桌機亦支援 WASD 與方向鍵">
+            <img class="photo-sim-img t25-bg-img" src="${opts.sceneSrc}" alt="${cfg.sceneAlt || "冷區遮雨騎樓 2.5D 傷患收集點"}" draggable="false" />
+            <div class="t25-rain-layer" aria-hidden="true"></div>
+            <div class="t25-green-zone-mark hidden" id="t25-green-zone-mark" aria-hidden="true">騎樓安全綠區</div>
+            <div class="t25-walk-ripple hidden" id="t25-walk-ripple" aria-hidden="true"></div>
+
+            <!-- 老顧（反應紅 A 啟動壓胸） -->
+            <div class="t25-entity t25-npc t25-senior ${prevRedA ? "is-cpr-active" : ""}" id="t25-senior"
+              style="left:${initSx}%; top:${initSy}%; z-index:${Math.round(initSy * 10)};" aria-hidden="true">
+              <span class="t25-npc-tag" id="t25-senior-tag">${prevRedA ? "紅 A 壓胸" : "老顧"}</span>
+              <span class="t25-sprite-wrap">
+                <img class="t25-sprite-img" src="${seniorSrc}" alt="老顧" draggable="false" />
+              </span>
+              <span class="t25-shadow" aria-hidden="true"></span>
+            </div>
+
+            ${ptNodesHtml}
+            ${crowdNodeHtml}
+
+            <!-- 玩家主角趙安返（可點擊／鍵盤於 2.5D 地板自由移動） -->
+            <div class="t25-entity t25-player" id="t25-player"
+              style="left:${sim.playerX}%; top:${sim.playerY}%; z-index:${Math.round(sim.playerY * 10) + 5};" aria-hidden="true">
+              <span class="t25-player-tag">${opts.playerName || "你"}</span>
+              <span class="t25-player-body">
+                <span class="t25-player-head">
+                  <img src="${playerSrc}" alt="" draggable="false" />
+                </span>
+                <span class="t25-player-vest">
+                  <span class="t25-vest-stripe"></span>
+                </span>
+                <span class="t25-player-legs"><i></i><i></i></span>
+              </span>
+              <span class="t25-player-ring"></span>
+              <span class="t25-shadow" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const frameEl = stageEl.querySelector("#triage-photo-frame");
+      const playerEl = stageEl.querySelector("#t25-player");
+      const seniorEl = stageEl.querySelector("#t25-senior");
+      const seniorTagEl = stageEl.querySelector("#t25-senior-tag");
+      const greenZoneMark = stageEl.querySelector("#t25-green-zone-mark");
+      const walkRipple = stageEl.querySelector("#t25-walk-ripple");
+      const topBarEl = stageEl.querySelector("#t25-top-bar");
+      const statusTitleEl = stageEl.querySelector("#t25-status-title");
+      const topSubmitBtn = stageEl.querySelector("#btn-triage-submit");
+
+      function showFloorRipple(x, y) {
+        if (!walkRipple || isReduced()) return;
+        walkRipple.style.left = `${x}%`;
+        walkRipple.style.top = `${y}%`;
+        walkRipple.classList.remove("hidden", "is-pop");
+        void walkRipple.offsetWidth;
+        walkRipple.classList.add("is-pop");
+      }
+
+      function movePlayerTo(tx, ty, showRipple) {
+        const nx = clamp(tx, 10, 91);
+        const ny = clamp(ty, 35, 89);
+        const dx = nx - sim.playerX;
+        const dy = ny - sim.playerY;
+        const dist = Math.hypot(dx, dy);
+        if (Math.abs(dx) > 0.6) {
+          sim.playerFacing = dx < 0 ? -1 : 1;
+        }
+        sim.playerX = nx;
+        sim.playerY = ny;
+
+        if (!playerEl) return;
+        const durMs = isReduced() ? 0 : Math.round(clamp(dist * 11, 180, 560));
+        playerEl.style.transitionDuration = `${durMs}ms`;
+        playerEl.style.left = `${nx}%`;
+        playerEl.style.top = `${ny}%`;
+        playerEl.style.zIndex = String(Math.round(ny * 10) + 5);
+        playerEl.style.setProperty("--depth-scale", depthScale(ny));
+        playerEl.classList.toggle("is-facing-left", sim.playerFacing < 0);
+
+        if (showRipple) showFloorRipple(nx, ny);
+
+        if (playerWalkTimer) {
+          clearTimeout(playerWalkTimer);
+          playerWalkTimer = null;
+        }
+        if (dist > 1.2 && durMs > 0) {
+          playerEl.classList.add("is-walking");
+          playerWalkTimer = setTimeout(() => {
+            playerEl.classList.remove("is-walking");
+            playerWalkTimer = null;
+          }, durMs);
+        } else {
+          playerEl.classList.remove("is-walking");
+        }
+      }
+
+      function syncSceneEntities() {
+        const assigned = sim.assigned || {};
+        const taggedCount = patients.filter((p) => Boolean(assigned[p.id])).length;
+        const confirmZero = Boolean(sim.confirmZero && taggedCount === 0);
+
+        // 頂欄標題（學員模式嚴格隱藏分母）
+        if (statusTitleEl) {
+          statusTitleEl.textContent = opts.showHints
+            ? `${cfg.bannerTitle || "2.5D 現場移動檢傷"}（教官提示：已掛牌 ${taggedCount}/${patients.length}${sim.crowdDirected ? "・已導綠區" : "・未導路邊群眾"}）`
+            : `${cfg.bannerTitle || "2.5D 現場移動檢傷"}（已掛牌 ${taggedCount} 位）`;
+        }
+        if (topBarEl) {
+          topBarEl.classList.toggle(
+            "is-complete",
+            Boolean(opts.showHints && taggedCount === patients.length && sim.crowdDirected)
+          );
+        }
+        const submitLabel = confirmZero
+          ? "尚未為任何傷患掛牌，再點一次直接送出 →"
+          : cfg.submitLabel || "確認檢傷與分流結果 →";
+        if (topSubmitBtn) {
+          topSubmitBtn.textContent = submitLabel;
+          topSubmitBtn.classList.toggle("is-confirm-warn", confirmZero);
+        }
+
+        // 更新主角深度比例
+        if (playerEl) {
+          playerEl.style.setProperty("--depth-scale", depthScale(sim.playerY));
+          playerEl.classList.toggle("is-facing-left", sim.playerFacing < 0);
+        }
+
+        // 同步各傷患狀態、浮動牌卡與 pt4 走往綠區動態
+        patients.forEach((pt) => {
+          const el = stageEl.querySelector(`#t25-pt-${pt.id}`);
+          const badgeSlot = stageEl.querySelector(`#t25-badge-${pt.id}`);
+          if (!el) return;
+          const tagId = assigned[pt.id];
+          const tagObj = tagId ? tagMap[tagId] : null;
+          const isSel = sim.selectedPtId === pt.id;
+          const isHint = Boolean(opts.showHints && !tagObj);
+
+          el.classList.toggle("is-selected", isSel);
+          el.classList.toggle("is-tagged", Boolean(tagObj));
+          el.classList.toggle("is-inst-hint", isHint);
+
+          if (badgeSlot) {
+            badgeSlot.innerHTML = tagObj
+              ? `<span class="triage-tag-pill t25-float-tag tone-${tagObj.tone}">${tagObj.shortLabel}</span>`
+              : "";
+          }
+
+          if (pt.greenWalkPos) {
+            const isGreenNow = tagId === "green";
+            const tx = isGreenNow ? pt.greenWalkPos.x : pt.x;
+            const ty = isGreenNow ? pt.greenWalkPos.y : pt.y;
+            const dur = isReduced() ? 0 : 720;
+            el.style.transitionDuration = `${dur}ms`;
+            el.style.left = `${tx}%`;
+            el.style.top = `${ty}%`;
+            el.style.zIndex = String(Math.round(ty * 10));
+            el.style.setProperty("--depth-scale", depthScale(ty));
+            if (isGreenNow !== prevPt4Green) {
+              prevPt4Green = isGreenNow;
+              el.classList.toggle("is-facing-left", isGreenNow);
+              if (pt4WalkTimer) clearTimeout(pt4WalkTimer);
+              if (dur > 0) {
+                el.classList.add("is-walking");
+                pt4WalkTimer = setTimeout(() => {
+                  el.classList.remove("is-walking");
+                  pt4WalkTimer = null;
+                }, dur);
+              }
+            }
+          } else {
+            el.style.setProperty("--depth-scale", depthScale(pt.y));
+          }
+        });
+
+        // 同步路邊輕傷群眾：引導後實際轉身走向左側騎樓綠區
+        if (crowd) {
+          const crowdEl = stageEl.querySelector("#t25-crowd");
+          const crowdBadge = stageEl.querySelector("#t25-badge-crowd");
+          if (crowdEl) {
+            const isCrowdSel = sim.selectedPtId === crowd.id;
+            const isCrowdHint = Boolean(opts.showHints && !sim.crowdDirected);
+            crowdEl.classList.toggle("is-selected", isCrowdSel);
+            crowdEl.classList.toggle("is-crowd-done", Boolean(sim.crowdDirected));
+            crowdEl.classList.toggle("is-pacing", !sim.crowdDirected);
+            crowdEl.classList.toggle("is-inst-hint", isCrowdHint);
+            const cx = sim.crowdDirected ? crowd.greenPos.x : crowd.x;
+            const cy = sim.crowdDirected ? crowd.greenPos.y : crowd.y;
+            const dur = isReduced() ? 0 : 880;
+            crowdEl.style.transitionDuration = `${dur}ms`;
+            crowdEl.style.left = `${cx}%`;
+            crowdEl.style.top = `${cy}%`;
+            crowdEl.style.zIndex = String(Math.round(cy * 10));
+            crowdEl.style.setProperty("--depth-scale", depthScale(cy));
+            if (Boolean(sim.crowdDirected) !== prevCrowdDir) {
+              prevCrowdDir = Boolean(sim.crowdDirected);
+              crowdEl.classList.toggle("is-facing-left", prevCrowdDir);
+              if (crowdWalkTimer) clearTimeout(crowdWalkTimer);
+              if (dur > 0) {
+                crowdEl.classList.add("is-walking");
+                crowdWalkTimer = setTimeout(() => {
+                  crowdEl.classList.remove("is-walking");
+                  crowdWalkTimer = null;
+                }, dur);
+              }
+            }
+            if (crowdBadge) {
+              crowdBadge.innerHTML = sim.crowdDirected
+                ? `<span class="equip-done-pill t25-float-tag" aria-hidden="true">${SVG_CHECK}${crowd.doneTag || "已引導綠區"}</span>`
+                : "";
+            }
+          }
+        }
+
+        // 同步老顧動態反應：只要傷患 1 標為紅 A，老顧即快步奔至 1 號墊旁展開壓胸復甦！
+        const isRedANow = Boolean(assigned.pt1_ohca === "red_a");
+        if (seniorEl) {
+          const sx = isRedANow ? seniorCpr.x : seniorStart.x;
+          const sy = isRedANow ? seniorCpr.y : seniorStart.y;
+          const dur = isReduced() ? 0 : 620;
+          seniorEl.style.transitionDuration = `${dur}ms`;
+          seniorEl.style.left = `${sx}%`;
+          seniorEl.style.top = `${sy}%`;
+          seniorEl.style.zIndex = String(Math.round(sy * 10) + 1);
+          seniorEl.style.setProperty("--depth-scale", depthScale(sy));
+          if (isRedANow !== prevRedA) {
+            prevRedA = isRedANow;
+            if (seniorWalkTimer) clearTimeout(seniorWalkTimer);
+            if (dur > 0) {
+              seniorEl.classList.add("is-walking");
+              seniorWalkTimer = setTimeout(() => {
+                seniorEl.classList.remove("is-walking");
+                seniorEl.classList.toggle("is-cpr-active", isRedANow);
+                seniorWalkTimer = null;
+              }, dur);
+            } else {
+              seniorEl.classList.toggle("is-cpr-active", isRedANow);
+            }
+          } else {
+            seniorEl.classList.toggle("is-cpr-active", isRedANow);
+          }
+          if (seniorTagEl) {
+            seniorTagEl.textContent = isRedANow ? "紅 A 壓胸" : "老顧";
+            seniorTagEl.classList.toggle("is-cpr", isRedANow);
+          }
+        }
+
+        // 左側騎樓安全綠區標誌僅在分流移動後才浮現（零事前破題）
+        if (greenZoneMark) {
+          const hasGreenMoved = Boolean(sim.crowdDirected || assigned.pt4_minor === "green");
+          greenZoneMark.classList.toggle("hidden", !hasGreenMoved);
+        }
+      }
+
+      function renderControls() {
         const assigned = sim.assigned || {};
         const taggedCount = patients.filter((p) => Boolean(assigned[p.id])).length;
         const activePt = patients.find((p) => p.id === sim.selectedPtId) || null;
         const confirmZero = Boolean(sim.confirmZero && taggedCount === 0);
-
-        const barTitle = opts.showHints
-          ? `${cfg.bannerTitle || "多重傷病患實景檢傷"}（教官提示：已掛牌 ${taggedCount}/${patients.length}${sim.crowdDirected ? "・已導綠區" : "・未導路邊群眾"}）`
-          : `${cfg.bannerTitle || "多重傷病患實景檢傷"}（已掛牌 ${taggedCount} 位）`;
-
         const submitLabel = confirmZero
           ? "尚未為任何傷患掛牌，再點一次直接送出 →"
           : cfg.submitLabel || "確認檢傷與分流結果 →";
 
-        const ptHitsHtml = patients
-          .map((pt) => {
-            const tagId = assigned[pt.id];
-            const tagObj = tagId ? tagMap[tagId] : null;
-            const isSel = sim.selectedPtId === pt.id;
-            const hintCls = opts.showHints && !tagObj ? " is-inst-hint" : "";
-            const badgeHtml = tagObj
-              ? `<span class="triage-tag-pill tone-${tagObj.tone}">${tagObj.shortLabel}</span>`
-              : "";
-            return `
-              <button type="button"
-                class="triage-pt-hit ${isSel ? "is-selected" : ""} ${tagObj ? "is-tagged" : ""}${hintCls}"
-                data-triage-pt="${pt.id}"
-                style="left:${pt.x}%; top:${pt.y}%; width:${pt.w}%; height:${pt.h}%;"
-                aria-label="評估 ${pt.name}">
-                ${badgeHtml}
-              </button>
-            `;
-          })
-          .join("");
-
-        let crowdHitHtml = "";
-        if (crowd) {
-          const isCrowdSel = sim.selectedPtId === crowd.id;
-          const crowdHintCls = opts.showHints && !sim.crowdDirected ? " is-inst-hint" : "";
-          crowdHitHtml = `
-            <button type="button"
-              class="triage-pt-hit triage-crowd-hit ${isCrowdSel ? "is-selected" : ""} ${sim.crowdDirected ? "is-crowd-done" : ""}${crowdHintCls}"
-              data-triage-crowd="${crowd.id}"
-              style="left:${crowd.x}%; top:${crowd.y}%; width:${crowd.w}%; height:${crowd.h}%;"
-              aria-label="${crowd.title}">
-              ${sim.crowdDirected ? `<span class="equip-done-pill" aria-hidden="true">${SVG_CHECK}${crowd.doneTag || "已引導"}</span>` : ""}
-            </button>
-          `;
-        }
-
-        stageEl.innerHTML = `
-          <div class="photo-sim-wrap triage-sim-wrap">
-            <div class="photo-sim-bar ${opts.showHints && taggedCount === patients.length && sim.crowdDirected ? "is-complete" : ""}">
-              <span class="photo-sim-status">${barTitle}</span>
-              <button type="button" class="primary-btn photo-sim-cta ${confirmZero ? "is-confirm-warn" : ""}" id="btn-triage-submit">${submitLabel}</button>
-            </div>
-            <div class="photo-sim-frame triage-photo-frame" id="triage-photo-frame">
-              <img class="photo-sim-img" src="${opts.sceneSrc}" alt="${cfg.sceneAlt || "冷區傷患收集點實景"}" draggable="false" />
-              ${ptHitsHtml}
-              ${crowdHitHtml}
-            </div>
-          </div>
-        `;
-
-        const frame = stageEl.querySelector("#triage-photo-frame");
-        if (frame) {
-          frame.addEventListener("click", (e) => {
-            if (!e.target.closest("[data-triage-pt]") && !e.target.closest("[data-triage-crowd]")) {
-              sim.selectedPtId = null;
-              sim.obsKind = "neutral";
-              sim.obsNote = cfg.missNote || "點選騎樓墊上傷患或路邊人群檢視生命徵象並掛牌。";
-              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
-              rerender();
-            }
-          });
-        }
-
-        stageEl.querySelectorAll("[data-triage-pt]").forEach((btn) => {
-          btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            sim.confirmZero = false;
-            sim.selectedPtId = btn.dataset.triagePt;
-            const pt = patients.find((x) => x.id === sim.selectedPtId);
-            sim.obsKind = "ok";
-            sim.obsNote = pt ? `${pt.name}：${pt.findings}` : "";
-            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("select");
-            rerender();
-          });
-        });
-
-        const crowdBtn = stageEl.querySelector("[data-triage-crowd]");
-        if (crowdBtn && crowd) {
-          crowdBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            sim.confirmZero = false;
-            sim.selectedPtId = crowd.id;
-            if (!sim.crowdDirected) {
-              sim.crowdDirected = true;
-              sim.obsKind = "ok";
-              sim.obsNote = crowd.actionNote || crowd.obsText;
-              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statUp");
-            } else {
-              sim.obsKind = "ok";
-              sim.obsNote = "路邊這群可自行行走的輕傷民眾已統一引導至騎樓內側綠區登記候診。";
-              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
-            }
-            rerender();
-          });
-        }
-
-        // 下方操作區：當前選中傷患之生命徵象與五色傷票掛牌器＋底欄送出鍵
         choicesEl.innerHTML = "";
         const panel = document.createElement("div");
         panel.className = "triage-control-panel";
@@ -2167,7 +2407,7 @@
               <div class="triage-tag-picker" role="group" aria-label="為 ${activePt.name} 選擇檢傷牌">${pickerBtns}</div>
             </div>
             <div class="triage-footer-row">
-              <span class="triage-progress-note">點選畫面其他傷患繼續評估，或直接確認結果</span>
+              <span class="triage-progress-note">點擊場上其他人物走過去檢傷（桌機亦可按 WASD／方向鍵走動），或確認結果</span>
               <button type="button" class="primary-btn scene-footer-next ${confirmZero ? "is-confirm-warn" : ""}" id="btn-triage-footer-submit">${submitLabel}</button>
             </div>
           `;
@@ -2175,7 +2415,7 @@
           panel.innerHTML = `
             <div class="scene-inspect-footer-row">
               <div class="scene-inspect-log is-${sim.obsKind || "neutral"}" id="triage-obs-strip" role="status" aria-live="polite">
-                <span class="scene-log-tag">${sim.selectedPtId === (crowd && crowd.id) ? "分流管制" : "檢傷觀察"}</span>
+                <span class="scene-log-tag">${sim.selectedPtId === (crowd && crowd.id) ? "分流管制" : "現場移動"}</span>
                 <span class="scene-log-text">${sim.obsNote || cfg.defaultNote || ""}</span>
               </div>
               <button type="button" class="primary-btn scene-footer-next ${confirmZero ? "is-confirm-warn" : ""}" id="btn-triage-footer-submit">${submitLabel}</button>
@@ -2188,32 +2428,778 @@
           tbtn.addEventListener("click", () => {
             if (!activePt) return;
             sim.confirmZero = false;
-            sim.assigned[activePt.id] = tbtn.dataset.pickTag;
-            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
-            rerender();
+            const pickedTag = tbtn.dataset.pickTag;
+            sim.assigned[activePt.id] = pickedTag;
+            if (activePt.id === "pt1_ohca" && pickedTag === "red_a") {
+              sim.obsKind = "ok";
+              sim.obsNote = "已將 1 號阿伯掛上「紅 A」！老顧立刻快步衝上前展開高品質壓胸復甦！";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statUp");
+            } else if (activePt.id === "pt4_minor" && pickedTag === "green") {
+              sim.obsKind = "ok";
+              sim.obsNote = "已將 4 號輕傷年輕人掛上「綠」牌，他立刻依指示步行前往左側騎樓安全綠區候診！";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
+            } else {
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
+            }
+            syncSceneEntities();
+            renderControls();
           });
         });
 
-        const submitHandler = () => {
-          if (taggedCount === 0 && !opts.isInstructor && !sim.confirmZero) {
-            sim.confirmZero = true;
+        const botSub = panel.querySelector("#btn-triage-footer-submit");
+        if (botSub) botSub.addEventListener("click", submitHandler);
+      }
+
+      function selectPatient(pt) {
+        if (!pt) return;
+        sim.confirmZero = false;
+        sim.selectedPtId = pt.id;
+        const isGreen = Boolean(pt.greenWalkPos && sim.assigned && sim.assigned[pt.id] === "green");
+        const standX = isGreen ? clamp(pt.greenWalkPos.x + 8, 12, 88) : pt.standX || pt.x - 10;
+        const standY = isGreen ? clamp(pt.greenWalkPos.y + 4, 38, 88) : pt.standY || pt.y + 3;
+        movePlayerTo(standX, standY, false);
+        sim.obsKind = "ok";
+        sim.obsNote = `${pt.name}：${pt.findings}`;
+        if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("select");
+        syncSceneEntities();
+        renderControls();
+      }
+
+      function directCrowd() {
+        if (!crowd) return;
+        sim.confirmZero = false;
+        sim.selectedPtId = crowd.id;
+        const standX = sim.crowdDirected ? clamp(crowd.greenPos.x + 10, 12, 88) : crowd.standX || crowd.x - 11;
+        const standY = sim.crowdDirected ? clamp(crowd.greenPos.y + 4, 38, 88) : crowd.standY || crowd.y + 2;
+        movePlayerTo(standX, standY, false);
+        if (!sim.crowdDirected) {
+          sim.crowdDirected = true;
+          sim.obsKind = "ok";
+          sim.obsNote = crowd.actionNote || crowd.obsText;
+          if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statUp");
+        } else {
+          sim.obsKind = "ok";
+          sim.obsNote = "這群輕傷民眾已移往左側騎樓安全綠區坐好登記，不會湧向馬路攔車塞爆急診。";
+          if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+        }
+        syncSceneEntities();
+        renderControls();
+      }
+
+      function submitHandler() {
+        const assigned = sim.assigned || {};
+        const taggedCount = patients.filter((p) => Boolean(assigned[p.id])).length;
+        if (taggedCount === 0 && !opts.isInstructor && !sim.confirmZero) {
+          sim.confirmZero = true;
+          sim.selectedPtId = null;
+          sim.obsKind = "warn";
+          sim.obsNote = "你尚未為場上任何傷患掛上檢傷牌；若確定直接送出，請再點一次確認按鈕。";
+          if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+          syncSceneEntities();
+          renderControls();
+          return;
+        }
+        sim.confirmZero = false;
+        clearTimers();
+        if (typeof opts.onSubmit === "function") {
+          opts.onSubmit({
+            assigned: Object.assign({}, sim.assigned),
+            crowdDirected: Boolean(sim.crowdDirected)
+          });
+        }
+      }
+
+      if (topSubmitBtn) topSubmitBtn.addEventListener("click", submitHandler);
+
+      // 點擊場上人物或空地走位
+      if (frameEl) {
+        frameEl.addEventListener("contextmenu", (e) => e.preventDefault());
+        frameEl.addEventListener("click", (e) => {
+          const ptBtn = e.target.closest("[data-triage-pt]");
+          if (ptBtn) {
+            e.stopPropagation();
+            const pt = patients.find((x) => x.id === ptBtn.dataset.triagePt);
+            selectPatient(pt);
+            return;
+          }
+          const crBtn = e.target.closest("[data-triage-crowd]");
+          if (crBtn) {
+            e.stopPropagation();
+            directCrowd();
+            return;
+          }
+          const rect = frameEl.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const relX = ((e.clientX - rect.left) / rect.width) * 100;
+            const relY = ((e.clientY - rect.top) / rect.height) * 100;
+            movePlayerTo(relX, relY, true);
             sim.selectedPtId = null;
+            sim.obsKind = "neutral";
+            sim.obsNote = cfg.missNote || "你跨步在騎樓收集點內巡走——直接點選場上每位傷患或路邊人群即可靠近檢傷與分流。";
+            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+            syncSceneEntities();
+            renderControls();
+          }
+        });
+      }
+
+      // 桌機鍵盤走位支援（WASD / 方向鍵移動主角，靠近目標按 Enter/Space 直接檢傷）
+      const onArenaKeyDown = (e) => {
+        if (document.querySelector(".modal-backdrop:not(.hidden)")) return;
+        if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+        if (!stageEl.contains(frameEl)) return;
+
+        const key = e.key;
+        const step = 4.5;
+        let dx = 0;
+        let dy = 0;
+        if (key === "ArrowLeft" || key === "a" || key === "A") dx = -step;
+        else if (key === "ArrowRight" || key === "d" || key === "D") dx = step;
+        else if (key === "ArrowUp" || key === "w" || key === "W") dy = -step;
+        else if (key === "ArrowDown" || key === "s" || key === "S") dy = step;
+        else if (key === "Enter" || key === " ") {
+          // 找出距離主角最近的可互動人物（14% 距離內）
+          let bestDist = 18;
+          let bestTarget = null;
+          patients.forEach((pt) => {
+            const isG = Boolean(pt.greenWalkPos && sim.assigned && sim.assigned[pt.id] === "green");
+            const tx = isG ? pt.greenWalkPos.x : pt.x;
+            const ty = isG ? pt.greenWalkPos.y : pt.y;
+            const d = Math.hypot(sim.playerX - tx, sim.playerY - ty);
+            if (d < bestDist) {
+              bestDist = d;
+              bestTarget = { kind: "pt", item: pt };
+            }
+          });
+          if (crowd) {
+            const cx = sim.crowdDirected ? crowd.greenPos.x : crowd.x;
+            const cy = sim.crowdDirected ? crowd.greenPos.y : crowd.y;
+            const d = Math.hypot(sim.playerX - cx, sim.playerY - cy);
+            if (d < bestDist) {
+              bestDist = d;
+              bestTarget = { kind: "crowd" };
+            }
+          }
+          if (bestTarget) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (bestTarget.kind === "pt") selectPatient(bestTarget.item);
+            else directCrowd();
+          }
+          return;
+        } else {
+          return;
+        }
+
+        e.preventDefault();
+        e.stopPropagation();
+        movePlayerTo(sim.playerX + dx, sim.playerY + dy, false);
+        // 走近任一傷患自動高亮提示（若尚未打開評估卡，於 11% 內直接展開）
+        let nearPt = null;
+        let nearDist = 11.5;
+        patients.forEach((pt) => {
+          const isG = Boolean(pt.greenWalkPos && sim.assigned && sim.assigned[pt.id] === "green");
+          const d = Math.hypot(sim.playerX - (isG ? pt.greenWalkPos.x : pt.x), sim.playerY - (isG ? pt.greenWalkPos.y : pt.y));
+          if (d < nearDist) {
+            nearDist = d;
+            nearPt = pt;
+          }
+        });
+        if (nearPt && sim.selectedPtId !== nearPt.id) {
+          sim.selectedPtId = nearPt.id;
+          sim.obsKind = "ok";
+          sim.obsNote = `${nearPt.name}：${nearPt.findings}`;
+          syncSceneEntities();
+          renderControls();
+        }
+      };
+
+      document.addEventListener("keydown", onArenaKeyDown, true);
+      activeCleanupFn = () => {
+        document.removeEventListener("keydown", onArenaKeyDown, true);
+        if (playerWalkTimer) clearTimeout(playerWalkTimer);
+        if (seniorWalkTimer) clearTimeout(seniorWalkTimer);
+        if (crowdWalkTimer) clearTimeout(crowdWalkTimer);
+        if (pt4WalkTimer) clearTimeout(pt4WalkTimer);
+      };
+
+      syncSceneEntities();
+      renderControls();
+    }
+
+    /**
+     * 機關 ⑦：官方教科書止血帶 A–D 三階段實景連貫操作台（卷五節點 4）
+     * 嚴格對應教科書動作 A–D（步驟 E 於節點 6 ISBAR 院端交班完成）：
+     * - Stage 1（base）：A. 傷口近心端 5–8 cm（約 4 指幅、避開膝關節；衣物不明時採 High & Tight）放置並使旋桿朝肢體外側
+     * - Stage 2（mid）：B. 束帶尾端穿過日字環長按拉緊服貼貼上魔鬼氈（束帶先不入 C 型固定槽！設早入槽誤觸提醒）→
+     *                   C-1. 長按旋桿用力旋緊直到出血停止 → 先將旋桿固定於 C 型固定槽內
+     * - Stage 3（done）：C-2. 觸診足背確認遠端脈搏摸不到 →
+     *                    D. 剩餘束帶置入 C 型固定槽圍繞收整＋黏上橫向魔鬼氈 → 拿油性筆註記時間「17:51」＋雨天毛毯保暖
+     * - 全程零劇透、無發光提示圈、隱藏分母、隨時可送出分級評量
+     */
+    function renderTourniquetSim(stageEl, choicesEl, opts) {
+      if (!stageEl || !choicesEl || !opts || !opts.config) return;
+      clearTimers();
+
+      const cfg = opts.config;
+      const sim = opts.simState;
+      const roleTier = opts.roleTier || "emt";
+      const scenes = opts.scenes || {};
+
+      if (!Array.isArray(sim.doneTasks)) sim.doneTasks = [];
+      let holdTimer = null;
+      let holdAnimFrame = null;
+      let holdingKey = null;
+      let holdTriggered = false;
+
+      function cancelHold() {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        if (holdAnimFrame) {
+          cancelAnimationFrame(holdAnimFrame);
+          holdAnimFrame = null;
+        }
+        holdingKey = null;
+      }
+
+      activeCleanupFn = () => {
+        cancelHold();
+      };
+
+      function hasTask(id) {
+        return sim.doneTasks.includes(id);
+      }
+
+      function markTask(id) {
+        if (!sim.doneTasks.includes(id)) sim.doneTasks.push(id);
+      }
+
+      function getStage() {
+        if (hasTask("tq_clip_rod")) return "done";
+        if (hasTask("tq_place")) return "mid";
+        return "base";
+      }
+
+      function getZonesForStage(stage) {
+        if (stage === "base") {
+          return [
+            {
+              id: "tq_bad_knee",
+              title: "膝關節正上方",
+              x: 22, y: 21, w: 13, h: 35,
+              onClick: () => {
+                sim.obsKind = "warn";
+                sim.obsNote =
+                  "不行放在膝關節上！關節骨頭會架空壓力壓不扁動脈，也可能傷到關節與神經——請放在距離傷口近心端 5 至 8 公分（約 4 指幅）平坦肢體處！";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statDown");
+              }
+            },
+            {
+              id: "tq_place",
+              title: "傷口近心端 5–8 cm（約 4 指幅）定位",
+              isRequired: true,
+              x: 35, y: 23, w: 12, h: 36,
+              onClick: () => {
+                markTask("tq_place");
+                sim.obsKind = "ok";
+                sim.obsNote =
+                  "【動作 A】已避開膝關節，將止血帶置於距離傷口近心端約 5 至 8 公分（約 4 指幅）處，並讓旋桿朝向肢體外側！（註：若出血點被厚衣物遮蔽難快速確認，則採「綁高綁緊 High & Tight」上在肢體最近心端）";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
+              }
+            },
+            {
+              id: "tq_wound_info",
+              title: "小腿出血紗布處",
+              x: 47, y: 28, w: 16, h: 30,
+              onClick: () => {
+                sim.obsKind = "neutral";
+                sim.obsNote =
+                  "鮮紅動脈血持續滲出紗布——止血帶不可直接壓在傷口上，須放在傷口近心端約 5 至 8 公分（約 4 指幅）處。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              }
+            },
+            {
+              id: "tq_bad_ankle",
+              title: "傷口遠端腳踝與鞋處",
+              x: 64, y: 17, w: 30, h: 46,
+              onClick: () => {
+                sim.obsKind = "warn";
+                sim.obsNote =
+                  "錯邊了！動脈血是由心臟往下流，綁在傷口遠端腳踝完全止不住血——請放在傷口上方近心端 5 至 8 公分！";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statDown");
+              }
+            },
+            {
+              id: "tq_ground_gear",
+              title: "手邊旋緊式止血帶",
+              x: 31, y: 62, w: 29, h: 32,
+              onClick: () => {
+                sim.obsKind = "neutral";
+                sim.obsNote =
+                  "旋緊式止血帶已在手邊（含日字環、魔鬼氈束帶、旋桿與 C 型固定槽）——請直接點擊腿上適當位置套上止血帶。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              }
+            },
+            {
+              id: "tq_marker_wait",
+              title: "黑色油性記號筆",
+              x: 48, y: 76, w: 18, h: 20,
+              onClick: () => {
+                sim.obsKind = "neutral";
+                sim.obsNote = "黑色油性記號筆備妥——等止血帶完成旋緊、固定與收整後，再用來註記綁上時間。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              }
+            },
+            {
+              id: "tq_blanket",
+              title: "深藍灰折疊保暖毛毯",
+              isRequired: true,
+              doneTag: "已覆保暖",
+              x: 53, y: 4, w: 29, h: 30,
+              onClick: () => {
+                markTask("tq_blanket");
+                sim.obsKind = "ok";
+                sim.obsNote =
+                  "已先展開深藍灰保暖毛毯覆蓋傷患軀幹禦寒，同時保持小腿視野清楚——雨天處置大出血必防外傷低體溫（致死三聯徵）！";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
+              }
+            }
+          ];
+        }
+
+        if (stage === "mid") {
+          return [
+            {
+              id: "tq_bad_knee",
+              title: "膝關節",
+              x: 22, y: 21, w: 13, h: 31,
+              onClick: () => {
+                sim.obsKind = "neutral";
+                sim.obsNote = "止血帶已避開膝關節並貼近傷口上方 5–8 公分，旋桿朝肢體外側就位。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              }
+            },
+            {
+              id: "tq_clip_rod",
+              title: "C 型固定槽",
+              isRequired: hasTask("tq_wind"),
+              doneTag: "旋桿入槽",
+              x: 35, y: 31, w: 12, h: 13,
+              onClick: () => {
+                if (!hasTask("tq_strap_tight")) {
+                  sim.hitCClipEarlyTrap = true;
+                  sim.obsKind = "warn";
+                  sim.obsNote =
+                    "【注意動作 B】束帶先不入 C 型固定槽！如果現在就把束帶塞進 C 型固定槽，等下旋桿轉緊會卡不進去——請先長按下方日字環束帶尾端拉緊並貼上魔鬼氈！";
+                  if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statDown");
+                  return;
+                }
+                if (!hasTask("tq_wind")) {
+                  sim.hitCClipEarlyTrap = true;
+                  sim.obsKind = "warn";
+                  sim.obsNote =
+                    "【注意動作 B→C】束帶先不入 C 型固定槽！請先長按「旋桿」用力旋緊直到出血停止，再把旋桿固定入此 C 型固定槽！";
+                  if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statDown");
+                  return;
+                }
+                markTask("tq_clip_rod");
+                sim.obsKind = "ok";
+                sim.obsNote =
+                  "【動作 C】喀噠！已先將旋緊的旋桿牢牢固定於 C 型固定槽內，出血完全止住！接著別忘了確認遠端脈搏、收整剩餘束帶與註記時間。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statUp");
+              }
+            },
+            {
+              id: "tq_wind",
+              title: "止血帶旋桿",
+              isRequired: hasTask("tq_strap_tight"),
+              pressMode: "hold",
+              holdMs: 650,
+              holdLabel: "旋緊中…",
+              doneTag: "已旋緊止血",
+              x: 29, y: 44, w: 23, h: 12,
+              onHoldStartGuard: () => {
+                if (!hasTask("tq_strap_tight")) {
+                  sim.obsKind = "warn";
+                  sim.obsNote =
+                    "【先做動作 B】束帶還沒穿過日字環拉緊服貼，直接轉旋桿會空轉壓不住動脈！請先按住下方日字環與束帶尾端拉緊貼上魔鬼氈。";
+                  if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statDown");
+                  return false;
+                }
+                return true;
+              },
+              shortPressNote:
+                "只轉半圈紗布還在滲紅！請按住「旋桿」約 0.7 秒用力旋緊，直到出血完全停止！",
+              onComplete: () => {
+                markTask("tq_wind");
+                sim.obsKind = "ok";
+                sim.obsNote =
+                  "【動作 C】用力旋緊旋桿至兩圈半，小腿紗布滲血已完全停止！請立即點擊上方的「C 型固定槽」先將旋桿卡入固定。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statUp");
+              }
+            },
+            {
+              id: "tq_strap_tight",
+              title: "日字環與束帶尾端",
+              isRequired: true,
+              pressMode: "hold",
+              holdMs: 560,
+              holdLabel: "拉緊服貼…",
+              doneTag: "穿環拉緊",
+              x: 33, y: 56, w: 14, h: 17,
+              shortPressNote:
+                "只輕拉一下束帶還鬆鬆的！請按住「日字環與束帶尾端」約 0.6 秒拉緊至完全服貼於肢體、貼上魔鬼氈（束帶先不入 C 型固定槽）。",
+              onComplete: () => {
+                markTask("tq_strap_tight");
+                sim.obsKind = "ok";
+                sim.obsNote =
+                  "【動作 B】已將束帶尾端穿過日字環用力拉緊，確認止血帶完全服貼於肢體並貼上魔鬼氈，且束帶先不進入 C 型固定槽！";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
+              }
+            },
+            {
+              id: "tq_wound_info",
+              title: "小腿出血紗布處",
+              x: 47, y: 29, w: 16, h: 25,
+              onClick: () => {
+                sim.obsKind = hasTask("tq_wind") ? "ok" : "neutral";
+                sim.obsNote = hasTask("tq_wind")
+                  ? "紗布已不再擴散滲血，請儘速將旋桿固定於 C 型固定槽內！"
+                  : "鮮紅動脈血仍持續湧出，必須先穿過日字環拉緊服貼、再旋緊旋桿直到出血停止。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              }
+            },
+            {
+              id: "tq_foot_wait",
+              title: "遠端足部",
+              x: 74, y: 16, w: 22, h: 48,
+              onClick: () => {
+                sim.obsKind = "neutral";
+                sim.obsNote = "先完成旋桿旋緊並固定於 C 型固定槽內，再褪下鞋子觸診確認遠端足背脈搏摸不到。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              }
+            },
+            {
+              id: "tq_marker_wait",
+              title: "黑色油性記號筆",
+              x: 31, y: 78, w: 19, h: 17,
+              onClick: () => {
+                sim.obsKind = "neutral";
+                sim.obsNote = "等旋桿固定於 C 型固定槽並收整束帶黏好橫向魔鬼氈後，再拿起油性筆註記時間。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              }
+            },
+            {
+              id: "tq_blanket",
+              title: "深藍灰折疊保暖毛毯",
+              isRequired: true,
+              doneTag: "已覆保暖",
+              x: 53, y: 4, w: 29, h: 30,
+              onClick: () => {
+                markTask("tq_blanket");
+                sim.obsKind = "ok";
+                sim.obsNote = "已展開保暖毛毯蓋住傷患軀幹防雨天低體溫，同時維持小腿處置視野清楚！";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
+              }
+            }
+          ];
+        }
+
+        // Stage 3: done.jpg（動作 C-2 確認遠端脈搏摸不到 ＋ 動作 D 剩餘束帶入槽收整與橫向魔鬼氈 ＋ 註記 17:51）
+        return [
+          {
+            id: "tq_blanket",
+            title: "左側保暖毛毯",
+            isRequired: true,
+            doneTag: "已覆保暖",
+            x: 2, y: 12, w: 26, h: 36,
+            onClick: () => {
+              markTask("tq_blanket");
+              sim.obsKind = "ok";
+              sim.obsNote = "已拉緊保暖毛毯覆蓋傷患身體禦寒，預防雨天外傷低體溫惡化凝血功能！";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
+            }
+          },
+          {
+            id: "tq_tuck_velcro",
+            title: "C 型固定槽剩餘束帶與橫向魔鬼氈",
+            isRequired: true,
+            doneTag: "收整貼合",
+            x: 35, y: 26, w: 17, h: 43,
+            onClick: () => {
+              if (!hasTask("tq_tuck_velcro")) {
+                markTask("tq_tuck_velcro");
+                sim.obsKind = "ok";
+                sim.obsNote =
+                  "【動作 D】已將剩餘束帶置入 C 型固定槽繼續圍繞肢體收整，並將 C 型固定槽上之橫向魔鬼氈確實黏上！接著記得拿起下方油性筆註記時間。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
+              } else if (!hasTask("tq_time")) {
+                markTask("tq_time");
+                sim.obsKind = "ok";
+                sim.obsNote =
+                  "【動作 D】已在 C 型固定槽的橫向魔鬼氈上清楚註記綁上止血帶時間「17:51」，待會到院與醫護人員完整交接！";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statUp");
+              } else {
+                sim.obsKind = "ok";
+                sim.obsNote = "剩餘束帶已入槽收整、橫向魔鬼氈牢牢黏合，上方清晰標註「17:51」。";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              }
+            }
+          },
+          {
+            id: "tq_wound_clean",
+            title: "小腿潔白止血繃帶",
+            x: 52, y: 31, w: 18, h: 30,
+            onClick: () => {
+              sim.obsKind = "ok";
+              sim.obsNote = "止血帶成功阻斷近端動脈血流，小腿繃帶乾爽無再滲血。";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+            }
+          },
+          {
+            id: "tq_pulse_check",
+            title: "遠端足背動脈觸診",
+            isRequired: true,
+            doneTag: "遠端無脈",
+            x: 76, y: 30, w: 20, h: 46,
+            onClick: () => {
+              markTask("tq_pulse_check");
+              sim.obsKind = "ok";
+              sim.obsNote =
+                "【動作 C】雙指輕觸裸露足背動脈處仔細確認——遠端脈搏已完全摸不到，證實止血帶壓力足夠且動脈阻斷確實有效！";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hazardFound");
+            }
+          },
+          {
+            id: "tq_time",
+            title: "油性記號筆註記時間",
+            isRequired: true,
+            doneTag: "已寫 17:51",
+            x: 46, y: 74, w: 21, h: 22,
+            onClick: () => {
+              if (!hasTask("tq_tuck_velcro")) {
+                sim.obsKind = "warn";
+                sim.obsNote =
+                  "【順序提醒】請先點擊止血帶將剩餘束帶置入 C 型固定槽圍繞收整、並黏上橫向魔鬼氈，再拿起油性筆於橫向魔鬼氈上註記時間！";
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+                return;
+              }
+              markTask("tq_time");
+              sim.obsKind = "ok";
+              sim.obsNote =
+                "【動作 D】拿起黑色油性筆，在 C 型固定槽橫向魔鬼氈上清楚寫下「17:51」——到院後即可與醫護人員明確交接出血狀況與綁上止血帶時間！";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statUp");
+            }
+          }
+        ];
+      }
+
+      function rerender() {
+        cancelHold();
+        const stage = getStage();
+        const zones = getZonesForStage(stage);
+        const reqIds = cfg.requiredTaskIds || [];
+        const allDone = reqIds.length > 0 && reqIds.every((id) => hasTask(id));
+        const imgSrc =
+          stage === "done"
+            ? scenes.done || "assets/scenes/c5_act_tourniquet_done.jpg"
+            : stage === "mid"
+            ? scenes.mid || "assets/scenes/c5_act_tourniquet_mid.jpg"
+            : scenes.base || "assets/scenes/c5_act_tourniquet_base.jpg";
+
+        const confirmZero = Boolean(sim.confirmZero && sim.doneTasks.length === 0);
+        const submitLabel = confirmZero
+          ? "尚未執行任何止血步驟，再點一次直接送出 →"
+          : cfg.submitLabel || "完成止血處置，推進現場分流 →";
+
+        const barTitle = opts.showHints
+          ? `${cfg.bannerTitle || "止血帶 A–D 實景操作"}（教官提示：已完成 ${reqIds.filter((id) => hasTask(id)).length}/${reqIds.length}）`
+          : allDone
+          ? cfg.doneBanner || "止血帶操作與防失溫皆已落實，確認畫面後推進下一步"
+          : `${cfg.bannerTitle || "止血帶實景操作"}（已執行 ${sim.doneTasks.length} 項）`;
+
+        const zonesHtml = zones
+          .map((z) => {
+            const isDone = hasTask(z.id);
+            const isLast = sim.lastId === z.id;
+            const hintCls = opts.showHints && z.isRequired && !isDone ? " is-inst-hint" : "";
+            const showBadge = isDone && z.doneTag;
+            return `
+              <button type="button"
+                class="equip-hit tq-hit ${isDone ? "is-checked" : ""} ${isLast ? "is-last-hit" : ""}${hintCls}"
+                data-tq-id="${z.id}"
+                style="left:${z.x}%; top:${z.y}%; width:${z.w}%; height:${z.h}%;"
+                aria-label="${z.title}">
+                ${showBadge ? `<span class="equip-done-pill" aria-hidden="true">${SVG_CHECK}${z.doneTag}</span>` : ""}
+                ${
+                  z.pressMode === "hold" && !isDone
+                    ? `<span class="tq-hold-ring" aria-hidden="true"><span class="tq-hold-fill"></span><em class="tq-hold-lbl">${z.holdLabel || "按住…"}</em></span>`
+                    : ""
+                }
+              </button>
+            `;
+          })
+          .join("");
+
+        // Stage 3 尚未用筆寫時間前，以同色灰色織帶貼片遮住圖面上的 17:51，寫完後瞬間顯現真筆跡！
+        const timeMaskHtml =
+          stage === "done" && !hasTask("tq_time")
+            ? `<div class="tq-time-mask" aria-hidden="true"><span>TIME</span></div>`
+            : "";
+
+        stageEl.innerHTML = `
+          <div class="photo-sim-wrap action-sim-wrap tq-sim-wrap">
+            <div class="photo-sim-bar ${allDone ? "is-complete" : ""}">
+              <span class="photo-sim-status">${barTitle}</span>
+              <button type="button" class="primary-btn photo-sim-cta ${confirmZero ? "is-confirm-warn" : ""}" id="btn-tq-submit">${submitLabel}</button>
+            </div>
+            <div class="photo-sim-frame action-photo-frame tq-photo-frame is-stage-${stage}" id="tq-photo-frame">
+              <img class="photo-sim-img" src="${imgSrc}" alt="${
+                stage === "done"
+                  ? "止血帶旋桿入 C 型固定槽、遠端足背觸診與收整時間標記"
+                  : stage === "mid"
+                  ? "止血帶已套於傷口近心端 5–8 cm，準備穿日字環拉緊與旋轉旋桿"
+                  : "冷區紅 B 傷患下肢動脈出血與備妥止血帶、油性筆、保暖毛毯"
+              }" draggable="false" />
+              ${timeMaskHtml}
+              ${zonesHtml}
+            </div>
+          </div>
+        `;
+
+        const frame = stageEl.querySelector("#tq-photo-frame");
+        if (frame) {
+          frame.addEventListener("contextmenu", (e) => e.preventDefault());
+          frame.addEventListener("click", (e) => {
+            if (!e.target.closest("[data-tq-id]")) {
+              sim.lastId = null;
+              sim.obsKind = "neutral";
+              sim.obsNote =
+                cfg.missNote ||
+                "直接點擊畫面中腿部定位、日字環束帶、旋桿、C 型固定槽、足背、油性筆或毛毯進行操作。";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              rerender();
+            }
+          });
+        }
+
+        stageEl.querySelectorAll("[data-tq-id]").forEach((btn) => {
+          const z = zones.find((item) => item.id === btn.dataset.tqId);
+          if (!z) return;
+
+          if (z.pressMode === "hold") {
+            const onDown = (e) => {
+              if (e.pointerType === "mouse" && e.button !== 0) return;
+              e.preventDefault();
+              e.stopPropagation();
+              if (btn.setPointerCapture && e.pointerId !== undefined) {
+                try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+              }
+              sim.confirmZero = false;
+              sim.lastId = z.id;
+              if (hasTask(z.id)) {
+                sim.obsKind = "ok";
+                sim.obsNote = `${z.title}已完成，請繼續下一步驟。`;
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+                rerender();
+                return;
+              }
+              if (typeof z.onHoldStartGuard === "function" && !z.onHoldStartGuard()) {
+                rerender();
+                return;
+              }
+              cancelHold();
+              holdTriggered = false;
+              holdingKey = z.id;
+              btn.classList.add("is-holding");
+              const holdMs =
+                window.AUDIO_ENGINE && window.AUDIO_ENGINE.isReducedMotion() ? 280 : z.holdMs || 620;
+              const startT = performance.now();
+              const fillEl = btn.querySelector(".tq-hold-fill");
+              const stepFill = (nowT) => {
+                if (holdingKey !== z.id) return;
+                const pct = Math.min(100, Math.round(((nowT - startT) / holdMs) * 100));
+                if (fillEl) fillEl.style.width = `${pct}%`;
+                if (pct < 100) holdAnimFrame = requestAnimationFrame(stepFill);
+              };
+              holdAnimFrame = requestAnimationFrame(stepFill);
+              holdTimer = setTimeout(() => {
+                holdTimer = null;
+                holdTriggered = true;
+                holdingKey = null;
+                btn.classList.remove("is-holding");
+                if (typeof z.onComplete === "function") z.onComplete();
+                rerender();
+              }, holdMs);
+            };
+            const onUp = (e) => {
+              if (holdingKey !== z.id && !holdTriggered) return;
+              e.preventDefault();
+              e.stopPropagation();
+              btn.classList.remove("is-holding");
+              const wasHolding = holdingKey === z.id;
+              cancelHold();
+              if (wasHolding && !holdTriggered) {
+                sim.lastId = z.id;
+                sim.obsKind = "warn";
+                sim.obsNote = z.shortPressNote || `請按住「${z.title}」約 0.6 秒確實拉緊／旋緊！`;
+                if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+                rerender();
+              }
+            };
+            btn.addEventListener("pointerdown", onDown);
+            btn.addEventListener("pointerup", onUp);
+            btn.addEventListener("pointercancel", () => {
+              btn.classList.remove("is-holding");
+              cancelHold();
+            });
+            btn.addEventListener("click", (e) => e.stopPropagation());
+          } else {
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              sim.confirmZero = false;
+              sim.lastId = z.id;
+              if (typeof z.onClick === "function") z.onClick();
+              rerender();
+            });
+          }
+        });
+
+        choicesEl.innerHTML = "";
+        const foot = document.createElement("div");
+        foot.className = "scene-inspect-footer-row";
+        foot.innerHTML = `
+          <div class="scene-inspect-log is-${sim.obsKind || "neutral"}" id="tq-obs-strip" role="status" aria-live="polite">
+            <span class="scene-log-tag">${allDone ? "止血完備" : sim.obsKind === "warn" ? "臨床提醒" : "止血帶操作"}</span>
+            <span class="scene-log-text">${sim.obsNote || (cfg.defaultNoteByRole && cfg.defaultNoteByRole[roleTier]) || cfg.defaultNote || ""}</span>
+          </div>
+          <button type="button" class="primary-btn scene-footer-next ${confirmZero ? "is-confirm-warn" : ""}" id="btn-tq-footer-submit">${submitLabel}</button>
+        `;
+        choicesEl.appendChild(foot);
+
+        const submitHandler = () => {
+          if (sim.doneTasks.length === 0 && !opts.isInstructor && !sim.confirmZero) {
+            sim.confirmZero = true;
             sim.obsKind = "warn";
-            sim.obsNote = "你尚未為畫面中任何傷患掛上檢傷牌；若確定直接送出，請再點一次確認按鈕。";
+            sim.obsNote = "你尚未對傷患執行任何止血帶步驟；若確定直接結束處置，請再點一次確認按鈕。";
             if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
             rerender();
             return;
           }
           sim.confirmZero = false;
+          clearTimers();
           if (typeof opts.onSubmit === "function") {
             opts.onSubmit({
-              assigned: Object.assign({}, sim.assigned),
-              crowdDirected: Boolean(sim.crowdDirected)
+              doneTasks: sim.doneTasks.slice(),
+              hitCClipEarlyTrap: Boolean(sim.hitCClipEarlyTrap)
             });
           }
         };
-        const topSub = stageEl.querySelector("#btn-triage-submit");
-        const botSub = panel.querySelector("#btn-triage-footer-submit");
+
+        const topSub = stageEl.querySelector("#btn-tq-submit");
+        const botSub = foot.querySelector("#btn-tq-footer-submit");
         if (topSub) topSub.addEventListener("click", submitHandler);
         if (botSub) botSub.addEventListener("click", submitHandler);
       }
@@ -2230,7 +3216,8 @@
       renderOxygenSim,
       renderEquipmentCheckSim,
       renderActionSceneSim,
-      renderTriageSim
+      renderTriageSim,
+      renderTourniquetSim
     };
   })();
 

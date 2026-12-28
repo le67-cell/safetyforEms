@@ -13,8 +13,8 @@
  *    - 檢傷核心考點：本案屬「多重傷病患事件」而非系統崩潰之災難現場，
  *      倒地無呼吸脈搏且無明顯死亡法定六項徵象的傷患，必判「紅 A（第一優先急救復甦）」，
  *      嚴禁誤掛黑牌放棄！同步辨識下肢動脈大出血（紅 B）、中傷（黃）、輕傷可走（綠）並管制輕傷分流；
- *    - 實景止血帶處置：傷口近端 5–8 cm（避開膝關節）→ 拉緊至三指不入 → 旋緊絞棒至止血入 C 型扣
- *      → 寫上綁紮時間，並於雨天蓋保暖毛毯預防外傷致死三聯徵（低體溫）；
+ *    - 實景止血帶處置：依教科書 A–E 規範——傷口近心端 5–8 cm（避開膝關節）→ 旋桿朝外側、穿日字環拉緊貼魔鬼氈（束帶先不入 C 型固定槽）
+ *      → 旋桿旋緊至出血停止先入槽再確認遠端脈搏摸不到 → 剩餘束帶入槽收整黏橫向魔鬼氈寫時間 17:51，並於雨天蓋保暖毛毯防失溫；
  *    - 進階玩法：① 冷開場打破車庫點檢套路；② 團隊高默契（team >= 75）於次級非致命漏項觸發隊友互助補位
  *      （致命紅線絕不放水）；
  *    - 返隊收尾：面對重大外傷後隊友的急性壓力反應（ASD），落實 REACT 同儕支援五步驟，
@@ -29,7 +29,7 @@
  *      Ch.3（p.66–67 職業傷害、p.82–85 面對死亡與 PTSD）、
  *      Ch.6（p.192 多重傷病患 vs. 大量傷病患事件定義）、
  *      Ch.7（p.219 現場明顯死亡法定六項條件：屍腐、屍僵、焦黑、無首、內臟外溢、軀幹斷體）、
- *      Ch.8（p.259–260 止血帶操作規範：近端 5–8 cm、三指不入、絞棒入扣、寫上時間）、
+ *      Ch.8（p.259–260 止血帶操作規範 A–E：近心端 5–8 cm、日字環拉緊先不入槽、旋桿旋緊入 C 型固定槽、確認遠端脈搏摸不到、收整寫時間）、
  *      Ch.12（p.351 表 12-4 ISBAR 交班五步驟）、
  *      Ch.16（p.418–427 大量與多重傷病患 4S、METHANE、ICS、3T 與檢傷、人員 PTSD 防護）、
  *      Ch.18（p.451–454 TECC 熱暖冷三區與外傷低體溫預防）。
@@ -114,7 +114,7 @@ window.CASE_05 = {
       shortName: "止血保暖",
       tier: "standard",
       icon: "tourniquet",
-      desc: "肢體動脈大出血於傷口近端 5–8 cm（避開關節）拉緊旋緊止血帶、絞棒入 C 型扣並寫上時間，同步蓋毛毯防雨天低體溫（參考教科書 p.259–260, p.454）。"
+      desc: "肢體動脈大出血依教科書 A–E 規範：傷口近心端 5–8 cm（約 4 指幅）旋桿朝外側、穿日字環拉緊貼平魔鬼氈且束帶先不入 C 型固定槽 → 旋緊旋桿至出血停止並先入 C 型固定槽 → 確認遠端脈搏摸不到 → 剩餘束帶入槽收整黏上橫向魔鬼氈並註記時間，同步保暖（參考教科書 p.259–260, p.454）。"
     }
   ],
   manualRefs: [
@@ -207,7 +207,7 @@ window.CASE_05 = {
     { id: "c5_4s_coldzone", plainLabel: "先排查電線、鋼架與滲油，把收集點設在安全冷區並回報增援", label: "4S 現場安全排查、METHANE 通報增援與熱暖冷三區分界", ref: "手冊 p.158–160；教科書 p.420–421" },
     { id: "c5_volunteer_line", plainLabel: "警消接合穩妥，守住無防護協勤不進熱暖區的紅線", label: "跨單位接合紀律與無防護協勤冷區分工底線", ref: "手冊 p.158–160, p.175" },
     { id: "c5_triage_reda", plainLabel: "正確區分多重傷病患，把無明顯死亡的 OHCA 列紅 A 立即復甦", label: "多重傷病患檢傷分類（紅 A 復甦非黑牌）與輕傷分流管制", ref: "教科書 p.192, p.219, p.423；台灣實務基準" },
-    { id: "c5_tourniquet", plainLabel: "止血帶束在傷口近端避開關節、轉緊入扣寫時間並兼顧雨天保暖", label: "肢體大出血止血帶標準操作與預防外傷低體溫", ref: "教科書 p.259–260, p.454" },
+    { id: "c5_tourniquet", plainLabel: "依 A–E 步驟近心端定位、穿環拉緊先不入槽、旋桿旋緊入槽確無遠脈、收整寫時間並保暖", label: "肢體大出血止血帶標準操作（動作 A–E）與預防外傷低體溫", ref: "教科書 p.259–260, p.454" },
     { id: "c5_isbar_react", plainLabel: "結構化交班報清止血帶時間與趨勢，返隊主動用同儕支援接住夥伴", label: "ISBAR 趨勢交班與返隊 REACT 心理支持", ref: "手冊 p.91–92, p.209–210；教科書 p.351" }
   ],
 
@@ -305,10 +305,10 @@ window.CASE_05 = {
       cgKey: "c5_be3_bleed_shock",
       stamp: "止血\n失效",
       title: "事故結局 BE-3：止血帶綁錯位置或未轉緊導致失血休克惡化",
-      summary: "止血帶位置誤綁在膝關節或傷口遠端，或絞棒未確實旋緊卡入 C 型扣，雨天寒冷加上持續動脈失血，傷患在後送前迅速陷入低血容性休克與意識喪失。",
-      justCulture: "大雨裡雙手又濕又抖，止血帶很容易沒拉緊就急著收手。記住三個手感：一定要避開關節綁在傷口上方 5 到 8 公分、束帶拉到三根手指伸不進去、絞棒轉到血真的停住再卡進 C 型扣寫上時間。這些動作平時練到變肌肉記憶，混亂現場才救得了命。",
+      summary: "止血帶誤放在膝關節或傷口遠端，或未穿過日字環拉緊、未將旋桿確實旋緊固定於 C 型固定槽內，雨天寒冷加上持續動脈失血，傷患在後送前迅速陷入低血容性休克與意識喪失。",
+      justCulture: "大雨裡雙手又濕又抖，止血帶最容易少拉緊一拍或急著把束帶塞進 C 型固定槽卡住旋桿。記住教科書 A–E 五動：近心端 5 到 8 公分避開關節（衣物難辨就綁高綁緊）、穿日字環拉緊服貼先不入槽、旋桿旋緊到出血停止先入槽再確認遠端脈搏摸不到、剩餘束帶入槽收整黏上橫向魔鬼氈並寫時間，加上雨天保暖，平時練成手感，混亂現場才救得了命。",
       violatedRules: [
-        "《參考教科書》Ch.8 p.259–260：止血帶須置於出血部位上方 5–8 公分（難確認近端則放肢體最高處、避開關節），拉緊至三指無法滑入、轉緊手柄至出血停止且遠端脈搏消失、卡入 C 型扣並紀錄綁紮時間。",
+        "《參考教科書》Ch.8 p.259–260（止血帶操作 A–E）：A. 距傷口近心端 5–8 cm（約 4 指幅；不明確採 High and Tight）→ B. 旋桿朝肢體外側、穿日字環拉緊服貼貼魔鬼氈，束帶先不入 C 型固定槽 → C. 旋緊旋桿至出血停止、先固定於 C 型固定槽並確認遠端脈搏摸不到 → D. 剩餘束帶入槽收整、黏上橫向魔鬼氈並註記時間 → E. 到院交接出血狀況與時間。",
         "《參考教科書》Ch.18 p.454（MARCH-H）：低體溫、酸血症與凝血病變為外傷致死三聯徵，雨天處置大出血傷患須同步積極保暖。"
       ]
     },
@@ -711,18 +711,25 @@ window.CASE_05 = {
         volunteer: "救助車組陸續將傷患撤到騎樓冷區，全場清點 12 名傷患，無線電回報首批支援救護車三分鐘內就到路口！\n老顧授權你在冷區協助初級檢傷登錄。一旁的郝衝查完最左側阿伯手一抖，竟抽出一張黑色傷票：「{{playerName}}，這位阿伯沒呼吸沒脈搏了……十幾個人受傷，是不是直接掛黑牌先看下一個？！」"
       },
       triageSim: {
-        sceneKey: "c5_ccp_triage_rain",
-        sceneAlt: "冷區遮雨騎樓傷患收集點實景檢傷分類",
-        bannerTitle: "多重傷病患實景檢傷：逐一點擊每位傷患查生命徵象並掛牌",
-        defaultNote: "先聽現場態勢：共 12 人受傷、支援車組 3 分鐘內陸續抵達。點選畫面中每位傷患與右側路邊人群進行評估與處置。",
-        missNote: "點選騎樓墊上四位傷患或最右側路邊準備攔車的輕傷民眾進行檢傷與分流。",
+        sceneKey: "c5_ccp_triage_25d_bg",
+        sceneAlt: "冷區遮雨騎樓 2.5D 立體傷患收集點移動檢傷場",
+        bannerTitle: "2.5D 現場移動檢傷：點選人物走過去評估並掛牌",
+        defaultNote: "現場共 12 人受傷、支援車組 3 分鐘內抵達。直接點擊場上傷患、路邊人群或騎樓空地移動（桌機亦可用 WASD／方向鍵走動）。",
+        missNote: "你跨步在騎樓收集點內移動——點選防水墊上的傷患或右側路邊人群走近檢傷與分流。",
         submitLabel: "確認檢傷與分流結果 →",
+        playerStart: { x: 22, y: 84 },
+        seniorStart: { x: 20, y: 49 },
+        seniorCprPos: { x: 48, y: 76 },
         crowdHotspot: {
           id: "crowd_walk",
           title: "路邊準備攔計程車的輕傷民眾",
-          x: 80, y: 38, w: 18, h: 44,
+          spriteKey: "c5_sp_crowd",
+          spriteWidth: 14,
+          x: 84, y: 76,
+          standX: 73, standY: 77,
+          greenPos: { x: 13, y: 63 },
           doneTag: "已引導綠區",
-          actionNote: "你大聲吹哨喊話：「能自己走路的民眾，全部跟我移動到騎樓內側綠區坐著登記！請不要自己攔計程車，以免把最近的急診堵死、耽誤重傷救命！」這群輕傷民眾立刻配合移往內側安全綠區。",
+          actionNote: "你快步走近路邊大聲吹哨喊話：「能自己走路的民眾，全部跟我移動到左側騎樓安全綠區坐著登記！請不要自己攔計程車，以免把最近的急診堵死、耽誤重傷救命！」這群輕傷民眾立刻轉身步行移往左側安全綠區。",
           obsText: "3 名手肘微擦傷、能自由行走的買菜民眾正焦急朝馬路探頭揮手想攔計程車直衝最近的急診。"
         },
         tags: [
@@ -738,7 +745,11 @@ window.CASE_05 = {
             name: "傷患 1（60 歲阿伯）",
             expectedTag: "red_a",
             fatalIfNotRedA: true,
-            x: 2, y: 68, w: 39, h: 30,
+            spriteKey: "c5_sp_pt1",
+            pose: "lying",
+            spriteWidth: 25,
+            x: 39, y: 80,
+            standX: 25, standY: 82,
             findings: "剛被貨車氣浪推倒撞擊後倒地；【意識】無反應；【呼吸】打開呼吸道後仍無自發呼吸；【脈搏】無頸動脈搏動；【外觀】身體完整，無屍僵、焦黑、斷首或軀幹斷裂等明顯死亡徵象。提醒：全場 12 人、多車支援 3 分鐘內抵達！",
             instructorHint: "多重傷病患（未超載地區能量）＋無明顯死亡法定六徵象 → 必判「紅 A（第一優先急救復甦）」，不可判黑牌！"
           },
@@ -746,7 +757,10 @@ window.CASE_05 = {
             id: "pt2_bleed",
             name: "傷患 2（40 歲男性）",
             expectedTag: "red_b",
-            x: 32, y: 45, w: 19, h: 37,
+            spriteKey: "c5_sp_pt2",
+            spriteWidth: 14.5,
+            x: 61, y: 58,
+            standX: 50, standY: 63,
             findings: "無法自行行走；右小腿褲管持續湧出鮮紅動脈血；【呼吸】34 次／分（> 30）；【循環】皮膚濕冷蒼白、橈動脈微弱、微血管回填 3 秒；【意識】躁動逐漸模糊。",
             instructorHint: "呼吸 > 30、休克徵象合併動脈大出血 → 必判「紅 B（重傷立即處置與優先後送）」！"
           },
@@ -754,7 +768,10 @@ window.CASE_05 = {
             id: "pt3_fx",
             name: "傷患 3（50 歲婦人）",
             expectedTag: "yellow",
-            x: 50, y: 49, w: 17, h: 31,
+            spriteKey: "c5_sp_pt3",
+            spriteWidth: 13.5,
+            x: 79, y: 39,
+            standX: 69, standY: 45,
             findings: "左小腿疑似閉鎖性骨折腫脹變形、無法自行行走；【呼吸】22 次／分；【循環】橈動脈清楚有力、微血管回填 < 2 秒、無大出血；【意識】清醒、能準確聽從指令點頭報出姓名。",
             instructorHint: "無法行走，但呼吸 < 30、橈動脈清楚、能聽從指令 → 「黃牌（中傷暫緩，但須持續動態再評估）」。"
           },
@@ -762,9 +779,13 @@ window.CASE_05 = {
             id: "pt4_minor",
             name: "傷患 4（28 歲年輕人）",
             expectedTag: "green",
-            x: 65, y: 31, w: 13, h: 56,
+            spriteKey: "c5_sp_pt4",
+            spriteWidth: 10.5,
+            x: 54, y: 76,
+            standX: 46, standY: 79,
+            greenWalkPos: { x: 24, y: 58 },
             findings: "前額擦挫傷輕微紅腫、已無明顯出血；聽到口令能自行穩定站立與行走，意識清楚、對答流利。",
-            instructorHint: "具行走能力且無危及生命傷勢 → 「綠牌（輕傷可走，統一導往綠區管制）」。"
+            instructorHint: "具行走能力且無危及生命傷勢 → 「綠牌（輕傷可走，掛牌後引導步行移往左側騎樓綠區）」。"
           }
         ],
         outcomes: {
@@ -881,105 +902,49 @@ window.CASE_05 = {
     },
 
     // =========================================================================
-    // 節點 4：【實景互動 3】冷區止血帶操作與雨天防失溫（含長按旋緊＋高默契補寫時間）
+    // 節點 4：【實景互動 3】冷區止血帶教科書 A–D 三階段實景操作＋防失溫（步驟 E 於節點 6 交班）
     // =========================================================================
     c5_node4_tourniquet: {
       id: "c5_node4_tourniquet",
-      chapter: "節點 4：冷區止血帶與防失溫",
-      type: "action_sim",
+      chapter: "節點 4：冷區止血帶（動作 A–D）與防失溫",
+      type: "tourniquet_sim",
       scene: "c5_act_tourniquet_base",
       speaker: "senior",
       leftChar: "senior_serious",
       rightChar: "c5_nurse_rain_tense",
       activeSide: "left",
       dynamicText: {
-        emt: "老顧與剛趕到的支援車組接手紅 A 復甦並已貼上電擊片。你蹲到紅 B 傷患旁——右小腿持續湧血、全身在雨中發抖打顫。眼前備妥旋緊式止血帶、油性筆與保暖毛毯，直接點擊畫面實作處置！",
-        volunteer: "老顧與首批支援車組接手紅 A 復甦，授權你在冷區跟林芝薇協力為紅 B 傷患止血保暖：「照訓練步驟來，止血帶位置、轉緊入扣、寫時間跟保暖一樣都別漏！」直接點擊畫面實作處置。"
+        emt: "老顧與剛趕到的支援車組接手紅 A 復甦並已貼上電擊片。你蹲到紅 B 傷患旁——右小腿持續湧血、全身在雨中發抖打顫。眼前備妥旋緊式止血帶、油性筆與保暖毛毯，直接點擊畫面依標準流程實作處置！",
+        volunteer: "老顧與首批支援車組接手紅 A 復甦，授權你在冷區跟林芝薇協力為紅 B 傷患止血保暖：「照訓練動作一步步做確實，別漏了遠端脈搏確認、收整時間跟雨天保暖！」直接點擊畫面實作處置。"
       },
-      actionSim: {
-        mode: "before_after",
-        beforeSceneKey: "c5_act_tourniquet_base",
-        afterSceneKey: "c5_act_tourniquet_done",
-        sceneAlt: "冷區紅 B 傷患下肢出血與止血帶操作（動作前）",
-        afterAlt: "止血帶近端束緊入扣、標註時間與毛毯保暖完成態",
-        bannerTitle: "直接點擊畫面各部位完成止血帶操作與雨天保暖",
-        doneBanner: "止血帶已於近端 5–8 cm 旋緊入扣、標好時間並蓋上毛毯防失溫！",
+      tourniquetSim: {
+        baseSceneKey: "c5_act_tourniquet_base",
+        midSceneKey: "c5_act_tourniquet_mid",
+        doneSceneKey: "c5_act_tourniquet_done",
+        bannerTitle: "止血帶實景操作：點擊畫面各部位完成定位、拉緊、旋桿、確脈與註記",
+        doneBanner: "止血帶 A–D 步驟與雨天保暖皆已完成，確認畫面後推進下一步！",
         submitLabel: "完成止血處置，推進現場分流 →",
         defaultNoteByRole: {
-          emt: "點選腿部正確定位位置、長按絞棒旋緊至止血入扣、以油性筆標註時間，別忘了雨天失溫風險。",
-          volunteer: "經學長授權於冷區協助止血：點選正確綁紮部位、長按絞棒旋緊入扣、標註時間並兼顧保暖。"
+          emt: "直接點擊腿部適當位置放置止血帶，並依序操作日字環束帶、旋桿、C 型固定槽、足背遠端脈搏、油性筆與保暖毛毯。",
+          volunteer: "經學長授權於冷區協助止血：點擊畫面中腿部定位、日字環、旋桿、C 型固定槽、足背脈搏、油性筆與保暖毛毯。"
         },
-        missNote: "點擊畫面中的腿部位置、下方止血帶絞棒、時間標籤筆或右上角保暖毛毯進行處置。",
-        allDoneNote: "止血帶穩穩束在傷口近端 5–8 cm、絞棒卡入 C 型扣、時間寫清且已覆上毛毯——滲血完全止住！",
-        requiredTaskIds: ["tq_place", "tq_wind", "tq_time", "tq_blanket"],
-        beIfMissingAny: ["tq_place", "tq_wind"],
-        optionalAssistTaskId: "tq_time",
-        zones: [
-          {
-            id: "tq_bad_knee",
-            title: "膝關節正上方",
-            isTask: false,
-            x: 23, y: 22, w: 13, h: 34,
-            note: "不行綁在膝關節上！關節骨頭會架空壓力無法有效壓扁動脈，還可能造成關節與神經壓傷——請改選傷口上方 5–8 公分平坦肢體處！"
-          },
-          {
-            id: "tq_place",
-            title: "傷口近端 5–8 cm 處定位拉緊",
-            isTask: true,
-            doneTag: "近端拉緊",
-            x: 36, y: 24, w: 11, h: 36,
-            sfx: "equip",
-            note: "已避開膝關節、將止血帶套在出血部位上方 5–8 公分處，用力拉緊束帶直到三根手指無法滑入帶子與肢體之間！"
-          },
-          {
-            id: "tq_wound_info",
-            title: "小腿出血處（紗布示意）",
-            isTask: false,
-            x: 47, y: 28, w: 16, h: 30,
-            note: "持續湧血的動脈出血點——止血帶須束在傷口「上方近心端 5–8 公分處」，不可直接綁在傷口或關節上。"
-          },
-          {
-            id: "tq_bad_ankle",
-            title: "傷口遠端腳踝處",
-            isTask: false,
-            x: 64, y: 34, w: 18, h: 24,
-            note: "錯邊了！動脈血是由心臟往下流，綁在傷口遠端腳踝完全止不住血——必須綁在傷口上方近心端 5–8 公分！"
-          },
-          {
-            id: "tq_wind",
-            title: "旋緊止血帶絞棒並卡入 C 型扣",
-            isTask: true,
-            pressMode: "hold",
-            holdMs: 650,
-            doneTag: "旋緊入扣",
-            x: 31, y: 63, w: 21, h: 33,
-            sfx: "statUp",
-            shortPressNote: "只輕轉半圈還壓不住動脈！請按住「止血帶絞棒」約 0.7 秒持續旋緊直到止血、遠端無脈並卡入 C 型扣！",
-            note: "持續扭轉絞棒直到滲血完全停止且遠端脈搏摸不到，確實將手柄按入 C 型卡扣內固定，扣上灰色固定帶！"
-          },
-          {
-            id: "tq_time",
-            title: "以油性筆於灰色固定帶標註時間",
-            isTask: true,
-            doneTag: "已標時間",
-            x: 52, y: 62, w: 15, h: 34,
-            sfx: "select",
-            note: "拿起黑色油性筆在灰色固定帶上方清楚寫下「17:51」——交班給急診醫師就能精準掌握止血帶缺血時間！"
-          },
-          {
-            id: "tq_blanket",
-            title: "展開折疊保暖毛毯防低體溫",
-            isTask: true,
-            doneTag: "已覆保暖",
-            x: 53, y: 4, w: 29, h: 31,
-            sfx: "equip",
-            note: "替淋濕發抖的傷患蓋上深藍灰保暖毛毯——低體溫會惡化凝血功能（外傷致死三聯徵），雨天止血同時必顧保暖！"
-          }
+        missNote: "點擊畫面中的腿部位置、日字環束帶、旋桿、C 型固定槽、遠端足背、油性筆或保暖毛毯進行處置。",
+        requiredTaskIds: [
+          "tq_place",
+          "tq_strap_tight",
+          "tq_wind",
+          "tq_clip_rod",
+          "tq_pulse_check",
+          "tq_tuck_velcro",
+          "tq_time",
+          "tq_blanket"
         ],
+        beIfMissingAny: ["tq_place", "tq_strap_tight", "tq_wind", "tq_clip_rod"],
+        optionalAssistTaskId: "tq_time",
         outcomes: {
           emt: {
             perfect: {
-              label: "完成近端 5–8 cm 定位拉緊、長按旋緊入扣、寫上時間並蓋毛毯防失溫",
+              label: "完整落實止血帶 A–D 步驟（近心端 5–8 cm、穿日字環拉緊先不入槽、旋桿旋緊入槽、確認遠端無脈、收整橫向魔鬼氈寫 17:51）與防失溫",
               stats: { safety: 10, control: 15, team: 10, stress: -4 },
               ppeOn: ["tourniquet_warm"],
               flags: { tourniquetPerfect: true, tourniquetTimeMarked: true, warmBlanketApplied: true },
@@ -989,12 +954,12 @@ window.CASE_05 = {
                 leftChar: "senior_smile",
                 rightChar: "c5_nurse_rain_tense",
                 activeSide: "right",
-                text: "林芝薇幫你壓穩毛毯邊角、看著不再滲血的繃帶鬆口氣：「出血完全止住了，時間 17:51 也寫得超清楚！我剛量完血壓 92/58、心跳從 132 降回 118，待會後送車一到就能直接上床！」"
+                text: "林芝薇壓穩毛毯邊角、看著乾爽不再滲血的繃帶鬆口氣：「近心端定位、穿環拉緊先不入槽、旋桿先入槽再摸足背沒脈搏、收整束帶寫上 17:51 一次做滿！剛複量血壓 92/58、心跳降回 118，後送車一到就能直接上床！」"
               },
               next: "c5_node5_wheel"
             },
             buddy_assist_time: {
-              label: "完成止血帶定位與旋緊止血，由高默契搭檔郝衝即時遞筆提醒補寫時間",
+              label: "完成止血帶定位、拉緊、旋桿入槽、遠脈確認與收整，由高默契搭檔郝衝即時遞筆補寫 17:51",
               stats: { safety: 8, control: 11, team: 10, stress: -1 },
               ppeOn: ["tourniquet_warm"],
               flags: { tourniquetPerfect: true, tourniquetTimeMarked: true, buddyAssistTime: true, buddyAssistAny: true },
@@ -1004,36 +969,36 @@ window.CASE_05 = {
                 leftChar: "partner_eager",
                 rightChar: "c5_nurse_rain_tense",
                 activeSide: "left",
-                text: "【團隊高默契互助！】你剛把止血帶鎖進 C 型扣止住血，正轉身準備交接，剛交棒完紅 A 的郝衝一把遞來奇異筆喊住你：「欸{{playerName}}！時間還沒寫啦，急診醫師一定要看幾點綁的！」你立刻補寫「17:51」並由芝薇順手蓋好保暖毛毯。"
+                text: "【團隊高默契互助！】你剛收整剩餘束帶黏上橫向魔鬼氈並確認遠端無脈，交棒完紅 A 的郝衝一把遞來油性筆喊住你：「欸{{playerName}}！時間還沒寫啦，待會到院急診醫師一定要看幾點綁的！」你立刻在橫向魔鬼氈上寫下「17:51」。"
               },
               next: "c5_node5_wheel"
             },
             partial: {
-              label: "成功於近端旋緊止血，但漏寫止血帶時間或未替雨中傷患保暖",
+              label: "成功於近心端旋緊止血並固定旋桿，但遺漏遠端脈搏確認、剩餘束帶收整、時間註記或保暖",
               stats: { safety: 3, control: 5, team: 2, stress: 5 },
               ppeOn: ["tourniquet_warm"],
               flags: { mciShortcut: true },
               competency: "c5_tourniquet",
-              mistake: "止血帶雖成功於近端旋緊止血，但遺漏於固定帶書寫綁紮時間或雨天低體溫保暖（外傷致死三聯徵），由林芝薇現場補上。",
+              mistake: "止血帶雖成功於近心端旋緊止血並入槽，但遺漏遠端脈搏確認、剩餘束帶入槽收整與橫向魔鬼氈、註記時間「17:51」或雨天保暖其中一項以上，由林芝薇現場補上。",
               response: {
                 speaker: "nurse",
                 leftChar: "senior_calm",
                 rightChar: "c5_nurse_rain_tense",
                 activeSide: "right",
-                text: "林芝薇趕緊拿起油性筆補寫「17:51」並拉過保暖毛毯蓋在傷患身上：「{{playerName}}學長，止血有壓住超關鍵，但時間沒寫急診很難算缺血多久，而且下雨失溫會讓血更難凝，我先幫你補好囉！」"
+                text: "林芝薇趕緊蹲下來補摸足背確認遠端無脈、把剩餘束帶收整黏上橫向魔鬼氈寫好「17:51」並拉上毛毯：「{{playerName}}學長，出血有壓住超關鍵，但剛才漏了幾步收尾跟保暖，我幫你補齊囉，下回一次順完更穩！」"
               },
               next: "c5_node5_wheel"
             },
             be: {
-              label: "未於近端 5–8 cm 定位或未確實旋緊絞棒入扣即結束處置",
+              label: "未於近心端 5–8 cm 定位、未穿日字環拉緊或未旋緊旋桿入 C 型固定槽即結束處置",
               stats: { safety: -35, control: -45, stress: 25 },
               triggerBE: "c5_be3_bleed_shock",
-              mistake: "肢體動脈大出血未於傷口近端 5–8 cm 正確定位或未旋緊絞棒卡入 C 型扣，導致持續失血惡化為低血容性休克。"
+              mistake: "肢體動脈大出血未完成近心端定位、穿日字環拉緊服貼、旋緊旋桿至出血停止或未固定於 C 型固定槽，導致持續失血惡化為低血容性休克。"
             }
           },
           volunteer: {
             perfect: {
-              label: "在學長授權下完成近端 5–8 cm 定位拉緊、旋緊入扣、寫上時間並蓋毛毯保暖",
+              label: "在學長授權下完整落實止血帶 A–D 步驟（定位、拉緊不入槽、旋桿入槽、確認遠端無脈、收整寫 17:51）與雨天保暖",
               stats: { safety: 10, control: 15, team: 12, stress: -4 },
               ppeOn: ["tourniquet_warm"],
               flags: { tourniquetPerfect: true, tourniquetTimeMarked: true, warmBlanketApplied: true },
@@ -1043,12 +1008,12 @@ window.CASE_05 = {
                 leftChar: "senior_smile",
                 rightChar: "c5_nurse_rain_tense",
                 activeSide: "left",
-                text: "老顧瞥過來確認了一眼遠端脈搏跟時間標籤，比了個讚：「位置、緊度、時間跟保暖一次到位！你們兩個在冷區把這名紅 B 穩住，幫整組扛下了最硬的一關。」"
+                text: "老顧瞥過來確認了一眼足背無脈、收整好的橫向魔鬼氈與「17:51」字樣，比了個讚：「A 到 D 每一步都紮實！你們兩個在冷區把這名紅 B 穩住，幫整組扛下了最硬的一關。」"
               },
               next: "c5_node5_wheel"
             },
             buddy_assist_time: {
-              label: "完成止血帶定位與旋緊止血，由高默契搭檔郝衝即時遞筆提醒補寫時間",
+              label: "完成止血帶定位、拉緊、旋桿入槽、遠脈確認與收整，由高默契搭檔郝衝遞筆提醒補寫 17:51",
               stats: { safety: 8, control: 11, team: 12, stress: -1 },
               ppeOn: ["tourniquet_warm"],
               flags: { tourniquetPerfect: true, tourniquetTimeMarked: true, buddyAssistTime: true, buddyAssistAny: true },
@@ -1058,31 +1023,31 @@ window.CASE_05 = {
                 leftChar: "partner_eager",
                 rightChar: "c5_nurse_rain_tense",
                 activeSide: "left",
-                text: "【團隊高默契互助！】你剛旋緊絞棒卡入 C 型扣，郝衝跑過來順手塞給你奇異筆：「讚喔血停了！欸差一筆——時間快寫上去，不然等等交班會被急診學姐追殺！」你立刻寫上「17:51」並拉上保暖毛毯。"
+                text: "【團隊高默契互助！】你剛把剩餘束帶收整黏上橫向魔鬼氈並摸完足背確認無脈，郝衝跑過來順手塞給你油性筆：「讚喔血停了！欸差最後一筆——時間快寫上去，等等到院交班醫師一定問！」你立刻補寫「17:51」。"
               },
               next: "c5_node5_wheel"
             },
             partial: {
-              label: "成功止血，但漏寫止血帶時間或雨天低體溫保暖",
+              label: "成功止血並固定旋桿，但漏做遠端脈搏確認、剩餘束帶收整、時間註記或保暖",
               stats: { safety: 3, control: 5, team: 4, stress: 5 },
               ppeOn: ["tourniquet_warm"],
               flags: { mciShortcut: true },
               competency: "c5_tourniquet",
-              mistake: "止血帶雖成功於近端旋緊止血，但漏標時間或未替雨中傷患覆蓋毛毯防失溫，由林芝薇現場提醒補齊。",
+              mistake: "止血帶雖成功於近心端旋緊止血並入槽，但遺漏確認遠端脈搏、剩餘束帶收整黏上橫向魔鬼氈、註記時間「17:51」或覆蓋保暖毛毯，由林芝薇現場提醒補齊。",
               response: {
                 speaker: "nurse",
                 leftChar: "senior_calm",
                 rightChar: "c5_nurse_rain_tense",
                 activeSide: "right",
-                text: "林芝薇順手補寫上時間「17:51」並幫傷患蓋好保暖毛毯：「血止住了好險！下次我們要記得寫完時間跟蓋毛毯才算完整收尾喔。」"
+                text: "林芝薇順手補摸足背確認無脈、收整束帶黏好橫向魔鬼氈寫上「17:51」並拉緊毛毯：「血有止住好險！下回記得遠端脈搏、收整魔鬼氈、寫時間跟保暖一次做完才算完整喔。」"
               },
               next: "c5_node5_wheel"
             },
             be: {
-              label: "未於近端定位或未旋緊止血帶即送出處置",
+              label: "未完成近心端定位、穿環拉緊或未旋緊旋桿入 C 型固定槽即送出處置",
               stats: { safety: -35, control: -45, stress: 25 },
               triggerBE: "c5_be3_bleed_shock",
-              mistake: "肢體動脈大出血未於傷口近端 5–8 cm 定位或未旋緊止血帶入扣，導致休克惡化。"
+              mistake: "肢體動脈大出血未完成近心端定位、穿日字環拉緊服貼或未旋緊旋桿固定於 C 型固定槽，導致休克惡化。"
             }
           }
         }
@@ -1360,8 +1325,8 @@ window.CASE_05 = {
           {
             id: "B",
             stepLabel: "B・背景",
-            text: "約 17:42 遭貨車衝撞倒地，初評時躁動、呼吸 34、皮膚濕冷；我們已於 17:51 在傷口上方 5–8 公分綁好止血帶並覆蓋保暖毛毯防低體溫，過敏史目前未知。",
-            instructorHint: "第 3 步 B（Background 背景）：交代受傷機轉、最初到目前趨勢、止血帶精準時間點與未知過敏史（手冊 p.92, p.99）。"
+            text: "約 17:42 遭貨車衝撞倒地，初評時躁動、呼吸 34、皮膚濕冷；我們已於 17:51 在傷口近心端 5–8 公分上好止血帶、旋桿固定於 C 型固定槽且確認遠端足背脈搏消失，並覆蓋保暖毛毯防低體溫，過敏史目前未知。",
+            instructorHint: "第 3 步 B（Background 背景／止血帶動作 E）：交代受傷機轉、趨勢、出血狀況與 17:51 止血帶時間及未知過敏史（手冊 p.92, p.99；教科書 p.260）。"
           },
           {
             id: "A",

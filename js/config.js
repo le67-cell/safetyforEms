@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "2.6.0",
+  version: "2.7.0",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
   highStressCrisisTimerSeconds: 10,
@@ -77,7 +77,12 @@ window.GAME_CONFIG = {
       c4_family_winter: "assets/characters/c4_family_winter.png",
       c5_stone_stern: "assets/characters/c5_stone_stern.png",
       c5_stone_warm: "assets/characters/c5_stone_warm.png",
-      c5_nurse_rain_tense: "assets/characters/c5_nurse_rain_tense.png"
+      c5_nurse_rain_tense: "assets/characters/c5_nurse_rain_tense.png",
+      c5_sp_pt1: "assets/characters/c5_sp_pt1.png",
+      c5_sp_pt2: "assets/characters/c5_sp_pt2.png",
+      c5_sp_pt3: "assets/characters/c5_sp_pt3.png",
+      c5_sp_pt4: "assets/characters/c5_sp_pt4.png",
+      c5_sp_crowd: "assets/characters/c5_sp_crowd.png"
     },
     scenes: {
       title_key_visual: "assets/scenes/title_key_visual.jpg",
@@ -115,7 +120,9 @@ window.GAME_CONFIG = {
       c5_market_crash_rain: "assets/scenes/c5_market_crash_rain.jpg",
       c5_market_cutaway_zones: "assets/scenes/c5_market_cutaway_zones.jpg",
       c5_ccp_triage_rain: "assets/scenes/c5_ccp_triage_rain.jpg",
+      c5_ccp_triage_25d_bg: "assets/scenes/c5_ccp_triage_25d_bg.jpg",
       c5_act_tourniquet_base: "assets/scenes/c5_act_tourniquet_base.jpg",
+      c5_act_tourniquet_mid: "assets/scenes/c5_act_tourniquet_mid.jpg",
       c5_act_tourniquet_done: "assets/scenes/c5_act_tourniquet_done.jpg"
     },
     endings: {
@@ -254,7 +261,7 @@ window.GAME_CONFIG = {
     c4_be5_missed_family: "「同一間屋子吹同一個陽台的廢氣，阿嬤倒了，同住家人很可能也已經在頭暈噁心，一定要一起問清楚。」",
     c5_be1_hotzone_shock: "「聽到呼救就往垂落電線跟歪斜鋼架底下衝，石頭學長當年那條腿就是這樣賠進去的——先停三秒排危害，人活著才救得到人。」",
     c5_be2_black_tag_ohca: "「十幾個人受傷、支援車三分鐘就到，這是多重傷病患不是系統崩潰——沒明顯死亡徵象的 OHCA 是紅 A 要立刻救，絕不能亂掛黑牌。」",
-    c5_be3_bleed_shock: "「止血帶一定要避開關節綁在傷口上方 5 到 8 公分、轉緊入扣寫時間，雨天順手蓋毛毯防失溫，少一步都可能讓病人休克。」",
+    c5_be3_bleed_shock: "「止血帶一定要避開關節放在傷口近心端 5 到 8 公分、束帶穿日字環拉緊先不入槽、旋桿旋緊先入 C 型固定槽再摸遠端脈搏、收整橫向魔鬼氈寫時間，雨天順手蓋毛毯防失溫，少一步都可能讓病人休克。」",
     c5_be4_gridlock_chaos: "「第一台車只顧埋頭救人卻沒開無線電報全局跟設單向動線，後面五台支援車卡死在巷口，全場一起賠進去。」"
   },
 
@@ -272,7 +279,8 @@ window.GAME_CONFIG = {
     customFiles: {
       station: "assets/audio/bgm_station.mp3",
       tension: "assets/audio/bgm_tension.mp3",
-      victory: "assets/audio/bgm_victory.mp3"
+      victory: "assets/audio/bgm_victory.mp3",
+      nighttalk: "assets/audio/bgm_nighttalk.mp3"
     }
   },
 

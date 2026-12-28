@@ -33,6 +33,7 @@
   let activeNightTalk = null;
   let nightTalkQueue = [];
   let nightTalkIdx = 0;
+  let prevTrackBeforeNightTalk = null;
 
   // 統一古銅／水墨線稿 UI 圖示（徹底取代系統彩色 Emoji）
   const UI_ICONS = {
@@ -365,6 +366,7 @@
   let o2SimState = null;
   let actionSimState = null;
   let triageSimState = null;
+  let tourniquetSimState = null;
 
   const instructor = {
     unlocked: false,
@@ -1481,6 +1483,7 @@
     o2SimState = null;
     actionSimState = null;
     triageSimState = null;
+    tourniquetSimState = null;
     state.pendingResponse = null;
     state.activeBE = null;
     state.isEnded = false;
@@ -1557,14 +1560,19 @@
       mode === "scene_inspect" ||
       mode === "oxygen_sim" ||
       mode === "action_sim" ||
-      mode === "triage_sim";
+      mode === "triage_sim" ||
+      mode === "tourniquet_sim";
     stageWrap.classList.toggle("has-overlay", isOverlay);
     playScreen.classList.toggle("is-tactical-layout", mode === "tactical");
     playScreen.classList.toggle("is-wheel-layout", mode === "wheel");
     playScreen.classList.toggle("is-isbar-layout", mode === "isbar");
     playScreen.classList.toggle(
       "is-instrument-layout",
-      mode === "scene_inspect" || mode === "oxygen_sim" || mode === "action_sim" || mode === "triage_sim"
+      mode === "scene_inspect" ||
+        mode === "oxygen_sim" ||
+        mode === "action_sim" ||
+        mode === "triage_sim" ||
+        mode === "tourniquet_sim"
     );
 
     if (window.STAGE_FX) {
@@ -1620,7 +1628,12 @@
     } else if (mode === "scene_inspect") {
       spritesEl.classList.add("hidden");
       tacticalEl.classList.remove("hidden");
-    } else if (mode === "oxygen_sim" || mode === "action_sim" || mode === "triage_sim") {
+    } else if (
+      mode === "oxygen_sim" ||
+      mode === "action_sim" ||
+      mode === "triage_sim" ||
+      mode === "tourniquet_sim"
+    ) {
       spritesEl.classList.add("hidden");
       if (instEl) instEl.classList.remove("hidden");
     }
@@ -1660,6 +1673,7 @@
     $("prep-counter").classList.add("hidden");
 
     if (window.EMS_INSTRUMENTS) {
+      window.EMS_INSTRUMENTS.clearTimers();
       window.EMS_INSTRUMENTS.unmountLiveCoDetector($("stage-detector-dock"));
     }
 
@@ -1708,6 +1722,7 @@
           o2SimState = null;
           actionSimState = null;
           triageSimState = null;
+          tourniquetSimState = null;
           saveGameSnapshot();
           renderCurrentNode();
         }
@@ -1728,6 +1743,8 @@
         ? "action_sim"
         : node.type === "triage_sim"
         ? "triage_sim"
+        : node.type === "tourniquet_sim"
+        ? "tourniquet_sim"
         : node.type === "wheel"
         ? "wheel"
         : node.type === "isbar_order"
@@ -1785,9 +1802,15 @@
       return;
     }
 
-    // --- 節點類型：多重傷病患實景檢傷分類盤（卷五節點 3） ---
+    // --- 節點類型：多重傷病患 2.5D 立體移動檢傷分類場（卷五節點 3） ---
     if (node.type === "triage_sim" && window.EMS_INSTRUMENTS) {
       renderTriageSimNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：止血帶 A–D 三階段實景操作台（卷五節點 4） ---
+    if (node.type === "tourniquet_sim" && window.EMS_INSTRUMENTS) {
+      renderTourniquetSimNode(node, choicesEl);
       return;
     }
 
@@ -2314,6 +2337,7 @@
     }
 
     const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const charsMap = (CFG.assetSlots && CFG.assetSlots.characters) || {};
     const sceneSrc = scenesMap[cfg.sceneKey] || `assets/scenes/${cfg.sceneKey}.jpg`;
 
     window.EMS_INSTRUMENTS.renderTriageSim($("stage-instrument"), choicesEl, {
@@ -2321,9 +2345,11 @@
       config: cfg,
       simState: triageSimState,
       roleTier: state.roleTier,
+      playerName: state.playerName || CFG.defaultPlayerName,
       showHints: instructor.showHints,
       isInstructor: instructor.unlocked,
       sceneSrc: sceneSrc,
+      sprites: charsMap,
       onSubmit: (res) => {
         const assigned = res.assigned || {};
         const patients = cfg.patients || [];
@@ -2355,6 +2381,76 @@
 
         const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
         triageSimState = null;
+        if (chosen) {
+          handleChoice(node, chosen);
+        }
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 官方教科書止血帶 A–D 三階段實景操作台（卷五節點 4）
+  // -------------------------------------------------------------------------
+  function renderTourniquetSimNode(node, choicesEl) {
+    const cfg = node.tourniquetSim;
+    if (!cfg) return;
+    if (!tourniquetSimState || tourniquetSimState.nodeId !== state.nodeId) {
+      tourniquetSimState = {
+        nodeId: state.nodeId,
+        doneTasks: [],
+        lastId: null,
+        confirmZero: false,
+        hitCClipEarlyTrap: false,
+        obsKind: "neutral",
+        obsNote:
+          (cfg.defaultNoteByRole && cfg.defaultNoteByRole[state.roleTier]) ||
+          cfg.defaultNote ||
+          ""
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const resolveScene = (k) => (k ? scenesMap[k] || `assets/scenes/${k}.jpg` : "");
+
+    window.EMS_INSTRUMENTS.renderTourniquetSim($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: tourniquetSimState,
+      roleTier: state.roleTier,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      scenes: {
+        base: resolveScene(cfg.baseSceneKey || "c5_act_tourniquet_base"),
+        mid: resolveScene(cfg.midSceneKey || "c5_act_tourniquet_mid"),
+        done: resolveScene(cfg.doneSceneKey || "c5_act_tourniquet_done")
+      },
+      onSubmit: (res) => {
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+        const done = new Set(res.doneTasks || []);
+        const req = cfg.requiredTaskIds || [];
+        const beMissing = cfg.beIfMissingAny || [];
+        const missingFatal = beMissing.some((id) => !done.has(id));
+        let outcomeKey = "partial";
+        if (missingFatal) {
+          outcomeKey = "be";
+        } else if (req.every((id) => done.has(id))) {
+          outcomeKey = "perfect";
+        } else {
+          const missingIds = req.filter((id) => !done.has(id));
+          if (
+            cfg.optionalAssistTaskId &&
+            missingIds.length === 1 &&
+            missingIds[0] === cfg.optionalAssistTaskId &&
+            (state.stats.team || 0) >= 75 &&
+            roleOutcomes.buddy_assist_time
+          ) {
+            outcomeKey = "buddy_assist_time";
+          } else {
+            outcomeKey = "partial";
+          }
+        }
+        const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
+        tourniquetSimState = null;
         if (chosen) {
           handleChoice(node, chosen);
         }
@@ -3755,7 +3851,15 @@
   }
 
   function closeModal(id) {
-    $(id).classList.add("hidden");
+    const el = $(id);
+    if (el) el.classList.add("hidden");
+    if (id === "modal-nighttalk-player") {
+      activeNightTalk = null;
+      if (AUDIO && prevTrackBeforeNightTalk !== null) {
+        AUDIO.setTrack(prevTrackBeforeNightTalk);
+        prevTrackBeforeNightTalk = null;
+      }
+    }
   }
 
   function openInfoModal(title, htmlBody) {
@@ -3851,6 +3955,7 @@
         o2SimState = null;
         actionSimState = null;
         triageSimState = null;
+        tourniquetSimState = null;
         if (ch.id === (activeCase.wheelNodeId || "node6_wheel")) {
           state.drawnEventId = null;
         }
@@ -3941,6 +4046,7 @@
     o2SimState = null;
     actionSimState = null;
     triageSimState = null;
+    tourniquetSimState = null;
     crisisUrgedNodes = {};
     prevStressTier = "mid";
 
@@ -4107,7 +4213,13 @@
     activeNightTalk = nt;
     nightTalkQueue = (nt.steps || []).slice();
     nightTalkIdx = 0;
-    if (AUDIO) AUDIO.playSfx("select");
+    if (AUDIO) {
+      if (prevTrackBeforeNightTalk === null) {
+        prevTrackBeforeNightTalk = AUDIO.getTrack();
+      }
+      AUDIO.setTrack("nighttalk");
+      AUDIO.playSfx("select");
+    }
     openModal("modal-nighttalk-player");
     renderNightTalkStep();
   }
@@ -4544,6 +4656,7 @@
       o2SimState = null;
       actionSimState = null;
       triageSimState = null;
+      tourniquetSimState = null;
       crisisUrgedNodes = {};
       prevStressTier = "low";
       saveGameSnapshot();
@@ -4739,8 +4852,7 @@
     document.querySelectorAll(".modal-backdrop").forEach((bd) => {
       bd.addEventListener("click", (e) => {
         if (e.target === bd) {
-          bd.classList.add("hidden");
-          if (bd.id === "modal-nighttalk-player") activeNightTalk = null;
+          closeModal(bd.id);
         }
       });
     });
@@ -4750,6 +4862,8 @@
       if (document.querySelector(".modal-backdrop:not(.hidden)")) return;
       if ($("screen-play").classList.contains("hidden")) return;
       if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+      const curNode = state && activeCase && activeCase.nodes ? activeCase.nodes[state.nodeId] : null;
+      if (curNode && curNode.type === "triage_sim" && !state.pendingResponse) return;
 
       if (["1", "2", "3", "4"].includes(e.key)) {
         const btn = document.querySelector(`#choices-container .choice-btn[data-choice-index="${e.key}"]:not(:disabled)`);
