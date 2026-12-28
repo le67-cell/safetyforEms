@@ -281,6 +281,12 @@ window.GAME_CONFIG = {
       tension: "assets/audio/bgm_tension.mp3",
       victory: "assets/audio/bgm_victory.mp3",
       nighttalk: "assets/audio/bgm_nighttalk.mp3"
+    },
+    customTrackGains: {
+      station: 1.0,
+      tension: 1.0,
+      victory: 1.0,
+      nighttalk: 1.0
     }
   },
 

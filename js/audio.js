@@ -113,6 +113,16 @@
     return ctx;
   }
 
+  function getTrackGain(trackName) {
+    const gains = CFG && CFG.customTrackGains;
+    const raw = gains && typeof gains[trackName] === "number" ? gains[trackName] : 1.0;
+    return Math.max(0.3, Math.min(1.5, raw));
+  }
+
+  function getCustomTargetVolume(trackName) {
+    return clamp01(prefs.bgmVolume * getTrackGain(trackName));
+  }
+
   function applyGainValues() {
     if (ctx && masterGain && bgmGain && sfxGain) {
       const now = ctx.currentTime;
@@ -124,7 +134,7 @@
     }
     if (customAudioEl) {
       customAudioEl.muted = prefs.muted || prefs.classroomSfxOnly;
-      customAudioEl.volume = clamp01(prefs.bgmVolume);
+      customAudioEl.volume = getCustomTargetVolume(currentTrack);
     }
   }
 
@@ -485,7 +495,7 @@
       a.play()
         .then(() => {
           if (customAudioEl === a && !prefs.muted && !prefs.classroomSfxOnly) {
-            fadeInAudio(a, clamp01(prefs.bgmVolume));
+            fadeInAudio(a, getCustomTargetVolume(trackName));
           }
         })
         .catch(fallbackToInternal);
