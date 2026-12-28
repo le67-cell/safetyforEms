@@ -34,6 +34,8 @@
           muted: typeof p.muted === "boolean" ? p.muted : CFG.defaultMuted,
           bgmVolume: typeof p.bgmVolume === "number" ? clamp01(p.bgmVolume) : CFG.defaultBgmVolume,
           sfxVolume: typeof p.sfxVolume === "number" ? clamp01(p.sfxVolume) : CFG.defaultSfxVolume,
+          voiceVolume: typeof p.voiceVolume === "number" ? clamp01(p.voiceVolume) : (typeof CFG.defaultVoiceVolume === "number" ? clamp01(CFG.defaultVoiceVolume) : 0.9),
+          voiceEnabled: typeof p.voiceEnabled === "boolean" ? p.voiceEnabled : (CFG.defaultVoiceEnabled !== false),
           bgmStyle: p.bgmStyle === "wuxia" ? "wuxia" : "modern",
           classroomSfxOnly: Boolean(p.classroomSfxOnly),
           reducedMotion: Boolean(p.reducedMotion)
@@ -44,6 +46,8 @@
       muted: CFG.defaultMuted,
       bgmVolume: CFG.defaultBgmVolume,
       sfxVolume: CFG.defaultSfxVolume,
+      voiceVolume: typeof CFG.defaultVoiceVolume === "number" ? clamp01(CFG.defaultVoiceVolume) : 0.9,
+      voiceEnabled: CFG.defaultVoiceEnabled !== false,
       bgmStyle: CFG.defaultBgmStyle === "wuxia" ? "wuxia" : "modern",
       classroomSfxOnly: false,
       reducedMotion: false
@@ -68,6 +72,10 @@
   let bgmStep = 0;
   let customAudioEl = null;
   let customFadeTimers = [];
+  let voiceAudioEl = null;
+  let voiceDuckFactor = 1.0;
+  let voiceActiveId = null;
+  let voiceStateCb = null;
   let lastHoverAt = 0;
   const listeners = [];
 
@@ -120,22 +128,85 @@
   }
 
   function getCustomTargetVolume(trackName) {
-    return clamp01(prefs.bgmVolume * getTrackGain(trackName));
+    return clamp01(prefs.bgmVolume * getTrackGain(trackName) * voiceDuckFactor);
   }
 
   function applyGainValues() {
     if (ctx && masterGain && bgmGain && sfxGain) {
       const now = ctx.currentTime;
       const effectiveMaster = prefs.muted ? 0 : 1;
-      const effectiveBgm = prefs.classroomSfxOnly ? 0 : prefs.bgmVolume;
+      const effectiveBgm = prefs.classroomSfxOnly ? 0 : prefs.bgmVolume * voiceDuckFactor;
       masterGain.gain.setTargetAtTime(effectiveMaster, now, 0.04);
-      bgmGain.gain.setTargetAtTime(effectiveBgm, now, 0.08);
+      bgmGain.gain.setTargetAtTime(effectiveBgm, now, 0.12);
       sfxGain.gain.setTargetAtTime(prefs.sfxVolume, now, 0.03);
     }
     if (customAudioEl) {
       customAudioEl.muted = prefs.muted || prefs.classroomSfxOnly;
       customAudioEl.volume = getCustomTargetVolume(currentTrack);
     }
+    if (voiceAudioEl) {
+      voiceAudioEl.muted = prefs.muted || !prefs.voiceEnabled;
+      voiceAudioEl.volume = clamp01(prefs.voiceVolume);
+    }
+  }
+
+  function setVoiceDucking(ducked) {
+    const next = ducked ? 0.45 : 1.0;
+    if (Math.abs(voiceDuckFactor - next) < 0.001) return;
+    voiceDuckFactor = next;
+    applyGainValues();
+  }
+
+  function stopVoiceClip() {
+    const prevCb = voiceStateCb;
+    voiceStateCb = null;
+    voiceActiveId = null;
+    if (voiceAudioEl) {
+      const el = voiceAudioEl;
+      voiceAudioEl = null;
+      try {
+        el.pause();
+        el.currentTime = 0;
+      } catch (_) {}
+    }
+    setVoiceDucking(false);
+    if (typeof prevCb === "function") {
+      try { prevCb(false); } catch (_) {}
+    }
+  }
+
+  function getVoiceClipPath(voiceId) {
+    if (!voiceId || !CFG || !CFG.voiceClips) return "";
+    return CFG.voiceClips[voiceId] || "";
+  }
+
+  function playVoiceClip(voiceId, onStateChange) {
+    stopVoiceClip();
+    const src = getVoiceClipPath(voiceId);
+    if (!src || prefs.muted || !prefs.voiceEnabled || prefs.voiceVolume <= 0.001) {
+      if (typeof onStateChange === "function") {
+        try { onStateChange(false); } catch (_) {}
+      }
+      return false;
+    }
+    const a = new Audio(src);
+    a.volume = clamp01(prefs.voiceVolume);
+    a.muted = false;
+    voiceAudioEl = a;
+    voiceActiveId = voiceId;
+    voiceStateCb = typeof onStateChange === "function" ? onStateChange : null;
+    setVoiceDucking(true);
+    if (voiceStateCb) {
+      try { voiceStateCb(true); } catch (_) {}
+    }
+    const finish = () => {
+      if (voiceAudioEl !== a) return;
+      stopVoiceClip();
+    };
+    a.addEventListener("ended", finish, { once: true });
+    a.addEventListener("error", finish, { once: true });
+    a.play().catch(finish);
+    return true;
   }
 
   // -------------------------------------------------------------------------
@@ -849,6 +920,7 @@
         applyGainValues();
         stopBgmLoop();
         stopStressHeartbeatLoop();
+        stopVoiceClip();
       }
       return prefs.muted;
     },
@@ -950,6 +1022,32 @@
     },
     getTrack: function () {
       return currentTrack;
+    },
+    hasVoiceClip: function (voiceId) {
+      return Boolean(getVoiceClipPath(voiceId));
+    },
+    isVoiceEnabled: function () {
+      return Boolean(prefs.voiceEnabled);
+    },
+    setVoiceEnabled: function (flag) {
+      prefs.voiceEnabled = Boolean(flag);
+      savePrefs();
+      if (!prefs.voiceEnabled) {
+        stopVoiceClip();
+      }
+    },
+    setVoiceVolume: function (v) {
+      prefs.voiceVolume = clamp01(v);
+      savePrefs();
+      applyGainValues();
+    },
+    playVoiceClip: playVoiceClip,
+    stopVoiceClip: stopVoiceClip,
+    isVoicePlaying: function () {
+      return Boolean(voiceAudioEl && !voiceAudioEl.paused);
+    },
+    getVoiceDuckFactor: function () {
+      return voiceDuckFactor;
     },
     playSfx: playSfx,
     playWheelSequence: function () {

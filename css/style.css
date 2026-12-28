@@ -7468,3 +7468,74 @@ body.reduced-motion .t25-entity {
     font-size: 0.42rem;
   }
 }
+
+/* ==========================================================================
+   v2.8.0 共用 2.5D 多動作救護員小精靈 ＋ 分隊夜話人聲控制鈕
+   ========================================================================== */
+.t25-player.has-custom-sprite {
+  width: 11.4%;
+  min-width: 52px;
+}
+
+.t25-senior.has-custom-sprite {
+  width: 11.8%;
+}
+
+.t25-player.has-custom-sprite .t25-player-sprite-wrap {
+  width: 100%;
+  display: block;
+}
+
+.t25-action-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+}
+
+/* 具備真實雙幀 CPR 圖素時，直接靠 110 BPM 影格切換表現壓胸，不做額外壓扁變形 */
+.t25-senior.has-cpr-frames.is-cpr-active .t25-sprite-wrap {
+  animation: none;
+}
+
+.nt-voice-btn {
+  padding: 4px 9px;
+  font-size: 0.78rem;
+  gap: 4px;
+}
+
+.nt-voice-btn.is-voice-off {
+  opacity: 0.62;
+  border-color: rgba(217, 198, 165, 0.25);
+}
+
+.nt-voice-btn.is-speaking {
+  border-color: #f5d27a;
+  background: rgba(217, 155, 38, 0.26);
+  color: #fff6dc;
+  animation: ntVoicePulse 1.3s ease-in-out infinite;
+}
+
+@keyframes ntVoicePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 210, 122, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(245, 210, 122, 0);
+  }
+}
+
+body.reduced-motion .nt-voice-btn.is-speaking {
+  animation: none;
+}
+
+@media (max-width: 760px) {
+  .t25-player.has-custom-sprite {
+    width: 13%;
+    min-width: 40px;
+  }
+  .nt-voice-btn {
+    padding: 3px 7px;
+    font-size: 0.7rem;
+  }
+}

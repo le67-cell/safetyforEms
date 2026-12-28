@@ -174,7 +174,7 @@
             <button id="btn-title-instructor" class="cine-inst-pill" type="button" title="開啟課堂教官工具（需 PIN 碼）">
               <span>教官模式</span>
             </button>
-            <span id="title-version-tag" class="cine-version-tag">v2.7.0・支援離線自學與課堂投影</span>
+            <span id="title-version-tag" class="cine-version-tag">v2.8.0・支援離線自學與課堂投影</span>
           </div>
         </div>
       </section>
@@ -691,12 +691,19 @@
             </div>
             <input id="range-bgm" class="ink-range" type="range" min="0" max="100" step="5" value="35" />
           </div>
-          <div class="volume-row" style="margin-bottom:4px;">
+          <div class="volume-row">
             <div class="volume-head">
               <label for="range-sfx">互動與現場音效（119 派遣鈴／無線電掃頻／心跳／蓋印）</label>
               <strong id="label-sfx-vol">55%</strong>
             </div>
             <input id="range-sfx" class="ink-range" type="range" min="0" max="100" step="5" value="55" />
+          </div>
+          <div class="volume-row" style="margin-bottom:4px;">
+            <div class="volume-head">
+              <label for="range-voice">分隊夜話人聲旁白（播報時自動輕微壓低背景音樂）</label>
+              <strong id="label-voice-vol">90%</strong>
+            </div>
+            <input id="range-voice" class="ink-range" type="range" min="0" max="100" step="5" value="90" />
           </div>
           <div style="margin-top:10px;">
             <button id="btn-test-sfx" class="tool-btn" type="button">
@@ -925,6 +932,16 @@
             <h3 id="nt-player-title" class="nt-player-title">凌晨三點的飯糰與豆漿</h3>
           </div>
           <div class="nt-head-actions">
+            <button id="btn-nt-voice-replay" class="tool-btn nt-voice-btn hidden" type="button" title="重播本句人聲旁白">
+              <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              <span id="nt-voice-replay-lbl">重聽</span>
+            </button>
+            <button id="btn-nt-voice-toggle" class="tool-btn nt-voice-btn" type="button" title="開啟或關閉分隊夜話人聲旁白">
+              <span id="nt-voice-toggle-lbl">人聲：開</span>
+            </button>
             <span id="nt-player-progress" class="nt-progress-pill">1 / 9</span>
             <button id="btn-nt-skip" class="tool-btn nt-skip-btn" type="button">略過返回</button>
           </div>

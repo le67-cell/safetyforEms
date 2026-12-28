@@ -2015,6 +2015,101 @@
     }
 
     /**
+     * 共用 2.5D 多動作救護員小精靈控制器（支援 idle / run1-2 / kneel / cpr1-2 / carry）
+     * - 僅在 config.js sprites25dReady[action] === true 時才載入該張透明 PNG，零 404 報錯
+     * - 供第五卷檢傷場與未來所有 2.5D 場地（搬擔架、現場跑位、跪姿處置、CPR）統一沿用
+     */
+    function createSprite25DController(imgEl, sprites25d, readyMap, fallbackSrc) {
+      const sp = sprites25d || {};
+      const rdy = readyMap || {};
+      let animTimer = null;
+      let curAction = "";
+      let frameToggle = 0;
+
+      function getSrc(key) {
+        return rdy[key] && sp[key] ? sp[key] : "";
+      }
+
+      function hasAnyCustom() {
+        return Boolean(getSrc("idle") || getSrc("run1") || getSrc("kneel") || getSrc("cpr1") || getSrc("carry"));
+      }
+
+      function hasDualFrames(a, b) {
+        return Boolean(getSrc(a) && getSrc(b));
+      }
+
+      function stopAnim() {
+        if (animTimer) {
+          clearInterval(animTimer);
+          animTimer = null;
+        }
+      }
+
+      function applySrc(src) {
+        if (!imgEl || !src) return;
+        if (imgEl.getAttribute("src") !== src) {
+          imgEl.setAttribute("src", src);
+        }
+      }
+
+      function setAction(action) {
+        const reduced = Boolean(window.AUDIO_ENGINE && window.AUDIO_ENGINE.isReducedMotion());
+        if (curAction === action && animTimer) return;
+        curAction = action;
+        stopAnim();
+        frameToggle = 0;
+
+        if (!imgEl) return;
+        const idleSrc = getSrc("idle") || fallbackSrc;
+
+        if (action === "run") {
+          const f1 = getSrc("run1") || idleSrc;
+          const f2 = getSrc("run2") || f1;
+          applySrc(f1);
+          if (!reduced && f1 !== f2) {
+            animTimer = setInterval(() => {
+              frameToggle = frameToggle ? 0 : 1;
+              applySrc(frameToggle ? f2 : f1);
+            }, 155);
+          }
+          return;
+        }
+
+        if (action === "cpr") {
+          const c1 = getSrc("cpr1") || fallbackSrc;
+          const c2 = getSrc("cpr2") || c1;
+          applySrc(c1);
+          if (!reduced && c1 !== c2) {
+            // 110 BPM 高品質 CPR 壓胸節奏（半程 272ms ≈ 每分鐘 110 下）
+            animTimer = setInterval(() => {
+              frameToggle = frameToggle ? 0 : 1;
+              applySrc(frameToggle ? c2 : c1);
+            }, 272);
+          }
+          return;
+        }
+
+        if (action === "kneel") {
+          applySrc(getSrc("kneel") || idleSrc);
+          return;
+        }
+
+        if (action === "carry") {
+          applySrc(getSrc("carry") || idleSrc);
+          return;
+        }
+
+        applySrc(idleSrc);
+      }
+
+      function destroy() {
+        stopAnim();
+      }
+
+      return { setAction, destroy, hasAnyCustom, hasDualFrames, getSrc };
+    }
+
+    /**
      * 機關 ⑥：多重傷病患 2.5D 立體移動檢傷場（卷五節點 3 — 零劇透、藏分母、不卡死、角色實際走位與動態反應）
      * - 點擊畫面上任一傷患、路邊人群或騎樓空地，主角趙安返即會跨步移動過去並轉向（桌機同步支援 WASD / 方向鍵走動＋Enter 檢視）
      * - 傷患 1（OHCA）掛上「紅 A」後，老顧會立刻快步趕至一號防水墊旁展開壓胸復甦動態
@@ -2104,8 +2199,32 @@
 
       const seniorSrc = sprites.senior_serious || "assets/characters/senior_serious.png";
       const playerSrc = sprites.player_avatar || "assets/characters/player_avatar.png";
+      const sp25dMap = opts.sprites25d || {};
+      const sp25dReady = opts.sprites25dReady || {};
+      const useCustomPlayerSprite = Boolean(sp25dReady.idle && sp25dMap.idle);
+      const useCustomSeniorSprite = Boolean(
+        (sp25dReady.idle && sp25dMap.idle) || (sp25dReady.cpr1 && sp25dMap.cpr1)
+      );
+      const hasDualCprFrames = Boolean(sp25dReady.cpr1 && sp25dReady.cpr2 && sp25dMap.cpr1 && sp25dMap.cpr2);
       const initSx = prevRedA ? seniorCpr.x : seniorStart.x;
       const initSy = prevRedA ? seniorCpr.y : seniorStart.y;
+      const initSeniorImgSrc = prevRedA
+        ? (sp25dReady.cpr1 && sp25dMap.cpr1) || seniorSrc
+        : (sp25dReady.idle && sp25dMap.idle) || seniorSrc;
+
+      const playerBodyHtml = useCustomPlayerSprite
+        ? `<span class="t25-sprite-wrap t25-player-sprite-wrap">
+             <img class="t25-sprite-img t25-action-img" id="t25-player-img" src="${sp25dMap.idle}" alt="${opts.playerName || "你"}" draggable="false" />
+           </span>`
+        : `<span class="t25-player-body">
+             <span class="t25-player-head">
+               <img src="${playerSrc}" alt="" draggable="false" />
+             </span>
+             <span class="t25-player-vest">
+               <span class="t25-vest-stripe"></span>
+             </span>
+             <span class="t25-player-legs"><i></i><i></i></span>
+           </span>`;
 
       stageEl.innerHTML = `
         <div class="photo-sim-wrap triage-sim-wrap t25-arena-wrap">
@@ -2119,12 +2238,12 @@
             <div class="t25-green-zone-mark hidden" id="t25-green-zone-mark" aria-hidden="true">騎樓安全綠區</div>
             <div class="t25-walk-ripple hidden" id="t25-walk-ripple" aria-hidden="true"></div>
 
-            <!-- 老顧（反應紅 A 啟動壓胸） -->
-            <div class="t25-entity t25-npc t25-senior ${prevRedA ? "is-cpr-active" : ""}" id="t25-senior"
+            <!-- 老顧（反應紅 A 啟動奔赴＋110 BPM 雙幀 CPR 壓胸） -->
+            <div class="t25-entity t25-npc t25-senior ${prevRedA ? "is-cpr-active" : ""} ${useCustomSeniorSprite ? "has-custom-sprite" : ""} ${hasDualCprFrames ? "has-cpr-frames" : ""}" id="t25-senior" data-action="${prevRedA ? "cpr" : "idle"}"
               style="left:${initSx}%; top:${initSy}%; z-index:${Math.round(initSy * 10)};" aria-hidden="true">
               <span class="t25-npc-tag" id="t25-senior-tag">${prevRedA ? "紅 A 壓胸" : "老顧"}</span>
               <span class="t25-sprite-wrap">
-                <img class="t25-sprite-img" src="${seniorSrc}" alt="老顧" draggable="false" />
+                <img class="t25-sprite-img ${useCustomSeniorSprite ? "t25-action-img" : ""}" id="t25-senior-img" src="${initSeniorImgSrc}" alt="老顧" draggable="false" />
               </span>
               <span class="t25-shadow" aria-hidden="true"></span>
             </div>
@@ -2132,19 +2251,11 @@
             ${ptNodesHtml}
             ${crowdNodeHtml}
 
-            <!-- 玩家主角趙安返（可點擊／鍵盤於 2.5D 地板自由移動） -->
-            <div class="t25-entity t25-player" id="t25-player"
+            <!-- 玩家主角趙安返（可點擊／鍵盤於 2.5D 地板自由移動、單膝跪地處置傷患） -->
+            <div class="t25-entity t25-player ${useCustomPlayerSprite ? "has-custom-sprite" : ""}" id="t25-player" data-action="idle"
               style="left:${sim.playerX}%; top:${sim.playerY}%; z-index:${Math.round(sim.playerY * 10) + 5};" aria-hidden="true">
               <span class="t25-player-tag">${opts.playerName || "你"}</span>
-              <span class="t25-player-body">
-                <span class="t25-player-head">
-                  <img src="${playerSrc}" alt="" draggable="false" />
-                </span>
-                <span class="t25-player-vest">
-                  <span class="t25-vest-stripe"></span>
-                </span>
-                <span class="t25-player-legs"><i></i><i></i></span>
-              </span>
+              ${playerBodyHtml}
               <span class="t25-player-ring"></span>
               <span class="t25-shadow" aria-hidden="true"></span>
             </div>
@@ -2161,6 +2272,28 @@
       const topBarEl = stageEl.querySelector("#t25-top-bar");
       const statusTitleEl = stageEl.querySelector("#t25-status-title");
       const topSubmitBtn = stageEl.querySelector("#btn-triage-submit");
+
+      const playerSpriteCtrl = useCustomPlayerSprite
+        ? createSprite25DController(stageEl.querySelector("#t25-player-img"), sp25dMap, sp25dReady, sp25dMap.idle)
+        : null;
+      const seniorSpriteCtrl = useCustomSeniorSprite
+        ? createSprite25DController(stageEl.querySelector("#t25-senior-img"), sp25dMap, sp25dReady, seniorSrc)
+        : null;
+
+      function setPlayerAction(act) {
+        if (playerEl) playerEl.dataset.action = act;
+        if (playerSpriteCtrl) playerSpriteCtrl.setAction(act);
+      }
+
+      function setSeniorAction(act) {
+        if (seniorEl) seniorEl.dataset.action = act;
+        if (seniorSpriteCtrl) seniorSpriteCtrl.setAction(act);
+      }
+
+      function desiredPlayerRestAction() {
+        const isPtSelected = patients.some((p) => p.id === sim.selectedPtId);
+        return isPtSelected ? "kneel" : "idle";
+      }
 
       function showFloorRipple(x, y) {
         if (!walkRipple || isReduced()) return;
@@ -2200,12 +2333,15 @@
         }
         if (dist > 1.2 && durMs > 0) {
           playerEl.classList.add("is-walking");
+          setPlayerAction("run");
           playerWalkTimer = setTimeout(() => {
             playerEl.classList.remove("is-walking");
             playerWalkTimer = null;
+            setPlayerAction(desiredPlayerRestAction());
           }, durMs);
         } else {
           playerEl.classList.remove("is-walking");
+          setPlayerAction(desiredPlayerRestAction());
         }
       }
 
@@ -2234,10 +2370,13 @@
           topSubmitBtn.classList.toggle("is-confirm-warn", confirmZero);
         }
 
-        // 更新主角深度比例
+        // 更新主角深度比例與非移動時的站立／單膝跪地處置姿態
         if (playerEl) {
           playerEl.style.setProperty("--depth-scale", depthScale(sim.playerY));
           playerEl.classList.toggle("is-facing-left", sim.playerFacing < 0);
+          if (!playerWalkTimer) {
+            setPlayerAction(desiredPlayerRestAction());
+          }
         }
 
         // 同步各傷患狀態、浮動牌卡與 pt4 走往綠區動態
@@ -2342,16 +2481,20 @@
             if (seniorWalkTimer) clearTimeout(seniorWalkTimer);
             if (dur > 0) {
               seniorEl.classList.add("is-walking");
+              setSeniorAction("run");
               seniorWalkTimer = setTimeout(() => {
                 seniorEl.classList.remove("is-walking");
                 seniorEl.classList.toggle("is-cpr-active", isRedANow);
+                setSeniorAction(isRedANow ? "cpr" : "idle");
                 seniorWalkTimer = null;
               }, dur);
             } else {
               seniorEl.classList.toggle("is-cpr-active", isRedANow);
+              setSeniorAction(isRedANow ? "cpr" : "idle");
             }
-          } else {
+          } else if (!seniorWalkTimer) {
             seniorEl.classList.toggle("is-cpr-active", isRedANow);
+            setSeniorAction(isRedANow ? "cpr" : "idle");
           }
           if (seniorTagEl) {
             seniorTagEl.textContent = isRedANow ? "紅 A 壓胸" : "老顧";
@@ -2621,6 +2764,8 @@
         if (seniorWalkTimer) clearTimeout(seniorWalkTimer);
         if (crowdWalkTimer) clearTimeout(crowdWalkTimer);
         if (pt4WalkTimer) clearTimeout(pt4WalkTimer);
+        if (playerSpriteCtrl) playerSpriteCtrl.destroy();
+        if (seniorSpriteCtrl) seniorSpriteCtrl.destroy();
       };
 
       syncSceneEntities();
@@ -3209,6 +3354,7 @@
 
     return {
       clearTimers,
+      createSprite25DController,
       renderDetectorPrepCheck,
       mountLiveCoDetector,
       unmountLiveCoDetector,

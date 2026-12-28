@@ -2338,6 +2338,8 @@
 
     const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
     const charsMap = (CFG.assetSlots && CFG.assetSlots.characters) || {};
+    const sprites25dMap = (CFG.assetSlots && CFG.assetSlots.sprites25d) || {};
+    const sprites25dReady = (CFG.assetSlots && CFG.assetSlots.sprites25dReady) || {};
     const sceneSrc = scenesMap[cfg.sceneKey] || `assets/scenes/${cfg.sceneKey}.jpg`;
 
     window.EMS_INSTRUMENTS.renderTriageSim($("stage-instrument"), choicesEl, {
@@ -2350,6 +2352,8 @@
       isInstructor: instructor.unlocked,
       sceneSrc: sceneSrc,
       sprites: charsMap,
+      sprites25d: sprites25dMap,
+      sprites25dReady: sprites25dReady,
       onSubmit: (res) => {
         const assigned = res.assigned || {};
         const patients = cfg.patients || [];
@@ -3855,9 +3859,12 @@
     if (el) el.classList.add("hidden");
     if (id === "modal-nighttalk-player") {
       activeNightTalk = null;
-      if (AUDIO && prevTrackBeforeNightTalk !== null) {
-        AUDIO.setTrack(prevTrackBeforeNightTalk);
-        prevTrackBeforeNightTalk = null;
+      if (AUDIO) {
+        if (typeof AUDIO.stopVoiceClip === "function") AUDIO.stopVoiceClip();
+        if (prevTrackBeforeNightTalk !== null) {
+          AUDIO.setTrack(prevTrackBeforeNightTalk);
+          prevTrackBeforeNightTalk = null;
+        }
       }
     }
   }
@@ -4174,6 +4181,35 @@
     const choicesEl = $("nt-choices");
     choicesEl.innerHTML = "";
 
+    // 分隊夜話人聲旁白同步播放（零 404：僅播放已登記於 config.js voiceClips 的音檔，播放時自動壓低 BGM）
+    const replayBtn = $("btn-nt-voice-replay");
+    const replayLbl = $("nt-voice-replay-lbl");
+    const voiceToggleBtn = $("btn-nt-voice-toggle");
+    const voiceToggleLbl = $("nt-voice-toggle-lbl");
+    const curVoiceId = step.voiceId || "";
+    const hasClip = Boolean(AUDIO && curVoiceId && typeof AUDIO.hasVoiceClip === "function" && AUDIO.hasVoiceClip(curVoiceId));
+    if (AUDIO && typeof AUDIO.stopVoiceClip === "function") {
+      AUDIO.stopVoiceClip();
+    }
+    if (voiceToggleBtn && voiceToggleLbl && AUDIO && typeof AUDIO.isVoiceEnabled === "function") {
+      const vOn = AUDIO.isVoiceEnabled();
+      voiceToggleLbl.textContent = vOn ? "人聲：開" : "人聲：關";
+      voiceToggleBtn.classList.toggle("is-voice-off", !vOn);
+    }
+    if (replayBtn) {
+      replayBtn.classList.toggle("hidden", !hasClip);
+      replayBtn.classList.remove("is-speaking");
+      replayBtn.dataset.voiceId = curVoiceId;
+      if (replayLbl) replayLbl.textContent = "重聽";
+    }
+    if (hasClip && AUDIO && AUDIO.isVoiceEnabled() && !AUDIO.getPrefs().muted) {
+      AUDIO.playVoiceClip(curVoiceId, (speaking) => {
+        if (!replayBtn || replayBtn.dataset.voiceId !== curVoiceId) return;
+        replayBtn.classList.toggle("is-speaking", Boolean(speaking));
+        if (replayLbl) replayLbl.textContent = speaking ? "播報中" : "重聽";
+      });
+    }
+
     if (step.type === "choice" && Array.isArray(step.choices)) {
       textEl.textContent = interpNt(step.prompt || "");
       step.choices.forEach((ch, idx) => {
@@ -4480,6 +4516,16 @@
       $("label-bgm-vol").textContent = Math.round(p.bgmVolume * 100) + "%";
       $("range-sfx").value = String(Math.round(p.sfxVolume * 100));
       $("label-sfx-vol").textContent = Math.round(p.sfxVolume * 100) + "%";
+      if ($("range-voice") && $("label-voice-vol")) {
+        const vPct = Math.round((typeof p.voiceVolume === "number" ? p.voiceVolume : 0.9) * 100);
+        $("range-voice").value = String(vPct);
+        $("label-voice-vol").textContent = vPct + "%";
+      }
+      if ($("btn-nt-voice-toggle") && $("nt-voice-toggle-lbl")) {
+        const vOn = p.voiceEnabled !== false;
+        $("nt-voice-toggle-lbl").textContent = vOn ? "人聲：開" : "人聲：關";
+        $("btn-nt-voice-toggle").classList.toggle("is-voice-off", !vOn);
+      }
     }
 
     if (AUDIO) {
@@ -4523,6 +4569,49 @@
     $("range-sfx").addEventListener("input", (e) => {
       if (AUDIO) AUDIO.setSfxVolume(Number(e.target.value) / 100);
     });
+    if ($("range-voice")) {
+      $("range-voice").addEventListener("input", (e) => {
+        if (AUDIO && typeof AUDIO.setVoiceVolume === "function") {
+          AUDIO.setVoiceVolume(Number(e.target.value) / 100);
+        }
+      });
+    }
+    if ($("btn-nt-voice-toggle")) {
+      $("btn-nt-voice-toggle").addEventListener("click", () => {
+        if (!AUDIO || typeof AUDIO.isVoiceEnabled !== "function") return;
+        const nextOn = !AUDIO.isVoiceEnabled();
+        AUDIO.setVoiceEnabled(nextOn);
+        if (nextOn && AUDIO.getPrefs().muted) {
+          AUDIO.toggleMute();
+        }
+        const replayBtn = $("btn-nt-voice-replay");
+        const replayLbl = $("nt-voice-replay-lbl");
+        const vid = replayBtn ? replayBtn.dataset.voiceId : "";
+        if (nextOn && vid && AUDIO.hasVoiceClip(vid)) {
+          AUDIO.playVoiceClip(vid, (speaking) => {
+            if (!replayBtn || replayBtn.dataset.voiceId !== vid) return;
+            replayBtn.classList.toggle("is-speaking", Boolean(speaking));
+            if (replayLbl) replayLbl.textContent = speaking ? "播報中" : "重聽";
+          });
+        }
+      });
+    }
+    if ($("btn-nt-voice-replay")) {
+      $("btn-nt-voice-replay").addEventListener("click", () => {
+        if (!AUDIO || typeof AUDIO.playVoiceClip !== "function") return;
+        const replayBtn = $("btn-nt-voice-replay");
+        const replayLbl = $("nt-voice-replay-lbl");
+        const vid = replayBtn.dataset.voiceId;
+        if (!vid || !AUDIO.hasVoiceClip(vid)) return;
+        if (AUDIO.getPrefs().muted) AUDIO.toggleMute();
+        if (!AUDIO.isVoiceEnabled()) AUDIO.setVoiceEnabled(true);
+        AUDIO.playVoiceClip(vid, (speaking) => {
+          if (!replayBtn || replayBtn.dataset.voiceId !== vid) return;
+          replayBtn.classList.toggle("is-speaking", Boolean(speaking));
+          if (replayLbl) replayLbl.textContent = speaking ? "播報中" : "重聽";
+        });
+      });
+    }
     $("btn-test-sfx").addEventListener("click", () => {
       if (!AUDIO) return;
       if (AUDIO.getPrefs().muted) AUDIO.toggleMute();

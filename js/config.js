@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "2.7.0",
+  version: "2.8.0",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
   highStressCrisisTimerSeconds: 10,
@@ -157,6 +157,24 @@ window.GAME_CONFIG = {
       c5_be3_bleed_shock: "assets/endings/c5_be3_bleed_shock.jpg",
       c5_be4_gridlock_chaos: "assets/endings/c5_be4_gridlock_chaos.jpg",
       c5_end_stone_soymilk: "assets/endings/c5_end_stone_soymilk.jpg"
+    },
+    sprites25d: {
+      idle: "assets/sprites/emt_sp_idle.png",
+      run1: "assets/sprites/emt_sp_run1.png",
+      run2: "assets/sprites/emt_sp_run2.png",
+      kneel: "assets/sprites/emt_sp_kneel.png",
+      cpr1: "assets/sprites/emt_sp_cpr1.png",
+      cpr2: "assets/sprites/emt_sp_cpr2.png",
+      carry: "assets/sprites/emt_sp_carry.png"
+    },
+    sprites25dReady: {
+      idle: false,
+      run1: false,
+      run2: false,
+      kneel: false,
+      cpr1: false,
+      cpr2: false,
+      carry: false
     }
   },
 
@@ -275,19 +293,22 @@ window.GAME_CONFIG = {
     defaultBgmVolume: 0.35,
     defaultSfxVolume: 0.55,
     defaultBgmStyle: "modern",
-    useCustomFiles: false,
+    useCustomFiles: true,
     customFiles: {
       station: "assets/audio/bgm_station.mp3",
       tension: "assets/audio/bgm_tension.mp3",
-      victory: "assets/audio/bgm_victory.mp3",
-      nighttalk: "assets/audio/bgm_nighttalk.mp3"
+      victory: "assets/audio/bgm_victory.m4a",
+      nighttalk: "assets/audio/bgm_nighttalk.m4a"
     },
     customTrackGains: {
-      station: 1.0,
-      tension: 1.0,
-      victory: 1.0,
-      nighttalk: 1.0
-    }
+      station: 1.00,
+      tension: 1.00,
+      victory: 1.00,
+      nighttalk: 1.00
+    },
+    defaultVoiceEnabled: true,
+    defaultVoiceVolume: 0.90,
+    voiceClips: {}
   },
 
   /**
