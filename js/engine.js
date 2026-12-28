@@ -18,16 +18,21 @@
   const CFG = window.GAME_CONFIG;
   const CASES = [window.CASE_01, window.CASE_02, window.CASE_03, window.CASE_04].filter(Boolean);
   window.GAME_CASES = CASES;
+  const NIGHT_TALKS = Array.isArray(window.NIGHT_TALKS) ? window.NIGHT_TALKS : [];
   const AUDIO = window.AUDIO_ENGINE;
   const LEGACY_SAVE_KEY = "ems_hero_save_v1";
   const SAVE_V2_KEY = "ems_hero_saves_v2";
   const LEGACY_CODEX_KEY = "ems_hero_codex_v1";
   const CODEX_V2_KEY = "ems_hero_codex_v2";
+  const NIGHT_TALK_KEY = "ems_hero_nighttalks_v1";
   const UI_PREFS_KEY = "ems_hero_ui_v1";
   const INST_SESSION_KEY = "ems_hero_inst_unlocked";
 
   let activeCase = CASES[0];
   let codexViewCaseId = activeCase ? activeCase.id : "";
+  let activeNightTalk = null;
+  let nightTalkQueue = [];
+  let nightTalkIdx = 0;
 
   // 統一古銅／水墨線稿 UI 圖示（徹底取代系統彩色 Emoji）
   const UI_ICONS = {
@@ -112,6 +117,7 @@
       pendingResponse: null,
       activeBE: null,
       isEnded: false,
+      backlog: [], // 本局近期對話與關鍵選擇紀錄（上限 40 則，零劇透）
       history: [] // 歷史快照堆疊，用於一鍵回溯
     };
   }
@@ -237,9 +243,97 @@
     const map = loadAllSaves();
     const parsed = map[cid];
     if (parsed && parsed.caseId === cid && !parsed.isEnded && parsed.nodeId) {
+      if (!Array.isArray(parsed.backlog)) parsed.backlog = [];
       return parsed;
     }
     return null;
+  }
+
+  function loadNightTalkReadIds() {
+    try {
+      const raw = localStorage.getItem(NIGHT_TALK_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed && parsed.readIds) ? parsed.readIds : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function markNightTalkRead(ntId) {
+    if (!ntId) return;
+    const list = loadNightTalkReadIds();
+    if (!list.includes(ntId)) {
+      list.push(ntId);
+      try {
+        localStorage.setItem(NIGHT_TALK_KEY, JSON.stringify({ readIds: list }));
+      } catch (_) {}
+    }
+  }
+
+  function isNightTalkUnlockedByClear(nt) {
+    if (!nt || !nt.caseId) return false;
+    const cx = loadCodex(nt.caseId);
+    return Array.isArray(cx.clearedTiers) && cx.clearedTiers.length > 0;
+  }
+
+  function isNightTalkAccessible(nt) {
+    return isNightTalkUnlockedByClear(nt) || Boolean(instructor.unlocked);
+  }
+
+  function pushBacklogEntry(entry) {
+    if (!state || !entry || !entry.text) return;
+    if (!Array.isArray(state.backlog)) state.backlog = [];
+    const cleanText = String(entry.text).replace(/\r\n/g, "\n").trim();
+    if (!cleanText) return;
+    const speaker = String(entry.speaker || "旁白").trim();
+    const isChoice = Boolean(entry.isChoice);
+    const last = state.backlog[state.backlog.length - 1];
+    if (last && last.speaker === speaker && last.text === cleanText && Boolean(last.isChoice) === isChoice) {
+      return;
+    }
+    state.backlog.push({
+      speaker,
+      chapter: String(entry.chapter || "").trim(),
+      text: cleanText,
+      isChoice
+    });
+    if (state.backlog.length > 40) {
+      state.backlog = state.backlog.slice(-40);
+    }
+  }
+
+  function escapeHtmlBasic(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderBacklogModal() {
+    const listEl = $("backlog-list");
+    if (!listEl) return;
+    const entries = state && Array.isArray(state.backlog) ? state.backlog : [];
+    if (!entries.length) {
+      listEl.innerHTML = `<div class="backlog-empty">本局尚無對話紀錄。開始推進現場後，近期台詞與已做決策將自動整理於此。</div>`;
+      return;
+    }
+    listEl.innerHTML = entries
+      .map(
+        (it) => `
+        <div class="backlog-item ${it.isChoice ? "is-choice" : ""}">
+          <div class="backlog-head">
+            <span class="backlog-speaker">${it.isChoice ? "▸ 你的決策" : escapeHtmlBasic(it.speaker)}</span>
+            ${it.chapter ? `<span class="backlog-chapter">${escapeHtmlBasic(it.chapter)}</span>` : ""}
+          </div>
+          <p class="backlog-text">${escapeHtmlBasic(it.text)}</p>
+        </div>`
+      )
+      .join("");
+    requestAnimationFrame(() => {
+      listEl.scrollTop = listEl.scrollHeight;
+    });
   }
 
   function clearSavedGame(caseId) {
@@ -361,7 +455,7 @@
   function syncBrandSubtitles() {
     const volLabel = `${activeCase.volumeTag || ""}《${activeCase.shortTitle || activeCase.title}》`;
     if ($("brand-sub")) $("brand-sub").textContent = `${CFG.appSubtitleEn}・${volLabel}`;
-    if ($("hero-subtitle")) $("hero-subtitle").textContent = `全部弟兄，平安回家・${volLabel}`;
+    if ($("hero-subtitle")) $("hero-subtitle").textContent = "全部弟兄，平安回家";
     if ($("summary-tag")) $("summary-tag").textContent = `${CFG.appTitle}・${activeCase.volumeTag || "演練"}結算評語`;
     if ($("ppe-panel-label")) $("ppe-panel-label").textContent = "本趟現場紀錄（完成處置翻牌解鎖）";
     syncCompassSvgLabels();
@@ -642,7 +736,6 @@
       !state ||
       state.pendingResponse ||
       !isSuddenCrisisNode(nodeId) ||
-      state.stats.stress < 70 ||
       instructor.disableCrisisTimer ||
       crisisUrgedNodes[nodeId]
     ) {
@@ -653,7 +746,10 @@
       return;
     }
 
-    const totalSec = Math.max(3, Number(CFG.crisisTimerSeconds) || 15);
+    const isHighStress = Boolean(state.stats && state.stats.stress >= 70);
+    const totalSec = isHighStress
+      ? Math.max(3, Number(CFG.highStressCrisisTimerSeconds) || 10)
+      : Math.max(3, Number(CFG.crisisTimerSeconds) || 15);
     crisisSecondsLeft = totalSec;
     crisisTimerNodeId = nodeId;
     const bar = $("crisis-timer-bar");
@@ -662,10 +758,17 @@
     const lblEl = $("crisis-timer-label");
     if (!bar || !secEl || !fillEl) return;
 
-    if (lblEl) lblEl.textContent = "高壓突發迫近・請迅速決斷";
+    if (lblEl) {
+      if (isHighStress) {
+        lblEl.innerHTML = `高壓突發迫近・隧道視野警戒 <span class="crisis-high-stress-tag">高壓縮時 ${totalSec}s</span>`;
+      } else {
+        lblEl.textContent = "突發狀況迫近・請迅速決斷";
+      }
+    }
     secEl.textContent = `${crisisSecondsLeft}s`;
     fillEl.style.width = "100%";
     bar.classList.remove("hidden", "is-urgent");
+    bar.classList.toggle("is-high-stress", isHighStress);
 
     crisisInterval = setInterval(() => {
       if (
@@ -758,6 +861,8 @@
     document.body.classList.toggle("is-playing", name === "play");
     $("btn-home").classList.toggle("hidden", !inGame);
     if ($("m-btn-home")) $("m-btn-home").classList.toggle("hidden", !inGame);
+    if ($("btn-backlog")) $("btn-backlog").classList.toggle("hidden", name !== "play");
+    if ($("m-btn-backlog")) $("m-btn-backlog").classList.toggle("hidden", name !== "play");
     $("btn-undo").classList.toggle("hidden", name !== "play" || !state || state.history.length === 0);
 
     // 切換畫面時自動收合手機展開中的詳細 HUD
@@ -1074,82 +1179,120 @@
     }
   }
 
+  function findLatestSavedCase() {
+    let latestSaved = loadSavedGame(activeCase.id);
+    let latestCase = latestSaved ? activeCase : null;
+    if (!latestSaved) {
+      for (let i = 0; i < CASES.length; i++) {
+        const s = loadSavedGame(CASES[i].id);
+        if (s) {
+          latestSaved = s;
+          latestCase = CASES[i];
+          break;
+        }
+      }
+    }
+    return latestSaved && latestCase ? { saved: latestSaved, caseObj: latestCase } : null;
+  }
+
+  function renderVolumeListInModal() {
+    const volContainer = $("volume-cards");
+    if (!volContainer) return;
+    volContainer.innerHTML = "";
+    CASES.forEach((c) => {
+      const isSel = c.id === activeCase.id;
+      const cx = loadCodex(c.id);
+      const hasSave = Boolean(loadSavedGame(c.id));
+      const totalEv = (c.wheelEvents || []).length;
+      const totalBe = Object.keys(c.badEndings || {}).length;
+      const emtOk = cx.clearedTiers.includes("emt");
+      const volOk = cx.clearedTiers.includes("volunteer");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "volume-card" + (isSel ? " is-selected" : "");
+      btn.dataset.caseId = c.id;
+      btn.innerHTML = `
+        <div class="volume-card-head">
+          <span class="volume-tag-group">
+            <span class="volume-seal">${c.volumeTag || "卷宗"}</span>
+            <span class="volume-theme-pill">${c.themeBadge || "安全演練"}</span>
+            ${hasSave ? '<span class="volume-save-pill">有進度</span>' : ""}
+          </span>
+          <span class="volume-launch-cue" aria-hidden="true">${isSel ? "已選取" : "點選"}</span>
+        </div>
+        <div class="volume-card-title">${c.title}</div>
+        <p class="volume-card-summary">${c.summary || c.subtitle || ""}</p>
+        <div class="volume-progress-row">
+          <span class="vol-stat-chip ${emtOk ? "is-cleared" : ""}">${emtOk ? UI_ICONS.check : ""}<span>警消${emtOk ? "已通關" : "未通關"}</span></span>
+          <span class="vol-stat-chip ${volOk ? "is-cleared" : ""}">${volOk ? UI_ICONS.check : ""}<span>協勤${volOk ? "已通關" : "未通關"}</span></span>
+          <span class="vol-stat-chip">突發 ${cx.eventIds.length}/${totalEv}</span>
+          <span class="vol-stat-chip">復盤 ${cx.beIds.length}/${totalBe}</span>
+        </div>
+      `;
+      btn.addEventListener("click", () => {
+        selectActiveCase(c.id, true);
+        if (AUDIO) AUDIO.playSfx("select");
+        renderVolumeListInModal();
+        renderLaunchModalContent();
+        renderTitleScreen();
+      });
+      volContainer.appendChild(btn);
+    });
+  }
+
   function renderTitleScreen() {
     syncBrandSubtitles();
     restoreSavedPlayerName();
 
-    // 0) 若有任何未完勤務存檔，於卷宗目錄上方提供一鍵續玩列
-    const quickBar = $("title-quick-resume");
-    const quickLbl = $("tqr-label");
-    const quickBtn = $("btn-quick-resume");
-    if (quickBar && quickLbl && quickBtn) {
-      let latestSaved = loadSavedGame(activeCase.id);
-      let latestCase = latestSaved ? activeCase : null;
-      if (!latestSaved) {
-        for (let i = 0; i < CASES.length; i++) {
-          const s = loadSavedGame(CASES[i].id);
-          if (s) {
-            latestSaved = s;
-            latestCase = CASES[i];
-            break;
-          }
-        }
-      }
-      if (latestSaved && latestCase) {
-        quickBar.classList.remove("hidden");
-        quickLbl.textContent = `${latestCase.title}（${latestSaved.playerName}｜${latestSaved.roleLabel}）`;
-        quickBtn.dataset.caseId = latestCase.id;
+    // 封面背景圖（套用 title_key_visual 槽位，若載入異常自動回退 station_night）
+    const titleBg = $("title-bg-img");
+    if (titleBg) {
+      applyAssetSlot(titleBg, "scenes", "title_key_visual");
+    }
+
+    // 1) 繼續勤務選單項（有任一卷未完存檔時顯示並置頂）
+    const resumeMenuBtn = $("btn-title-resume");
+    const resumeSub = $("title-resume-sub");
+    const volMenuBtn = $("btn-title-volumes");
+    const latest = findLatestSavedCase();
+    if (resumeMenuBtn && resumeSub) {
+      if (latest) {
+        resumeMenuBtn.classList.remove("hidden");
+        resumeMenuBtn.dataset.caseId = latest.caseObj.id;
+        resumeSub.textContent = `${latest.caseObj.volumeTag}・${latest.saved.playerName}`;
+        if (volMenuBtn) volMenuBtn.classList.remove("is-featured");
       } else {
-        quickBar.classList.add("hidden");
+        resumeMenuBtn.classList.add("hidden");
+        if (volMenuBtn) volMenuBtn.classList.add("is-featured");
       }
     }
 
-    // 1) 渲染卷宗總覽卡片（點擊任一卷宗即彈出出勤確認抽屜，零向下滑動）
-    const volContainer = $("volume-cards");
-    if (volContainer) {
-      volContainer.innerHTML = "";
-      CASES.forEach((c) => {
-        const isSel = c.id === activeCase.id;
-        const cx = loadCodex(c.id);
-        const hasSave = Boolean(loadSavedGame(c.id));
-        const totalEv = (c.wheelEvents || []).length;
-        const totalBe = Object.keys(c.badEndings || {}).length;
-        const emtOk = cx.clearedTiers.includes("emt");
-        const volOk = cx.clearedTiers.includes("volunteer");
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "volume-card" + (isSel ? " is-selected" : "");
-        btn.dataset.caseId = c.id;
-        btn.innerHTML = `
-          <div class="volume-card-head">
-            <span class="volume-tag-group">
-              <span class="volume-seal">${c.volumeTag || "卷宗"}</span>
-              <span class="volume-theme-pill">${c.themeBadge || "安全演練"}</span>
-              ${hasSave ? '<span class="volume-save-pill">有進度</span>' : ""}
-            </span>
-            <span class="volume-launch-cue" aria-hidden="true">出勤 →</span>
-          </div>
-          <div class="volume-card-title">${c.title}</div>
-          <p class="volume-card-summary">${c.summary || c.subtitle || ""}</p>
-          <div class="volume-progress-row">
-            <span class="vol-stat-chip ${emtOk ? "is-cleared" : ""}">${emtOk ? UI_ICONS.check : ""}<span>警消${emtOk ? "已通關" : "未通關"}</span></span>
-            <span class="vol-stat-chip ${volOk ? "is-cleared" : ""}">${volOk ? UI_ICONS.check : ""}<span>協勤${volOk ? "已通關" : "未通關"}</span></span>
-            <span class="vol-stat-chip">突發 ${cx.eventIds.length}/${totalEv}</span>
-            <span class="vol-stat-chip">復盤 ${cx.beIds.length}/${totalBe}</span>
-          </div>
-        `;
-        btn.addEventListener("click", () => {
-          selectActiveCase(c.id, true);
-          if (AUDIO) AUDIO.playSfx("select");
-          renderTitleScreen();
-          renderLaunchModalContent();
-          openModal("modal-launch");
-        });
-        volContainer.appendChild(btn);
-      });
+    // 2) 分隊夜話解鎖進度提示
+    const unlockedCount = NIGHT_TALKS.filter((nt) => isNightTalkUnlockedByClear(nt)).length;
+    const ntSub = $("title-nighttalks-sub");
+    if (ntSub) {
+      ntSub.textContent = instructor.unlocked && unlockedCount < NIGHT_TALKS.length
+        ? `教官預覽 ${NIGHT_TALKS.length}/${NIGHT_TALKS.length}`
+        : `已解鎖 ${unlockedCount}/${NIGHT_TALKS.length}`;
+    }
+    const mNtState = $("m-nighttalks-state");
+    if (mNtState) {
+      mNtState.textContent = `已解鎖 ${unlockedCount}/${NIGHT_TALKS.length}`;
     }
 
-    // 2) 同步出勤抽屜內容（備供直接操作或續玩檢測）
+    // 3) 卷宗數量與版本標記
+    const volSub = $("title-volumes-sub");
+    if (volSub) {
+      const clearedVols = CASES.filter((c) => loadCodex(c.id).clearedTiers.length > 0).length;
+      volSub.textContent = clearedVols > 0 ? `已通關 ${clearedVols}/${CASES.length} 卷` : `共 ${CASES.length} 卷演練`;
+    }
+    const verTag = $("title-version-tag");
+    if (verTag) {
+      verTag.textContent = `v${CFG.version}・支援離線自學與課堂投影`;
+    }
+
+    // 4) 同步整合出勤抽屜內的卷宗清單與身分區塊
+    renderVolumeListInModal();
     renderLaunchModalContent();
   }
 
@@ -1529,7 +1672,16 @@
         false
       );
       renderSpeaker(resp.speaker || "senior");
-      setDialogueText(interpolate(resp.text), false);
+      const respText = interpolate(resp.text);
+      setDialogueText(respText, false);
+      const respSpk = activeCase.characters[resp.speaker || "senior"] || activeCase.characters.senior;
+      pushBacklogEntry({
+        speaker: respSpk ? respSpk.name : "隊友回饋",
+        chapter: node.chapter || "",
+        text: respText,
+        isChoice: false
+      });
+      saveGameSnapshot();
 
       const choicesEl = $("choices-container");
       choicesEl.innerHTML = "";
@@ -1589,7 +1741,16 @@
     }
 
     const textRaw = node.dynamicText ? node.dynamicText[state.roleTier] : node.text;
-    setDialogueText(interpolate(textRaw), Boolean(node.typewriter));
+    const finalNodeText = interpolate(textRaw);
+    setDialogueText(finalNodeText, Boolean(node.typewriter));
+    const nodeSpk = activeCase.characters[node.speaker] || activeCase.characters.narrator;
+    pushBacklogEntry({
+      speaker: nodeSpk ? nodeSpk.name : "現場敘述",
+      chapter: node.chapter || "",
+      text: finalNodeText,
+      isChoice: false
+    });
+    saveGameSnapshot();
     if (node.onEnterSfx && AUDIO) {
       AUDIO.playSfx(node.onEnterSfx);
     }
@@ -2288,6 +2449,14 @@
   function handlePrepAction(node, act, checkResult) {
     pushHistory();
     state.prepDoneIds.push(act.id);
+    if (act && act.label) {
+      pushBacklogEntry({
+        speaker: state.playerName || CFG.defaultPlayerName,
+        chapter: node ? node.chapter || "" : "",
+        text: interpolate(act.label),
+        isChoice: true
+      });
+    }
 
     let feedbackText = act.feedback || "";
     let deltas = null;
@@ -2421,6 +2590,14 @@
   // -------------------------------------------------------------------------
   function handleChoice(node, ch) {
     pushHistory();
+    if (ch && ch.label) {
+      pushBacklogEntry({
+        speaker: state.playerName || CFG.defaultPlayerName,
+        chapter: node ? node.chapter || "" : "",
+        text: interpolate(ch.label),
+        isChoice: true
+      });
+    }
 
     // 特殊判定 1：突發 A 撤離時，檢查先前站位退路是否暢通！
     if (ch.checkExitAndGear && !state.flags.exitClear) {
@@ -2895,6 +3072,31 @@
       } else {
         jrEl.classList.add("hidden");
         jrEl.innerHTML = "";
+      }
+    }
+
+    // 平安返隊解鎖對應幕間短章《分隊夜話》（純日常心境互動，課堂可略過）
+    const ntCard = $("summary-nighttalk-card");
+    if (ntCard) {
+      const matchedNt = !endedViaBE ? NIGHT_TALKS.find((x) => x.caseId === activeCase.id) : null;
+      if (matchedNt) {
+        const alreadyRead = loadNightTalkReadIds().includes(matchedNt.id);
+        ntCard.innerHTML = `
+          <div class="snt-meta">
+            <span class="snt-badge">${alreadyRead ? "幕間短章《分隊夜話》・已讀可重溫" : "新解鎖幕間《分隊夜話》"}</span>
+            <span class="snt-title">${matchedNt.volLabel}：《${matchedNt.title}》</span>
+            <span class="snt-note">約 2 分鐘分隊日常與人物心境（無考題、無 BE；課堂趕時間可略過，之後隨時於首頁重看）</span>
+          </div>
+          <button id="btn-summary-open-nt" class="primary-btn" type="button">${alreadyRead ? "重溫分隊夜話 →" : "進入幕間閱讀 →"}</button>
+        `;
+        ntCard.classList.remove("hidden");
+        const openNtBtn = $("btn-summary-open-nt");
+        if (openNtBtn) {
+          openNtBtn.addEventListener("click", () => openNightTalkPlayer(matchedNt.id));
+        }
+      } else {
+        ntCard.classList.add("hidden");
+        ntCard.innerHTML = "";
       }
     }
 
@@ -3597,6 +3799,218 @@
     });
   }
 
+  function launchClearedEventReplay(viewCase, specificEventId) {
+    if (!viewCase) return;
+    selectActiveCase(viewCase.id, true);
+    const roleObj = activeCase.roles.find((r) => r.id === selectedTitleRoleId) || activeCase.roles[0];
+    const nameInput = $("input-player-name");
+    const playerName = (nameInput && nameInput.value) || CFG.defaultPlayerName;
+    state = createInitialState(roleObj, playerName);
+
+    // 補齊前段合理基礎安全整備狀態，讓直達突發重演不因未跑前段整備而誤觸無辜懲罰
+    getPpeCatalog().forEach((item) => {
+      if (item.tier === "highrisk" && state.roleTier === "volunteer") {
+        state.ppe[item.id] = "unavailable";
+      } else {
+        state.ppe[item.id] = "on";
+      }
+    });
+    Object.assign(state.flags, {
+      checkedPPE: true,
+      hasFlashlight: true,
+      calledPoliceEarly: true,
+      hasIntel: true,
+      didBrief: true,
+      rushedPrep: false,
+      safeParking: true,
+      stagedProperly: true,
+      goodPosition: true,
+      exitClear: true,
+      detectorChecked: true,
+      detectorWorn: true,
+      strapChecked: true,
+      o2Primed: true
+    });
+    state.stats.safety = 85;
+    state.stats.control = 70;
+    state.stats.team = 75;
+    state.stats.stress = 45;
+
+    prevPpeSnapshot = Object.assign({}, state.ppe);
+    sceneInspectStep = "inspect";
+    o2SimState = null;
+    actionSimState = null;
+    crisisUrgedNodes = {};
+    prevStressTier = "mid";
+
+    if (specificEventId) {
+      const ev = (activeCase.wheelEvents || []).find((x) => x.id === specificEventId);
+      if (ev && ev.targetNode) {
+        state.drawnEventId = ev.id;
+        state.nodeId = ev.targetNode;
+        const cx = loadCodex(activeCase.id);
+        if (!cx.eventIds.includes(ev.id)) {
+          cx.eventIds.push(ev.id);
+          saveCodex(cx, activeCase.id);
+        }
+      } else {
+        state.nodeId = activeCase.wheelNodeId || "node6_wheel";
+        state.drawnEventId = null;
+      }
+    } else {
+      state.nodeId = activeCase.wheelNodeId || "node6_wheel";
+      state.drawnEventId = null;
+    }
+
+    saveGameSnapshot();
+    closeModal("modal-codex");
+    showScreen("play");
+    if (AUDIO) {
+      AUDIO.unlock();
+      AUDIO.playSfx("select");
+    }
+    renderCurrentNode();
+  }
+
+  function renderNightTalksModal() {
+    const wrap = $("nighttalks-list");
+    if (!wrap) return;
+    const readIds = loadNightTalkReadIds();
+    wrap.innerHTML = "";
+    NIGHT_TALKS.forEach((nt) => {
+      const cleared = isNightTalkUnlockedByClear(nt);
+      const accessible = isNightTalkAccessible(nt);
+      const isRead = readIds.includes(nt.id);
+      const targetCase = getCaseById(nt.caseId);
+      const card = document.createElement("div");
+      card.className = "nt-card " + (accessible ? "is-unlocked" : "is-locked");
+      card.innerHTML = `
+        <div class="nt-card-head">
+          <span class="volume-seal">${nt.volLabel}</span>
+          ${
+            cleared
+              ? `<span class="nt-read-pill">${isRead ? "已閱讀" : "已解鎖"}</span>`
+              : accessible
+              ? `<span class="nt-read-pill">教官預覽</span>`
+              : `<span class="nt-lock-pill">通關${targetCase ? targetCase.volumeTag : "對應卷宗"}後解鎖</span>`
+          }
+        </div>
+        <h4 class="nt-card-title">${accessible ? `《${nt.title}》` : "尚未解鎖之分隊夜話"}</h4>
+        <div class="nt-card-sub">${accessible ? nt.subtitle : `完成${targetCase ? targetCase.title : "對應卷宗"}平安返隊即可閱讀`}</div>
+        <p class="nt-card-summary">${accessible ? nt.summary : "返隊後車庫燈光亮起時的片刻喘息，藏著學長、夥伴與小師妹平常沒說出口的心裡話。"}</p>
+      `;
+      if (accessible) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "primary-btn";
+        btn.textContent = isRead ? "重溫本篇夜話 →" : "開始閱讀（約 2 分鐘）→";
+        btn.addEventListener("click", () => {
+          closeModal("modal-nighttalks");
+          openNightTalkPlayer(nt.id);
+        });
+        card.appendChild(btn);
+      }
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderNightTalkStep() {
+    if (!activeNightTalk) return;
+    const step = nightTalkQueue[nightTalkIdx];
+    if (!step) {
+      markNightTalkRead(activeNightTalk.id);
+      closeModal("modal-nighttalk-player");
+      activeNightTalk = null;
+      renderTitleScreen();
+      return;
+    }
+
+    const pName =
+      (state && state.playerName) ||
+      ($("input-player-name") && $("input-player-name").value.trim()) ||
+      CFG.defaultPlayerName;
+    const interpNt = (txt) => String(txt || "").replace(/\{\{playerName\}\}/g, pName);
+
+    $("nt-player-badge").textContent = activeNightTalk.volLabel || "分隊夜話";
+    $("nt-player-title").textContent = `《${activeNightTalk.title}》`;
+    $("nt-player-progress").textContent = `${nightTalkIdx + 1} / ${nightTalkQueue.length}`;
+
+    applyAssetSlot($("nt-stage-bg"), "scenes", step.scene || activeNightTalk.scene || "station_dawn");
+
+    const leftWrap = $("nt-sprite-left-wrap");
+    const rightWrap = $("nt-sprite-right-wrap");
+    const leftImg = $("nt-sprite-left");
+    const rightImg = $("nt-sprite-right");
+    if (step.leftChar) {
+      applyAssetSlot(leftImg, "characters", step.leftChar);
+      leftWrap.classList.remove("hidden");
+      leftWrap.classList.toggle("is-dim", step.activeSide === "right");
+    } else {
+      leftWrap.classList.add("hidden");
+    }
+    if (step.rightChar) {
+      applyAssetSlot(rightImg, "characters", step.rightChar);
+      rightWrap.classList.remove("hidden");
+      rightWrap.classList.toggle("is-dim", step.activeSide === "left");
+    } else {
+      rightWrap.classList.add("hidden");
+    }
+
+    const spkObj = (activeNightTalk.speakers && activeNightTalk.speakers[step.speaker]) || {
+      name: "分隊夜話",
+      title: ""
+    };
+    $("nt-speaker-name").textContent = spkObj.name;
+    $("nt-speaker-title").textContent = spkObj.title || "";
+
+    const textEl = $("nt-dialogue-text");
+    const choicesEl = $("nt-choices");
+    choicesEl.innerHTML = "";
+
+    if (step.type === "choice" && Array.isArray(step.choices)) {
+      textEl.textContent = interpNt(step.prompt || "");
+      step.choices.forEach((ch, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.innerHTML = `<span class="choice-num">${idx + 1}</span><span class="choice-text">${interpNt(ch.label)}</span>`;
+        btn.addEventListener("click", () => {
+          if (AUDIO) AUDIO.playSfx("select");
+          if (Array.isArray(ch.replySteps) && ch.replySteps.length) {
+            nightTalkQueue.splice(nightTalkIdx + 1, 0, ...ch.replySteps);
+          }
+          nightTalkIdx += 1;
+          renderNightTalkStep();
+        });
+        choicesEl.appendChild(btn);
+      });
+    } else {
+      textEl.textContent = interpNt(step.text || "");
+      const isLast = nightTalkIdx >= nightTalkQueue.length - 1;
+      const nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "primary-btn continue-btn";
+      nextBtn.textContent = isLast ? "結束夜話・收進分隊記憶 ✓" : "繼續 →";
+      nextBtn.addEventListener("click", () => {
+        if (AUDIO) AUDIO.playSfx("select");
+        nightTalkIdx += 1;
+        renderNightTalkStep();
+      });
+      choicesEl.appendChild(nextBtn);
+    }
+  }
+
+  function openNightTalkPlayer(ntId) {
+    const nt = NIGHT_TALKS.find((x) => x.id === ntId);
+    if (!nt) return;
+    activeNightTalk = nt;
+    nightTalkQueue = (nt.steps || []).slice();
+    nightTalkIdx = 0;
+    if (AUDIO) AUDIO.playSfx("select");
+    openModal("modal-nighttalk-player");
+    renderNightTalkStep();
+  }
+
   function renderCodexModal(targetCaseId) {
     if (targetCaseId) codexViewCaseId = targetCaseId;
     const viewCase = getCaseById(codexViewCaseId || activeCase.id);
@@ -3605,28 +4019,50 @@
     const codex = loadCodex(viewCase.id);
     const totalBE = Object.keys(viewCase.badEndings).length;
     const totalEvents = viewCase.wheelEvents.length;
+    const canReplayEvents = codex.clearedTiers.length > 0 || Boolean(instructor.unlocked);
+    const chCodeMap = { A: "CH-01", B: "CH-02", C: "CH-03", D: "CH-04" };
 
     const tabsHtml = CASES.map(
       (c) =>
         `<button type="button" class="codex-tab-btn ${c.id === viewCase.id ? "is-active" : ""}" data-codex-case="${c.id}">${c.volumeTag}《${c.shortTitle}》</button>`
     ).join("");
 
+    const replayBarHtml = canReplayEvents
+      ? `<div class="codex-replay-bar">
+          <span class="codex-replay-note">${
+            codex.clearedTiers.length > 0
+              ? "已通關本卷・解鎖直達無線電突發重演（免重跑前段整備）"
+              : "教官模式預覽・可直接進入本卷無線電突發掃頻"
+          }</span>
+          <button type="button" class="codex-replay-btn" data-replay-wheel="${viewCase.id}">直達本卷無線電掃頻 →</button>
+        </div>`
+      : "";
+
     const eventCards = viewCase.wheelEvents
       .map((ev) => {
         const ok = codex.eventIds.includes(ev.id);
+        const replayBtnHtml = canReplayEvents
+          ? `<button type="button" class="codex-ev-replay-btn" data-replay-case="${viewCase.id}" data-replay-ev="${ev.id}">${
+              ok ? "重演此突發 →" : `鎖定 ${chCodeMap[ev.id] || ev.id} 探索 →`
+            }</button>`
+          : "";
         return `<div class="codex-item ${ok ? "unlocked" : ""}">
           <strong>${ok ? UI_ICONS.check : UI_ICONS.lockQ}<span>${ok ? ev.title : "尚未遭遇突發 " + ev.id}</span></strong>
-          <span>${ok ? ev.tag : "可透過 119 現場無線電突發掃頻或教官模式探索"}</span>
+          <span>${ok ? ev.tag : "可透過 119 現場無線電突發掃頻或通關後指定頻道探索"}</span>
+          ${replayBtnHtml}
         </div>`;
       })
       .join("");
 
+    const teaMap = CFG.beTeaComments || {};
     const beCards = Object.values(viewCase.badEndings)
       .map((be) => {
         const ok = codex.beIds.includes(be.id);
+        const teaNote = ok && teaMap[be.id] ? `<p class="codex-be-tea"><em>老顧茶水間備忘：</em>${teaMap[be.id]}</p>` : "";
         return `<div class="codex-item ${ok ? "be-unlocked" : ""}">
-          <strong>${ok ? UI_ICONS.triangle : UI_ICONS.lockQ}<span>${ok ? be.stamp : "未觸發事故復盤"}</span></strong>
+          <strong>${ok ? UI_ICONS.triangle : UI_ICONS.lockQ}<span>${ok ? be.stamp.replace(/\n/g, "") : "未觸發事故復盤"}</span></strong>
           <span>${ok ? be.title : "違規紅線事故案例"}</span>
+          ${teaNote}
         </div>`;
       })
       .join("");
@@ -3663,6 +4099,7 @@
       ${hiddenBlock}
       <div class="codex-group">
         <h4>可控突發事件收集（${codex.eventIds.length} / ${totalEvents}）</h4>
+        ${replayBarHtml}
         <div class="codex-grid">${eventCards}</div>
       </div>
       ${
@@ -3682,6 +4119,18 @@
     $("codex-content").querySelectorAll(".codex-tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         renderCodexModal(btn.dataset.codexCase);
+      });
+    });
+
+    $("codex-content").querySelectorAll("[data-replay-wheel]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        launchClearedEventReplay(getCaseById(btn.dataset.replayWheel), null);
+      });
+    });
+
+    $("codex-content").querySelectorAll("[data-replay-ev]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        launchClearedEventReplay(getCaseById(btn.dataset.replayCase), btn.dataset.replayEv);
       });
     });
 
@@ -3897,6 +4346,91 @@
       });
     }
 
+    // 電影感首頁主選單按鈕串接
+    const openBacklog = () => {
+      renderBacklogModal();
+      openModal("modal-backlog");
+    };
+    if ($("btn-backlog")) $("btn-backlog").addEventListener("click", openBacklog);
+    if ($("btn-dialogue-backlog")) $("btn-dialogue-backlog").addEventListener("click", openBacklog);
+    if ($("m-btn-backlog")) {
+      $("m-btn-backlog").addEventListener("click", () => {
+        closeModal("modal-mobile-menu");
+        openBacklog();
+      });
+    }
+    if ($("m-btn-nighttalks")) {
+      $("m-btn-nighttalks").addEventListener("click", () => {
+        closeModal("modal-mobile-menu");
+        renderNightTalksModal();
+        openModal("modal-nighttalks");
+      });
+    }
+    if ($("btn-nt-skip")) {
+      $("btn-nt-skip").addEventListener("click", () => {
+        closeModal("modal-nighttalk-player");
+        activeNightTalk = null;
+      });
+    }
+
+    if ($("btn-title-resume")) {
+      $("btn-title-resume").addEventListener("click", () => {
+        const cid = $("btn-title-resume").dataset.caseId || activeCase.id;
+        const saved = loadSavedGame(cid);
+        if (!saved) return;
+        if (AUDIO) AUDIO.playSfx("select");
+        selectActiveCase(saved.caseId, true);
+        state = saved;
+        showScreen("play");
+        renderCurrentNode();
+      });
+    }
+    if ($("btn-title-volumes")) {
+      $("btn-title-volumes").addEventListener("click", () => {
+        if (AUDIO) AUDIO.playSfx("select");
+        renderVolumeListInModal();
+        renderLaunchModalContent();
+        openModal("modal-launch");
+      });
+    }
+    if ($("btn-title-nighttalks")) {
+      $("btn-title-nighttalks").addEventListener("click", () => {
+        if (AUDIO) AUDIO.playSfx("select");
+        renderNightTalksModal();
+        openModal("modal-nighttalks");
+      });
+    }
+    if ($("btn-title-codex")) {
+      $("btn-title-codex").addEventListener("click", () => {
+        if (AUDIO) AUDIO.playSfx("select");
+        renderCodexModal(activeCase.id);
+        openModal("modal-codex");
+      });
+    }
+    if ($("btn-title-profiles")) {
+      $("btn-title-profiles").addEventListener("click", () => {
+        if (AUDIO) AUDIO.playSfx("select");
+        renderProfilesModal();
+        openModal("modal-profiles");
+      });
+    }
+    if ($("btn-title-settings")) {
+      $("btn-title-settings").addEventListener("click", () => {
+        if (AUDIO) AUDIO.playSfx("select");
+        if (AUDIO) syncAudioUI(AUDIO.getPrefs());
+        openModal("modal-audio");
+      });
+    }
+    if ($("btn-title-instructor")) {
+      $("btn-title-instructor").addEventListener("click", () => {
+        renderInstructorModal();
+        openModal("modal-instructor");
+        if (!instructor.unlocked) {
+          setTimeout(() => $("input-inst-pin").focus(), 50);
+        }
+      });
+    }
+
     // 開始新局（關閉出勤抽屜並自動記憶執勤代號）
     $("btn-start-game").addEventListener("click", () => {
       const roleObj = activeCase.roles.find((r) => r.id === selectedTitleRoleId) || activeCase.roles[0];
@@ -4006,6 +4540,7 @@
         } catch (_) {}
         renderInstructorModal();
         syncManualDetailsByInstructor();
+        if (!$("screen-title").classList.contains("hidden")) renderTitleScreen();
       } else {
         $("inst-pin-error").classList.remove("hidden");
       }
@@ -4026,6 +4561,7 @@
       } catch (_) {}
       renderInstructorModal();
       syncManualDetailsByInstructor();
+      if (!$("screen-title").classList.contains("hidden")) renderTitleScreen();
       if (state && !$("screen-play").classList.contains("hidden")) {
         renderCurrentNode();
       }
@@ -4100,7 +4636,10 @@
     });
     document.querySelectorAll(".modal-backdrop").forEach((bd) => {
       bd.addEventListener("click", (e) => {
-        if (e.target === bd) bd.classList.add("hidden");
+        if (e.target === bd) {
+          bd.classList.add("hidden");
+          if (bd.id === "modal-nighttalk-player") activeNightTalk = null;
+        }
       });
     });
 

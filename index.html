@@ -35,6 +35,14 @@
           </svg>
           <span id="font-size-label">大字</span>
         </button>
+        <button id="btn-backlog" class="tool-btn desktop-only-tool hidden" type="button" title="回看本局近期對話與已選項目紀錄">
+          <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <line x1="8" y1="9" x2="16" y2="9"></line>
+            <line x1="8" y1="13" x2="13" y2="13"></line>
+          </svg>
+          <span>紀錄</span>
+        </button>
         <button id="btn-undo" class="tool-btn hidden" type="button" title="回溯上一個關鍵選擇">
           <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="9 14 4 9 9 4"></polyline>
@@ -107,61 +115,67 @@
     </header>
 
     <!-- =========================================================
-         畫面一：開局標題與身分選擇（Title Screen）
+         畫面一：電影感主視覺標題頁（Title Screen v2.5.0）
+         桌面：左墨暈漸層直列選單＋右 2/3 全幅主視覺
+         手機直式：上全幅主視覺＋下暗底漸層直列選單（一屏免捲動）
          ========================================================= -->
     <main id="screen-title" class="screen screen-title">
-      <section class="title-hero ink-panel">
-        <div class="hero-stamp-col">
-          <div class="hero-seal" aria-hidden="true">活著<br />返隊</div>
-          <div class="hero-meta">
-            <span class="pill-tag">內政部消防署《救護安全手冊》對應</span>
-            <h1 class="hero-title">活著返隊</h1>
-            <p class="hero-subtitle-en">All Buddies Come Back Home!</p>
-            <p id="hero-subtitle" class="hero-subtitle">全部弟兄，平安回家・第一卷《深夜四樓》</p>
-            <p class="hero-quote">「出勤人員的安全才是所有出勤的最高指導原則，而不是任務成功。自己一旦受傷，再想幫助更多人也都沒有辦法了。」</p>
-          </div>
-        </div>
+      <section class="title-cine-hero" aria-label="活著返隊主視覺與主選單">
+        <img id="title-bg-img" class="title-cine-bg" src="assets/scenes/title_key_visual.jpg" alt="深夜台灣消防分隊簡報待命主視覺" />
+        <div class="title-cine-scrim" aria-hidden="true"></div>
 
-        <div id="title-quick-resume" class="title-quick-resume hidden">
-          <div class="tqr-meta">
-            <span class="tqr-badge">未完勤務</span>
-            <span id="tqr-label" class="tqr-label">繼續上次勤務</span>
+        <div class="title-cine-panel">
+          <div class="cine-brand-block">
+            <div class="cine-title-row">
+              <div class="cine-seal" aria-hidden="true">活著<br />返隊</div>
+              <div class="cine-title-stack">
+                <h1 class="cine-title">活著返隊</h1>
+                <p class="cine-subtitle-en">All Buddies Come Back Home!</p>
+              </div>
+            </div>
+            <div class="cine-divider" aria-hidden="true"><span></span><em id="hero-subtitle">全部弟兄，平安回家</em><span></span></div>
+            <span class="cine-manual-pill">內政部消防署《救護安全手冊》對應</span>
           </div>
-          <button id="btn-quick-resume" class="primary-btn tqr-btn" type="button">直接續玩 →</button>
-        </div>
 
-        <div class="setup-grid setup-catalog-only">
-          <div class="volume-section">
-            <div class="field-label">選擇演練卷宗（點擊任一卷宗即開啟出勤確認・跨卷獨立存檔）</div>
-            <div id="volume-cards" class="volume-cards" role="list" aria-label="選擇演練卷宗"></div>
+          <nav id="title-cine-menu" class="title-cine-menu" aria-label="主功能選單">
+            <button id="btn-title-resume" class="cine-menu-item cine-menu-resume hidden" type="button" data-menu-idx="0">
+              <span class="cine-brush-bar" aria-hidden="true"></span>
+              <span class="cine-menu-label">繼續勤務</span>
+              <span id="title-resume-sub" class="cine-menu-sub"></span>
+            </button>
+            <button id="btn-title-volumes" class="cine-menu-item is-featured" type="button" data-menu-idx="1">
+              <span class="cine-brush-bar" aria-hidden="true"></span>
+              <span class="cine-menu-label">選擇卷宗出勤</span>
+              <span id="title-volumes-sub" class="cine-menu-sub">四卷演練</span>
+            </button>
+            <button id="btn-title-nighttalks" class="cine-menu-item" type="button" data-menu-idx="2">
+              <span class="cine-brush-bar" aria-hidden="true"></span>
+              <span class="cine-menu-label">分隊夜話</span>
+              <span id="title-nighttalks-sub" class="cine-menu-sub">已解鎖 0/4</span>
+            </button>
+            <button id="btn-title-codex" class="cine-menu-item" type="button" data-menu-idx="3">
+              <span class="cine-brush-bar" aria-hidden="true"></span>
+              <span class="cine-menu-label">結局圖鑑</span>
+              <span class="cine-menu-sub">進度與重演</span>
+            </button>
+            <button id="btn-title-profiles" class="cine-menu-item" type="button" data-menu-idx="4">
+              <span class="cine-brush-bar" aria-hidden="true"></span>
+              <span class="cine-menu-label">執勤小隊</span>
+              <span class="cine-menu-sub">常駐班底</span>
+            </button>
+            <button id="btn-title-settings" class="cine-menu-item" type="button" data-menu-idx="5">
+              <span class="cine-brush-bar" aria-hidden="true"></span>
+              <span class="cine-menu-label">音效與字級</span>
+              <span class="cine-menu-sub">靜音・大字</span>
+            </button>
+          </nav>
+
+          <div class="cine-footer-row">
+            <button id="btn-title-instructor" class="cine-inst-pill" type="button" title="開啟課堂教官工具（需 PIN 碼）">
+              <span>教官模式</span>
+            </button>
+            <span id="title-version-tag" class="cine-version-tag">v2.5.0・支援離線自學與課堂投影</span>
           </div>
-        </div>
-
-        <div class="title-footnote">
-          <span class="foot-item">
-            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="3" width="20" height="14" rx="2"></rect>
-              <line x1="8" y1="21" x2="16" y2="21"></line>
-              <line x1="12" y1="17" x2="12" y2="21"></line>
-            </svg>
-            <span>適用教室投影與手機直式自學（右上角可切大字與聲音）</span>
-          </span>
-          <span class="foot-item">
-            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="16 3 21 3 21 8"></polyline>
-              <line x1="4" y1="20" x2="21" y2="3"></line>
-              <polyline points="21 16 21 21 16 21"></polyline>
-              <line x1="15" y1="15" x2="21" y2="21"></line>
-            </svg>
-            <span>每局選項順序皆會隨機變換・支援鍵盤 1–4 與方向鍵</span>
-          </span>
-          <span class="foot-item">
-            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="9 14 4 9 9 4"></polyline>
-              <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
-            </svg>
-            <span>預設靜音啟動・出錯可隨時「回溯」重演關鍵決策</span>
-          </span>
         </div>
       </section>
     </main>
@@ -325,6 +339,12 @@
             <span id="speaker-name" class="speaker-badge">119 勤指中心</span>
             <span id="speaker-title" class="speaker-role">派遣無線電</span>
             <span id="prep-counter" class="prep-counter hidden"></span>
+            <button id="btn-dialogue-backlog" class="dialogue-backlog-btn" type="button" title="回看本局近期對話紀錄">
+              <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>對話紀錄</span>
+            </button>
           </div>
           <div id="crisis-timer-bar" class="crisis-timer-bar hidden" role="timer" aria-live="off">
             <div class="crisis-timer-row">
@@ -414,6 +434,7 @@
             </div>
             <div id="summary-nearmiss-banner" class="summary-nearmiss-banner hidden"></div>
             <div id="summary-junior-epilogue" class="summary-junior-epilogue hidden"></div>
+            <div id="summary-nighttalk-card" class="summary-nighttalk-card hidden"></div>
           </div>
         </div>
 
@@ -776,6 +797,14 @@
             <span>音量與動畫設定</span>
             <span>調整 BGM／音效</span>
           </button>
+          <button id="m-btn-backlog" class="mobile-menu-btn hidden" type="button">
+            <span>對話紀錄（Backlog）</span>
+            <span>回看本局台詞</span>
+          </button>
+          <button id="m-btn-nighttalks" class="mobile-menu-btn" type="button">
+            <span>分隊夜話（幕間短章）</span>
+            <span id="m-nighttalks-state">查看解鎖</span>
+          </button>
           <button id="m-btn-profiles" class="mobile-menu-btn" type="button">
             <span>常駐小隊人物誌</span>
             <span>5 名固定班底</span>
@@ -798,10 +827,10 @@
     </div>
 
     <!-- =========================================================
-         彈窗 8：T1 點選卷宗後之出勤確認抽屜（手機單屏底部抽屜／桌機置中卡片）
+         彈窗 8：整合式卷宗選擇與出勤確認抽屜（桌機雙欄免跳層／手機單屏底部抽屜）
          ========================================================= -->
     <div id="modal-launch" class="modal-backdrop launch-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="launch-case-title">
-      <div class="modal-box ink-panel launch-sheet">
+      <div class="modal-box ink-panel launch-sheet launch-sheet-integrated">
         <div class="launch-sheet-handle" aria-hidden="true"></div>
         <div class="modal-head launch-head">
           <div class="launch-head-main">
@@ -814,21 +843,113 @@
           <button class="modal-close" data-close-modal="modal-launch" type="button" aria-label="關閉">✕</button>
         </div>
 
-        <p id="launch-case-summary" class="launch-case-summary"></p>
+        <div class="launch-integrated-body">
+          <div class="launch-vol-col">
+            <div class="field-label launch-vol-label">選擇演練卷宗（跨卷獨立存檔）</div>
+            <div id="volume-cards" class="volume-cards launch-volume-list" role="list" aria-label="選擇演練卷宗"></div>
+          </div>
 
-        <div class="launch-name-row">
-          <label for="input-player-name" class="launch-name-label">執勤代號</label>
-          <input id="input-player-name" class="ink-input launch-name-input" type="text" maxlength="16" placeholder="預設：趙安返" value="趙安返" />
+          <div class="launch-detail-col">
+            <p id="launch-case-summary" class="launch-case-summary"></p>
+
+            <div class="launch-name-row">
+              <label for="input-player-name" class="launch-name-label">執勤代號</label>
+              <input id="input-player-name" class="ink-input launch-name-input" type="text" maxlength="16" placeholder="預設：趙安返" value="趙安返" />
+            </div>
+
+            <div class="launch-role-section">
+              <div class="field-label launch-role-label">選擇本趟執勤身分</div>
+              <div id="role-cards" class="role-cards launch-role-cards" role="radiogroup" aria-label="選擇執勤身分"></div>
+            </div>
+
+            <div class="title-cta-row launch-cta-row">
+              <button id="btn-start-game" class="primary-btn launch-start-btn" type="button">開始出勤演練 →</button>
+              <button id="btn-resume-game" class="secondary-btn launch-resume-btn hidden" type="button">繼續上次未完勤務</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         彈窗 9：本局對話紀錄（Backlog，最近 40 則，零劇透）
+         ========================================================= -->
+    <div id="modal-backlog" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="backlog-modal-title">
+      <div class="modal-box ink-panel modal-backlog-box">
+        <div class="modal-head">
+          <h3 id="backlog-modal-title" class="modal-title-inline">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>本局對話紀錄（最近 40 則）</span>
+          </h3>
+          <button class="modal-close" data-close-modal="modal-backlog" type="button" aria-label="關閉">✕</button>
+        </div>
+        <div id="backlog-list" class="backlog-list" aria-live="off"></div>
+        <div class="inst-footer">
+          <button class="primary-btn" data-close-modal="modal-backlog" type="button">返回現場</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         彈窗 10：分隊夜話清單（各卷通關解鎖之純劇情幕間）
+         ========================================================= -->
+    <div id="modal-nighttalks" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nighttalks-modal-title">
+      <div class="modal-box ink-panel modal-wide">
+        <div class="modal-head">
+          <h3 id="nighttalks-modal-title" class="modal-title-inline">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span>分隊夜話・幕間短章</span>
+          </h3>
+          <button class="modal-close" data-close-modal="modal-nighttalks" type="button" aria-label="關閉">✕</button>
+        </div>
+        <p class="modal-desc">每卷達成一次平安返隊即可解鎖對應夜話（每篇約 2 分鐘，純日常心境互動、無考題、無事故結局）。課堂時間緊湊可略過，課後隨時回來閱讀。</p>
+        <div id="nighttalks-list" class="nighttalks-grid"></div>
+        <div class="inst-footer">
+          <button class="primary-btn" data-close-modal="modal-nighttalks" type="button">關閉</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         彈窗 11：分隊夜話沉浸閱讀視窗（獨立於演練進度，不覆寫勤務存檔）
+         ========================================================= -->
+    <div id="modal-nighttalk-player" class="modal-backdrop nt-player-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nt-player-title">
+      <div class="modal-box ink-panel nt-player-box">
+        <div class="nt-player-head">
+          <div class="nt-head-meta">
+            <span id="nt-player-badge" class="volume-seal">第一卷幕間</span>
+            <h3 id="nt-player-title" class="nt-player-title">凌晨三點的飯糰與豆漿</h3>
+          </div>
+          <div class="nt-head-actions">
+            <span id="nt-player-progress" class="nt-progress-pill">1 / 9</span>
+            <button id="btn-nt-skip" class="tool-btn nt-skip-btn" type="button">略過返回</button>
+          </div>
         </div>
 
-        <div class="launch-role-section">
-          <div class="field-label launch-role-label">選擇本趟執勤身分</div>
-          <div id="role-cards" class="role-cards launch-role-cards" role="radiogroup" aria-label="選擇執勤身分"></div>
+        <div class="nt-stage">
+          <img id="nt-stage-bg" class="nt-stage-bg" src="assets/scenes/station_dawn.jpg" alt="分隊夜話場景" />
+          <div class="nt-stage-vignette" aria-hidden="true"></div>
+          <div class="nt-sprites">
+            <div id="nt-sprite-left-wrap" class="nt-sprite-slot nt-sprite-left hidden">
+              <img id="nt-sprite-left" src="" alt="" />
+            </div>
+            <div id="nt-sprite-right-wrap" class="nt-sprite-slot nt-sprite-right hidden">
+              <img id="nt-sprite-right" src="" alt="" />
+            </div>
+          </div>
         </div>
 
-        <div class="title-cta-row launch-cta-row">
-          <button id="btn-start-game" class="primary-btn launch-start-btn" type="button">開始出勤演練 →</button>
-          <button id="btn-resume-game" class="secondary-btn launch-resume-btn hidden" type="button">繼續上次未完勤務</button>
+        <div class="nt-dialogue-panel ink-scroll">
+          <div class="speaker-row nt-speaker-row">
+            <span id="nt-speaker-name" class="speaker-badge">分隊夜話</span>
+            <span id="nt-speaker-title" class="speaker-role"></span>
+          </div>
+          <div id="nt-dialogue-text" class="dialogue-text nt-dialogue-text"></div>
+          <div id="nt-choices" class="choices-container nt-choices"></div>
         </div>
       </div>
     </div>
@@ -841,6 +962,7 @@
   <script src="js/script_case02.js"></script>
   <script src="js/script_case03.js"></script>
   <script src="js/script_case04.js"></script>
+  <script src="js/night_talks.js"></script>
   <script src="js/tactical_maps.js"></script>
   <script src="js/immersion.js"></script>
   <script src="js/engine.js"></script>

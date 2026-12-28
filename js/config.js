@@ -8,9 +8,10 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "2.4.0",
+  version: "2.5.0",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
+  highStressCrisisTimerSeconds: 10,
 
   /**
    * 教官模式 PIN 碼（避免學員手機自學時誤開劇透或跳關）
@@ -76,6 +77,7 @@ window.GAME_CONFIG = {
       c4_family_winter: "assets/characters/c4_family_winter.png"
     },
     scenes: {
+      title_key_visual: "assets/scenes/title_key_visual.jpg",
       station_night: "assets/scenes/station_night.jpg",
       alley_arrival: "assets/scenes/alley_arrival.jpg",
       apt_4f_door: "assets/scenes/apt_4f_door.jpg",
@@ -198,6 +200,35 @@ window.GAME_CONFIG = {
       quote: "「急診室靠團隊、現場更靠先把防線守好——每次看你們穩穩把人送進來，我都學到好多！」"
     }
   ],
+
+  /**
+   * 事故結局（BE）老顧「分隊茶水間備忘」（已解鎖 BE 後於圖鑑顯示，公正文化短句不說教）
+   */
+  beTeaComments: {
+    be1_hotzone: "「裝備少戴一樣、警察還沒到就想衝，熱血不會幫你擋刀。多等兩分鐘，命才是自己的。」",
+    be2a_cross_redline: "「沒穿高風險防護裝備絕不踏進熱區——協勤守好外圍警戒，本身就是救全隊。」",
+    be2b_door_locked: "「進屋永遠要替自己留退路，腳或門擋頂著門扇，別讓人把最後一道出口反鎖。」",
+    be3_barehand_knife: "「看到刀子第一動作是拉開距離往外撤，我們是救護員，徒手奪刀只會多一個傷患。」",
+    be4_trapped: "「站位背對牆角又擋住門，等於自己把自己關進籠子。隨時讓出口在自己背後兩步內。」",
+    be5_shut_door: "「門一關上，外頭員警跟搭檔根本看不到裡面發生什麼事，也進不來救你。」",
+    be6_positional_asphyxia: "「壓制完一定立刻翻正看呼吸，趴姿悶住胸口幾分鐘就會出人命，救人不能變成壓傷人。」",
+    be7_dog_stairs: "「深夜老舊樓梯間沒燈又遇惡犬，撤退路線沒先照亮，踩空摔下去比被咬更慘。」",
+    c2_be1_strap_slip: "「扣環沒拉到有聲音、兩手沒先收在胸前，一上斜坡病人就滑給你看——石頭學長以前就是為這個翻臉的。」",
+    c2_be2_waist_injury: "「硬彎腰扛這一次也許撐得住，但腰椎報銷是跟著你一輩子的。用腳發力、喊支援不丟臉。」",
+    c2_be3_hide_incident: "「差點出事卻悶不吭聲，下次換別班弟兄踩同一個坑。講出來復盤，大家才一起變安全。」",
+    c2_be4_stretcher_unlock: "「擔架推上車沒聽見地板鎖喀噠咬死、沒回拉確認，急煞車時整張床會直接飛出來。」",
+    c2_be5_missed_deterioration: "「交班前跟車上都要再量一次生命徵象，病人不會照著五分鐘前的數字停在原地。」",
+    c3_be1_intersection_crash: "「鳴笛開警燈不等於十字路口會自動淨空——紅燈前放慢停看確認來車，差三秒平安過關。」",
+    c3_be2_crush_zone: "「車跟車中間是最容易被追撞夾擊的死角，永遠別把自己的腿夾在兩台車中間。」",
+    c3_be3_no_vest_lane: "「雨夜穿深色衣服蹲在馬路上跟隱形沒兩樣，熟人幫忙照樣先請退白線外、穿上反光背心。」",
+    c3_be4_ev_thermal: "「路面油膜冒煙又聞到焦味，先撤人跟呼叫水箱車，不要拿自己跟病人去賭下一秒會不會起火。」",
+    c3_be5_reentry_gear: "「器材掉了可以再補，人衝回車道撿東西被撞就補不回來了。」",
+    c4_be1_detector_off: "「偵測器沒長按開機確認歸零，掛在胸前就只是塑膠裝飾品——點班表不要只打勾，要真的測試過。」",
+    c4_be2_stay_indoors: "「警報響了還在屋內問東問西，無色無味的一氧化碳不會等你問完才讓你頭暈。」",
+    c4_be3_spark_reentry: "「濃氣室內開電燈、按門鈴或沒背空氣呼吸器衝回去，一點火花或幾口毒氣就能帶走全組。」",
+    c4_be4_spo2_trap: "「血氧機 99% 會騙人！一氧化碳中毒照樣顯示滿分，別被儀器數字唬住而關掉高流量氧氣。」",
+    c4_be5_missed_family: "「同一間屋子吹同一個陽台的廢氣，阿嬤倒了，同住家人很可能也已經在頭暈噁心，一定要一起問清楚。」"
+  },
 
   /**
    * 聲音與動畫預設設定
