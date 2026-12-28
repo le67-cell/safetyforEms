@@ -6647,19 +6647,24 @@ body.high-stress-alert .stage-vignette {
   .launch-volume-list {
     display: grid !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    max-height: none;
-    overflow: visible;
+    gap: 5px !important;
+    max-height: 140px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .launch-volume-list .volume-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .launch-volume-list .volume-card {
-    padding: 6px 8px !important;
+    padding: 5px 8px !important;
     gap: 2px !important;
   }
 
   .launch-volume-list .volume-card-title {
-    font-size: 0.8rem !important;
-    line-height: 1.24;
+    font-size: 0.78rem !important;
+    line-height: 1.22;
   }
 
   .launch-volume-list .volume-card-summary,
@@ -6670,9 +6675,10 @@ body.high-stress-alert .stage-vignette {
   }
 
   .launch-sheet-integrated .launch-case-summary {
-    font-size: 0.78rem !important;
+    font-size: 0.77rem !important;
     padding: 5px 8px !important;
-    line-height: 1.36 !important;
+    line-height: 1.38 !important;
+    flex-shrink: 0;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -6742,5 +6748,219 @@ body.high-stress-alert .stage-vignette {
   .nt-dialogue-text {
     font-size: 0.92rem;
     min-height: 2.8em;
+  }
+}
+
+/* ==========================================================================
+   v2.6.0 第五卷《雨暮市場》多重傷病患實景檢傷分類盤（Triage Sim）
+   ========================================================================== */
+.triage-pt-hit {
+  position: absolute;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 6px;
+}
+
+.triage-pt-hit:hover {
+  border-color: rgba(245, 210, 122, 0.72);
+  background: rgba(245, 210, 122, 0.08);
+}
+
+.triage-pt-hit.is-selected {
+  border-color: #f5d27a;
+  background: rgba(245, 210, 122, 0.16);
+  box-shadow: 0 0 0 2px rgba(245, 210, 122, 0.35), inset 0 0 14px rgba(245, 210, 122, 0.22);
+}
+
+.triage-pt-hit.is-inst-hint {
+  border: 2px dashed rgba(245, 210, 122, 0.78);
+  background: rgba(245, 210, 122, 0.1);
+}
+
+.triage-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  pointer-events: none;
+}
+
+.triage-tag-pill.tone-reda,
+.triage-dot.tone-reda {
+  background: #b91c1c;
+  color: #fff5f5;
+}
+
+.triage-tag-pill.tone-redb,
+.triage-dot.tone-redb {
+  background: #dc4c24;
+  color: #fff7ed;
+}
+
+.triage-tag-pill.tone-yellow,
+.triage-dot.tone-yellow {
+  background: #d99b1e;
+  color: #1c1507;
+}
+
+.triage-tag-pill.tone-green,
+.triage-dot.tone-green {
+  background: #1f7a4c;
+  color: #f0fdf4;
+}
+
+.triage-tag-pill.tone-black,
+.triage-dot.tone-black {
+  background: #1f2328;
+  color: #f4efe6;
+}
+
+.triage-control-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.triage-inspector-card {
+  background: rgba(20, 22, 26, 0.88);
+  border: 1.5px solid rgba(217, 185, 128, 0.42);
+  border-radius: 10px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.triage-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.triage-inspector-head strong {
+  color: #f6e7c8;
+  font-size: 0.94rem;
+}
+
+.triage-inspector-state {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #e9c987;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(245, 210, 122, 0.14);
+}
+
+.triage-findings-text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.48;
+  color: #e6dfd1;
+}
+
+.triage-tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.triage-tag-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(217, 198, 165, 0.34);
+  background: rgba(34, 32, 30, 0.92);
+  color: #f3ece0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.triage-tag-btn:hover {
+  border-color: rgba(245, 210, 122, 0.8);
+  transform: translateY(-1px);
+}
+
+.triage-tag-btn.is-active {
+  border-color: #f5d27a;
+  background: rgba(245, 210, 122, 0.2);
+  box-shadow: 0 0 0 1px rgba(245, 210, 122, 0.45);
+  color: #fffaf0;
+}
+
+.triage-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.triage-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.triage-progress-note {
+  font-size: 0.8rem;
+  color: #cfc4b0;
+}
+
+@media (max-width: 760px) {
+  .triage-tag-pill {
+    font-size: 0.68rem;
+    padding: 2px 6px;
+  }
+  .triage-inspector-card {
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .triage-findings-text {
+    font-size: 0.75rem;
+    line-height: 1.34;
+  }
+  .triage-tag-picker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .triage-tag-btn {
+    padding: 5px 7px;
+    font-size: 0.73rem;
+    justify-content: flex-start;
+  }
+  .triage-tag-btn:last-child {
+    grid-column: 1 / -1;
+  }
+  .triage-footer-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .triage-progress-note {
+    display: none;
   }
 }

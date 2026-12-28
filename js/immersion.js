@@ -241,7 +241,12 @@
 
     function setMood(caseId, sceneKey, isAlarm) {
       let mood = "night";
-      if (caseId === "case03_rainy_road" && sceneKey !== "station_night" && sceneKey !== "c3_er_ambulance_bay") {
+      if (
+        (caseId === "case03_rainy_road" || caseId === "case05_market_mci") &&
+        sceneKey !== "station_night" &&
+        sceneKey !== "c3_er_ambulance_bay" &&
+        sceneKey !== "c4_er_triage_counter"
+      ) {
         mood = "rain";
       } else if (caseId === "case04_winter_co" && sceneKey !== "c4_er_triage_counter") {
         mood = "winter";
@@ -2002,6 +2007,220 @@
       rerender();
     }
 
+    /**
+     * 機關 ⑥：多重傷病患實景檢傷分類盤（卷五節點 3 — 零劇透、藏分母、不卡死、含輕傷分流與紅 A 判別）
+     * - 點擊畫面上每位傷患查閱客觀呼吸／循環／意識／外觀徵象，並由下方五組傷票鈕自由掛牌（紅 A／紅 B／黃／綠／黑）
+     * - 點擊右緣準備攔車的輕傷民眾可執行口令引導至綠區（次級漏項於高默契時由林芝薇補位）
+     */
+    function renderTriageSim(stageEl, choicesEl, opts) {
+      if (!stageEl || !choicesEl || !opts || !opts.config) return;
+      const cfg = opts.config;
+      const sim = opts.simState;
+      const patients = Array.isArray(cfg.patients) ? cfg.patients : [];
+      const tags = Array.isArray(cfg.tags) ? cfg.tags : [];
+      const crowd = cfg.crowdHotspot || null;
+      const tagMap = {};
+      tags.forEach((t) => {
+        tagMap[t.id] = t;
+      });
+
+      function rerender() {
+        const assigned = sim.assigned || {};
+        const taggedCount = patients.filter((p) => Boolean(assigned[p.id])).length;
+        const activePt = patients.find((p) => p.id === sim.selectedPtId) || null;
+        const confirmZero = Boolean(sim.confirmZero && taggedCount === 0);
+
+        const barTitle = opts.showHints
+          ? `${cfg.bannerTitle || "多重傷病患實景檢傷"}（教官提示：已掛牌 ${taggedCount}/${patients.length}${sim.crowdDirected ? "・已導綠區" : "・未導路邊群眾"}）`
+          : `${cfg.bannerTitle || "多重傷病患實景檢傷"}（已掛牌 ${taggedCount} 位）`;
+
+        const submitLabel = confirmZero
+          ? "尚未為任何傷患掛牌，再點一次直接送出 →"
+          : cfg.submitLabel || "確認檢傷與分流結果 →";
+
+        const ptHitsHtml = patients
+          .map((pt) => {
+            const tagId = assigned[pt.id];
+            const tagObj = tagId ? tagMap[tagId] : null;
+            const isSel = sim.selectedPtId === pt.id;
+            const hintCls = opts.showHints && !tagObj ? " is-inst-hint" : "";
+            const badgeHtml = tagObj
+              ? `<span class="triage-tag-pill tone-${tagObj.tone}">${tagObj.shortLabel}</span>`
+              : "";
+            return `
+              <button type="button"
+                class="triage-pt-hit ${isSel ? "is-selected" : ""} ${tagObj ? "is-tagged" : ""}${hintCls}"
+                data-triage-pt="${pt.id}"
+                style="left:${pt.x}%; top:${pt.y}%; width:${pt.w}%; height:${pt.h}%;"
+                aria-label="評估 ${pt.name}">
+                ${badgeHtml}
+              </button>
+            `;
+          })
+          .join("");
+
+        let crowdHitHtml = "";
+        if (crowd) {
+          const isCrowdSel = sim.selectedPtId === crowd.id;
+          const crowdHintCls = opts.showHints && !sim.crowdDirected ? " is-inst-hint" : "";
+          crowdHitHtml = `
+            <button type="button"
+              class="triage-pt-hit triage-crowd-hit ${isCrowdSel ? "is-selected" : ""} ${sim.crowdDirected ? "is-crowd-done" : ""}${crowdHintCls}"
+              data-triage-crowd="${crowd.id}"
+              style="left:${crowd.x}%; top:${crowd.y}%; width:${crowd.w}%; height:${crowd.h}%;"
+              aria-label="${crowd.title}">
+              ${sim.crowdDirected ? `<span class="equip-done-pill" aria-hidden="true">${SVG_CHECK}${crowd.doneTag || "已引導"}</span>` : ""}
+            </button>
+          `;
+        }
+
+        stageEl.innerHTML = `
+          <div class="photo-sim-wrap triage-sim-wrap">
+            <div class="photo-sim-bar ${opts.showHints && taggedCount === patients.length && sim.crowdDirected ? "is-complete" : ""}">
+              <span class="photo-sim-status">${barTitle}</span>
+              <button type="button" class="primary-btn photo-sim-cta ${confirmZero ? "is-confirm-warn" : ""}" id="btn-triage-submit">${submitLabel}</button>
+            </div>
+            <div class="photo-sim-frame triage-photo-frame" id="triage-photo-frame">
+              <img class="photo-sim-img" src="${opts.sceneSrc}" alt="${cfg.sceneAlt || "冷區傷患收集點實景"}" draggable="false" />
+              ${ptHitsHtml}
+              ${crowdHitHtml}
+            </div>
+          </div>
+        `;
+
+        const frame = stageEl.querySelector("#triage-photo-frame");
+        if (frame) {
+          frame.addEventListener("click", (e) => {
+            if (!e.target.closest("[data-triage-pt]") && !e.target.closest("[data-triage-crowd]")) {
+              sim.selectedPtId = null;
+              sim.obsKind = "neutral";
+              sim.obsNote = cfg.missNote || "點選騎樓墊上傷患或路邊人群檢視生命徵象並掛牌。";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              rerender();
+            }
+          });
+        }
+
+        stageEl.querySelectorAll("[data-triage-pt]").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            sim.confirmZero = false;
+            sim.selectedPtId = btn.dataset.triagePt;
+            const pt = patients.find((x) => x.id === sim.selectedPtId);
+            sim.obsKind = "ok";
+            sim.obsNote = pt ? `${pt.name}：${pt.findings}` : "";
+            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("select");
+            rerender();
+          });
+        });
+
+        const crowdBtn = stageEl.querySelector("[data-triage-crowd]");
+        if (crowdBtn && crowd) {
+          crowdBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            sim.confirmZero = false;
+            sim.selectedPtId = crowd.id;
+            if (!sim.crowdDirected) {
+              sim.crowdDirected = true;
+              sim.obsKind = "ok";
+              sim.obsNote = crowd.actionNote || crowd.obsText;
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("statUp");
+            } else {
+              sim.obsKind = "ok";
+              sim.obsNote = "路邊這群可自行行走的輕傷民眾已統一引導至騎樓內側綠區登記候診。";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+            }
+            rerender();
+          });
+        }
+
+        // 下方操作區：當前選中傷患之生命徵象與五色傷票掛牌器＋底欄送出鍵
+        choicesEl.innerHTML = "";
+        const panel = document.createElement("div");
+        panel.className = "triage-control-panel";
+
+        if (activePt) {
+          const curTagId = assigned[activePt.id] || "";
+          const pickerBtns = tags
+            .map((t) => {
+              const isPicked = curTagId === t.id;
+              return `
+                <button type="button"
+                  class="triage-tag-btn tone-${t.tone} ${isPicked ? "is-active" : ""}"
+                  data-pick-tag="${t.id}"
+                  aria-pressed="${isPicked ? "true" : "false"}">
+                  <span class="triage-dot tone-${t.tone}" aria-hidden="true"></span>
+                  <span>${t.label}</span>
+                </button>
+              `;
+            })
+            .join("");
+
+          panel.innerHTML = `
+            <div class="triage-inspector-card">
+              <div class="triage-inspector-head">
+                <strong>${activePt.name}</strong>
+                <span class="triage-inspector-state">${curTagId && tagMap[curTagId] ? `目前掛牌：${tagMap[curTagId].label}` : "尚未掛牌"}</span>
+              </div>
+              <p class="triage-findings-text">${activePt.findings}</p>
+              ${opts.showHints && activePt.instructorHint ? `<div class="choice-hint">[教官提詞] ${activePt.instructorHint}</div>` : ""}
+              <div class="triage-tag-picker" role="group" aria-label="為 ${activePt.name} 選擇檢傷牌">${pickerBtns}</div>
+            </div>
+            <div class="triage-footer-row">
+              <span class="triage-progress-note">點選畫面其他傷患繼續評估，或直接確認結果</span>
+              <button type="button" class="primary-btn scene-footer-next ${confirmZero ? "is-confirm-warn" : ""}" id="btn-triage-footer-submit">${submitLabel}</button>
+            </div>
+          `;
+        } else {
+          panel.innerHTML = `
+            <div class="scene-inspect-footer-row">
+              <div class="scene-inspect-log is-${sim.obsKind || "neutral"}" id="triage-obs-strip" role="status" aria-live="polite">
+                <span class="scene-log-tag">${sim.selectedPtId === (crowd && crowd.id) ? "分流管制" : "檢傷觀察"}</span>
+                <span class="scene-log-text">${sim.obsNote || cfg.defaultNote || ""}</span>
+              </div>
+              <button type="button" class="primary-btn scene-footer-next ${confirmZero ? "is-confirm-warn" : ""}" id="btn-triage-footer-submit">${submitLabel}</button>
+            </div>
+          `;
+        }
+        choicesEl.appendChild(panel);
+
+        panel.querySelectorAll("[data-pick-tag]").forEach((tbtn) => {
+          tbtn.addEventListener("click", () => {
+            if (!activePt) return;
+            sim.confirmZero = false;
+            sim.assigned[activePt.id] = tbtn.dataset.pickTag;
+            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("equip");
+            rerender();
+          });
+        });
+
+        const submitHandler = () => {
+          if (taggedCount === 0 && !opts.isInstructor && !sim.confirmZero) {
+            sim.confirmZero = true;
+            sim.selectedPtId = null;
+            sim.obsKind = "warn";
+            sim.obsNote = "你尚未為畫面中任何傷患掛上檢傷牌；若確定直接送出，請再點一次確認按鈕。";
+            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+            rerender();
+            return;
+          }
+          sim.confirmZero = false;
+          if (typeof opts.onSubmit === "function") {
+            opts.onSubmit({
+              assigned: Object.assign({}, sim.assigned),
+              crowdDirected: Boolean(sim.crowdDirected)
+            });
+          }
+        };
+        const topSub = stageEl.querySelector("#btn-triage-submit");
+        const botSub = panel.querySelector("#btn-triage-footer-submit");
+        if (topSub) topSub.addEventListener("click", submitHandler);
+        if (botSub) botSub.addEventListener("click", submitHandler);
+      }
+
+      rerender();
+    }
+
     return {
       clearTimers,
       renderDetectorPrepCheck,
@@ -2010,7 +2229,8 @@
       renderSceneInspectAndDecide,
       renderOxygenSim,
       renderEquipmentCheckSim,
-      renderActionSceneSim
+      renderActionSceneSim,
+      renderTriageSim
     };
   })();
 

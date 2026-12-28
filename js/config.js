@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "2.5.0",
+  version: "2.6.0",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
   highStressCrisisTimerSeconds: 10,
@@ -74,7 +74,10 @@ window.GAME_CONFIG = {
       c3_nurse_hospital: "assets/characters/c3_nurse_hospital.png",
       c3_bystander_umbrella: "assets/characters/c3_bystander_umbrella.png",
       c4_grandma_weak: "assets/characters/c4_grandma_weak.png",
-      c4_family_winter: "assets/characters/c4_family_winter.png"
+      c4_family_winter: "assets/characters/c4_family_winter.png",
+      c5_stone_stern: "assets/characters/c5_stone_stern.png",
+      c5_stone_warm: "assets/characters/c5_stone_warm.png",
+      c5_nurse_rain_tense: "assets/characters/c5_nurse_rain_tense.png"
     },
     scenes: {
       title_key_visual: "assets/scenes/title_key_visual.jpg",
@@ -108,7 +111,12 @@ window.GAME_CONFIG = {
       c2_act_stretcher_locked_ok: "assets/scenes/c2_act_stretcher_locked_ok.jpg",
       c3_act_road_gear_check: "assets/scenes/c3_act_road_gear_check.jpg",
       c3_act_cones_distance: "assets/scenes/c3_act_cones_distance.jpg",
-      c3_act_road_25d_cutaway: "assets/scenes/c3_act_road_25d_cutaway.jpg"
+      c3_act_road_25d_cutaway: "assets/scenes/c3_act_road_25d_cutaway.jpg",
+      c5_market_crash_rain: "assets/scenes/c5_market_crash_rain.jpg",
+      c5_market_cutaway_zones: "assets/scenes/c5_market_cutaway_zones.jpg",
+      c5_ccp_triage_rain: "assets/scenes/c5_ccp_triage_rain.jpg",
+      c5_act_tourniquet_base: "assets/scenes/c5_act_tourniquet_base.jpg",
+      c5_act_tourniquet_done: "assets/scenes/c5_act_tourniquet_done.jpg"
     },
     endings: {
       be1_hotzone: "assets/endings/be1_hotzone.jpg",
@@ -136,7 +144,12 @@ window.GAME_CONFIG = {
       c4_be3_spark_reentry: "assets/endings/c4_be3_spark_reentry.jpg",
       c4_be4_spo2_trap: "assets/endings/c4_be4_spo2_trap.jpg",
       c4_be5_missed_family: "assets/endings/c4_be5_missed_family.jpg",
-      c4_ending_er_handover: "assets/endings/c4_ending_er_handover.jpg"
+      c4_ending_er_handover: "assets/endings/c4_ending_er_handover.jpg",
+      c5_be1_hotzone_shock: "assets/endings/c5_be1_hotzone_shock.jpg",
+      c5_be2_black_tag_ohca: "assets/endings/c5_be2_black_tag_ohca.jpg",
+      c5_be3_bleed_shock: "assets/endings/c5_be3_bleed_shock.jpg",
+      c5_be4_gridlock_chaos: "assets/endings/c5_be4_gridlock_chaos.jpg",
+      c5_end_stone_soymilk: "assets/endings/c5_end_stone_soymilk.jpg"
     }
   },
 
@@ -192,12 +205,23 @@ window.GAME_CONFIG = {
       id: "nurse",
       name: "林芝薇",
       alias: "急診小師妹（諧音：見微知著）",
-      roleBadge: "轄區急診室護理師",
+      roleBadge: "轄區急診室護理師／新進救護志工",
       spriteKey: "c3_nurse_hospital",
       isAvatar: false,
-      duty: "轄區醫院急診室護理師，於第三卷雨夜路口下班路過協助傷患結緣，第四卷起於急診檢傷台與救護小隊跨專業交班協作。",
-      traits: "細心敏銳、臨床判斷紮實且遵守院外感控規範；遇緊急傷患熱心向前，亦虛心配合消防團隊的現場安全指揮。",
-      quote: "「急診室靠團隊、現場更靠先把防線守好——每次看你們穩穩把人送進來，我都學到好多！」"
+      duty: "轄區醫院急診室護理師，於第三卷雨夜路口結緣後利用排休報名加入救護志工，第五卷起正式於冷區參與協勤守望與交班支援。",
+      traits: "細心敏銳、臨床判斷紮實且嚴守院外感控（不穿護師服出院）；遇緊急傷患熱心向前，亦虛心配合消防團隊現場指揮。",
+      quote: "「急診室靠團隊、現場更靠先把防線守好——能跟大家一起守住冷區，我真的學到好多！」"
+    },
+    {
+      id: "stone",
+      name: "石守正（石頭學長）",
+      alias: "鐵血退休老前輩（諧音：死守底線）",
+      roleBadge: "帶傷退休資深老學長",
+      spriteKey: "c5_stone_stern",
+      isAvatar: false,
+      duty: "顧安泉剛下分隊時的帶隊學長；昔日衝鋒陷陣留下終身膝腰舊傷而拄手杖退休，常提著熱豆漿與飯糰繞回分隊抽檢裝備、提醒後輩守住安全紅線。",
+      traits: "脾氣跟石頭一樣硬、嘴巴極壞不留情面，實際上比誰都怕年輕弟兄走他的老路；罵完轉身默默塞熱豆漿給大家暖手。",
+      quote: "「看清楚我這條腿——勇猛是一時的，安全才是全部。東西吃完，平安下班！」"
     }
   ],
 
@@ -227,7 +251,11 @@ window.GAME_CONFIG = {
     c4_be2_stay_indoors: "「警報響了還在屋內問東問西，無色無味的一氧化碳不會等你問完才讓你頭暈。」",
     c4_be3_spark_reentry: "「濃氣室內開電燈、按門鈴或沒背空氣呼吸器衝回去，一點火花或幾口毒氣就能帶走全組。」",
     c4_be4_spo2_trap: "「血氧機 99% 會騙人！一氧化碳中毒照樣顯示滿分，別被儀器數字唬住而關掉高流量氧氣。」",
-    c4_be5_missed_family: "「同一間屋子吹同一個陽台的廢氣，阿嬤倒了，同住家人很可能也已經在頭暈噁心，一定要一起問清楚。」"
+    c4_be5_missed_family: "「同一間屋子吹同一個陽台的廢氣，阿嬤倒了，同住家人很可能也已經在頭暈噁心，一定要一起問清楚。」",
+    c5_be1_hotzone_shock: "「聽到呼救就往垂落電線跟歪斜鋼架底下衝，石頭學長當年那條腿就是這樣賠進去的——先停三秒排危害，人活著才救得到人。」",
+    c5_be2_black_tag_ohca: "「十幾個人受傷、支援車三分鐘就到，這是多重傷病患不是系統崩潰——沒明顯死亡徵象的 OHCA 是紅 A 要立刻救，絕不能亂掛黑牌。」",
+    c5_be3_bleed_shock: "「止血帶一定要避開關節綁在傷口上方 5 到 8 公分、轉緊入扣寫時間，雨天順手蓋毛毯防失溫，少一步都可能讓病人休克。」",
+    c5_be4_gridlock_chaos: "「第一台車只顧埋頭救人卻沒開無線電報全局跟設單向動線，後面五台支援車卡死在巷口，全場一起賠進去。」"
   },
 
   /**

@@ -16,7 +16,7 @@
   "use strict";
 
   const CFG = window.GAME_CONFIG;
-  const CASES = [window.CASE_01, window.CASE_02, window.CASE_03, window.CASE_04].filter(Boolean);
+  const CASES = [window.CASE_01, window.CASE_02, window.CASE_03, window.CASE_04, window.CASE_05].filter(Boolean);
   window.GAME_CASES = CASES;
   const NIGHT_TALKS = Array.isArray(window.NIGHT_TALKS) ? window.NIGHT_TALKS : [];
   const AUDIO = window.AUDIO_ENGINE;
@@ -60,7 +60,9 @@
     detector: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><rect x="9" y="7" width="6" height="4" rx="1"/><circle cx="12" cy="16" r="1.6"/><path d="M3.5 8.5a5 5 0 0 0 0 7M20.5 8.5a5 5 0 0 1 0 7"/></svg>`,
     evac: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>`,
     medical: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg>`,
-    oxygen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="15" rx="3"/><path d="M10 6V4a2 2 0 0 1 4 0v2"/><path d="M9 3h6"/><circle cx="12" cy="13.5" r="2.2"/></svg>`
+    oxygen: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="6" width="8" height="15" rx="3"/><path d="M10 6V4a2 2 0 0 1 4 0v2"/><path d="M9 3h6"/><circle cx="12" cy="13.5" r="2.2"/></svg>`,
+    triage: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-3.5L5 21V4a1 1 0 0 1 1-1z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>`,
+    tourniquet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6" rx="2"/><line x1="8" y1="5" x2="16" y2="5"/><line x1="12" y1="5" x2="12" y2="9"/><circle cx="12" cy="12" r="1.4"/></svg>`
   };
 
   function getCaseById(caseId) {
@@ -362,6 +364,7 @@
   let sceneInspectStep = "inspect";
   let o2SimState = null;
   let actionSimState = null;
+  let triageSimState = null;
 
   const instructor = {
     unlocked: false,
@@ -1477,6 +1480,7 @@
     sceneInspectStep = "inspect";
     o2SimState = null;
     actionSimState = null;
+    triageSimState = null;
     state.pendingResponse = null;
     state.activeBE = null;
     state.isEnded = false;
@@ -1552,14 +1556,15 @@
       mode === "wheel" ||
       mode === "scene_inspect" ||
       mode === "oxygen_sim" ||
-      mode === "action_sim";
+      mode === "action_sim" ||
+      mode === "triage_sim";
     stageWrap.classList.toggle("has-overlay", isOverlay);
     playScreen.classList.toggle("is-tactical-layout", mode === "tactical");
     playScreen.classList.toggle("is-wheel-layout", mode === "wheel");
     playScreen.classList.toggle("is-isbar-layout", mode === "isbar");
     playScreen.classList.toggle(
       "is-instrument-layout",
-      mode === "scene_inspect" || mode === "oxygen_sim" || mode === "action_sim"
+      mode === "scene_inspect" || mode === "oxygen_sim" || mode === "action_sim" || mode === "triage_sim"
     );
 
     if (window.STAGE_FX) {
@@ -1615,7 +1620,7 @@
     } else if (mode === "scene_inspect") {
       spritesEl.classList.add("hidden");
       tacticalEl.classList.remove("hidden");
-    } else if (mode === "oxygen_sim" || mode === "action_sim") {
+    } else if (mode === "oxygen_sim" || mode === "action_sim" || mode === "triage_sim") {
       spritesEl.classList.add("hidden");
       if (instEl) instEl.classList.remove("hidden");
     }
@@ -1702,6 +1707,7 @@
           sceneInspectStep = "inspect";
           o2SimState = null;
           actionSimState = null;
+          triageSimState = null;
           saveGameSnapshot();
           renderCurrentNode();
         }
@@ -1720,6 +1726,8 @@
         ? "oxygen_sim"
         : node.type === "action_sim"
         ? "action_sim"
+        : node.type === "triage_sim"
+        ? "triage_sim"
         : node.type === "wheel"
         ? "wheel"
         : node.type === "isbar_order"
@@ -1771,9 +1779,15 @@
       return;
     }
 
-    // --- 節點類型：實景連貫處置切換／空間佈設模擬（卷二節點 3/5、卷三節點 3） ---
+    // --- 節點類型：實景連貫處置切換／空間佈設模擬（卷二節點 3/5、卷三節點 3、卷五節點 4） ---
     if (node.type === "action_sim" && window.EMS_INSTRUMENTS) {
       renderActionSimNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：多重傷病患實景檢傷分類盤（卷五節點 3） ---
+    if (node.type === "triage_sim" && window.EMS_INSTRUMENTS) {
+      renderTriageSimNode(node, choicesEl);
       return;
     }
 
@@ -2258,11 +2272,89 @@
           } else if (req.every((id) => done.has(id))) {
             outcomeKey = "perfect";
           } else {
-            outcomeKey = "partial";
+            const missingIds = req.filter((id) => !done.has(id));
+            if (
+              cfg.optionalAssistTaskId &&
+              missingIds.length === 1 &&
+              missingIds[0] === cfg.optionalAssistTaskId &&
+              (state.stats.team || 0) >= 75 &&
+              roleOutcomes.buddy_assist_time
+            ) {
+              outcomeKey = "buddy_assist_time";
+            } else {
+              outcomeKey = "partial";
+            }
           }
         }
         const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
         actionSimState = null;
+        if (chosen) {
+          handleChoice(node, chosen);
+        }
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 多重傷病患實景檢傷分類操作（卷五節點 3 — 紅 A 非黑牌＋高默契互助補位）
+  // -------------------------------------------------------------------------
+  function renderTriageSimNode(node, choicesEl) {
+    const cfg = node.triageSim;
+    if (!cfg) return;
+    if (!triageSimState || triageSimState.nodeId !== state.nodeId) {
+      triageSimState = {
+        nodeId: state.nodeId,
+        assigned: {},
+        selectedPtId: null,
+        crowdDirected: false,
+        confirmZero: false,
+        obsKind: "neutral",
+        obsNote: cfg.defaultNote || ""
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const sceneSrc = scenesMap[cfg.sceneKey] || `assets/scenes/${cfg.sceneKey}.jpg`;
+
+    window.EMS_INSTRUMENTS.renderTriageSim($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: triageSimState,
+      roleTier: state.roleTier,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      sceneSrc: sceneSrc,
+      onSubmit: (res) => {
+        const assigned = res.assigned || {};
+        const patients = cfg.patients || [];
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+
+        // 致命紅線：多重傷病患無明顯死亡徵象之 OHCA 未列「紅 A」（誤掛黑牌或漏判）→ 必觸發 BE-2（高默契絕不護航）
+        const fatalOhcaFail = patients.some(
+          (p) => p.fatalIfNotRedA && assigned[p.id] !== p.expectedTag
+        );
+
+        let outcomeKey = "partial";
+        if (fatalOhcaFail) {
+          outcomeKey = "be_ohca";
+        } else {
+          const allPtsCorrect = patients.every((p) => assigned[p.id] === p.expectedTag);
+          if (allPtsCorrect && res.crowdDirected) {
+            outcomeKey = "perfect";
+          } else if (
+            allPtsCorrect &&
+            !res.crowdDirected &&
+            (state.stats.team || 0) >= 75 &&
+            roleOutcomes.buddy_assist_crowd
+          ) {
+            outcomeKey = "buddy_assist_crowd";
+          } else {
+            outcomeKey = "partial";
+          }
+        }
+
+        const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
+        triageSimState = null;
         if (chosen) {
           handleChoice(node, chosen);
         }
@@ -3752,11 +3844,13 @@
         state.nodeId = ch.id;
         state.pendingResponse = null;
         state.activeBE = null;
+        state.isEnded = false;
         state.selectedTacticalSpot = null;
         state.isbarPickedIds = [];
         sceneInspectStep = "inspect";
         o2SimState = null;
         actionSimState = null;
+        triageSimState = null;
         if (ch.id === (activeCase.wheelNodeId || "node6_wheel")) {
           state.drawnEventId = null;
         }
@@ -3829,7 +3923,13 @@
       detectorChecked: true,
       detectorWorn: true,
       strapChecked: true,
-      o2Primed: true
+      o2Primed: true,
+      coldOpenSafe: true,
+      coldZoneGood: true,
+      methaneReported: true,
+      keptVolunteerSafe: true,
+      triageRedACorrect: true,
+      tourniquetPerfect: true
     });
     state.stats.safety = 85;
     state.stats.control = 70;
@@ -3840,6 +3940,7 @@
     sceneInspectStep = "inspect";
     o2SimState = null;
     actionSimState = null;
+    triageSimState = null;
     crisisUrgedNodes = {};
     prevStressTier = "mid";
 
@@ -4442,6 +4543,7 @@
       sceneInspectStep = "inspect";
       o2SimState = null;
       actionSimState = null;
+      triageSimState = null;
       crisisUrgedNodes = {};
       prevStressTier = "low";
       saveGameSnapshot();
