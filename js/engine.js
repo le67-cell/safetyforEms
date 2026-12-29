@@ -2403,6 +2403,9 @@
     const charsMap = (CFG.assetSlots && CFG.assetSlots.characters) || {};
     const sprites25dMap = (CFG.assetSlots && CFG.assetSlots.sprites25d) || {};
     const sprites25dReady = (CFG.assetSlots && CFG.assetSlots.sprites25dReady) || {};
+    const sprites25dSheet = (CFG.assetSlots && CFG.assetSlots.sprites25dSheet) || "";
+    const sprites25dSheetReady = Boolean(CFG.assetSlots && CFG.assetSlots.sprites25dSheetReady);
+    const sprites25dMeta = (CFG.assetSlots && CFG.assetSlots.sprites25dMeta) || null;
     const sceneSrc = scenesMap[cfg.sceneKey] || `assets/scenes/${cfg.sceneKey}.jpg`;
 
     window.EMS_INSTRUMENTS.renderTriageSim($("stage-instrument"), choicesEl, {
@@ -2417,6 +2420,9 @@
       sprites: charsMap,
       sprites25d: sprites25dMap,
       sprites25dReady: sprites25dReady,
+      sprites25dSheet: sprites25dSheet,
+      sprites25dSheetReady: sprites25dSheetReady,
+      sprites25dMeta: sprites25dMeta,
       onSubmit: (res) => {
         const assigned = res.assigned || {};
         const patients = cfg.patients || [];

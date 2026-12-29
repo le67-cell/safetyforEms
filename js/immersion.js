@@ -2014,14 +2014,246 @@
       rerender();
     }
 
+    const spritePreloadCache = new Map();
+    function preloadSpriteUrl(url) {
+      if (!url || spritePreloadCache.has(url)) return;
+      const im = new Image();
+      im.src = url;
+      spritePreloadCache.set(url, im);
+    }
+
     /**
-     * 共用 2.5D 多動作救護員小精靈控制器（支援 idle / run1-2 / kneel / cpr1-2 / carry）
-     * - 僅在 config.js sprites25dReady[action] === true 時才載入該張透明 PNG，零 404 報錯
+     * 跨卷通用 2.5D 活地圖幾何與避障引擎（Arena25D）
+     * - 支援任意斜向透視可行走多邊形（Walkable Polygon）防穿牆／防踏車道
+     * - 支援柱腳與傷患橢圓障礙物防穿人與自動繞行路徑規劃
+     * - 供第五卷檢傷場與未來所有 2.5D 場景（搬擔架、巡檢走位、現場分流）統一複用
+     */
+    const Arena25D = {
+      clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      },
+
+      depthScale(y, curve) {
+        const c = curve || { minY: 22, maxY: 92, minScale: 0.74, maxScale: 1.05 };
+        const t = this.clamp((y - c.minY) / Math.max(1, c.maxY - c.minY), 0, 1);
+        return Number((c.minScale + t * (c.maxScale - c.minScale)).toFixed(3));
+      },
+
+      isPointInPolygon(x, y, poly) {
+        if (!Array.isArray(poly) || poly.length < 3) return true;
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i][0];
+          const yi = poly[i][1];
+          const xj = poly[j][0];
+          const yj = poly[j][1];
+          const intersect =
+            yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi || 1e-9) + xi;
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      },
+
+      polygonCentroid(poly) {
+        if (!Array.isArray(poly) || poly.length === 0) return { x: 50, y: 60 };
+        let sx = 0;
+        let sy = 0;
+        for (let i = 0; i < poly.length; i++) {
+          sx += poly[i][0];
+          sy += poly[i][1];
+        }
+        return { x: sx / poly.length, y: sy / poly.length };
+      },
+
+      closestPointOnSegment(px, py, ax, ay, bx, by) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-9) return { x: ax, y: ay };
+        const t = this.clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0, 1);
+        return { x: ax + t * dx, y: ay + t * dy };
+      },
+
+      clampToWalkable(x, y, poly, fallbackBounds) {
+        const b = fallbackBounds || { minX: 6, maxX: 94, minY: 20, maxY: 94 };
+        if (!Array.isArray(poly) || poly.length < 3) {
+          const cx = this.clamp(x, b.minX, b.maxX);
+          const cy = this.clamp(y, b.minY, b.maxY);
+          return { x: cx, y: cy, clamped: cx !== x || cy !== y };
+        }
+        if (this.isPointInPolygon(x, y, poly)) {
+          return { x, y, clamped: false };
+        }
+        let bestX = poly[0][0];
+        let bestY = poly[0][1];
+        let bestDistSq = Infinity;
+        for (let i = 0; i < poly.length; i++) {
+          const a = poly[i];
+          const p2 = poly[(i + 1) % poly.length];
+          const pt = this.closestPointOnSegment(x, y, a[0], a[1], p2[0], p2[1]);
+          const dSq = (pt.x - x) * (pt.x - x) + (pt.y - y) * (pt.y - y);
+          if (dSq < bestDistSq) {
+            bestDistSq = dSq;
+            bestX = pt.x;
+            bestY = pt.y;
+          }
+        }
+        // 往多邊形重心微幅內縮 0.35%，確保落點嚴格位於合法地面內
+        const cen = this.polygonCentroid(poly);
+        const vx = cen.x - bestX;
+        const vy = cen.y - bestY;
+        const vLen = Math.hypot(vx, vy) || 1;
+        return {
+          x: bestX + (vx / vLen) * 0.35,
+          y: bestY + (vy / vLen) * 0.35,
+          clamped: true
+        };
+      },
+
+      resolveObstacles(x, y, obstacles, ignoreId) {
+        if (!Array.isArray(obstacles) || obstacles.length === 0) return { x, y, pushed: false };
+        let rxOut = x;
+        let ryOut = y;
+        let pushed = false;
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < obstacles.length; i++) {
+            const obs = obstacles[i];
+            if (!obs || (ignoreId && obs.id === ignoreId)) continue;
+            const dx = rxOut - obs.x;
+            const dy = ryOut - obs.y;
+            const nx = dx / Math.max(0.5, obs.rx);
+            const ny = dy / Math.max(0.5, obs.ry);
+            const norm = Math.hypot(nx, ny);
+            if (norm < 1) {
+              const pushNorm = norm > 1e-4 ? norm : 1;
+              const ux = norm > 1e-4 ? nx / pushNorm : 0;
+              const uy = norm > 1e-4 ? ny / pushNorm : 1;
+              rxOut = obs.x + ux * obs.rx * 1.04;
+              ryOut = obs.y + uy * obs.ry * 1.04;
+              pushed = true;
+            }
+          }
+        }
+        return { x: rxOut, y: ryOut, pushed };
+      },
+
+      segmentHitsEllipse(ax, ay, bx, by, obs) {
+        if (!obs) return false;
+        const sx = (bx - ax) / Math.max(0.5, obs.rx);
+        const sy = (by - ay) / Math.max(0.5, obs.ry);
+        const ox = (ax - obs.x) / Math.max(0.5, obs.rx);
+        const oy = (ay - obs.y) / Math.max(0.5, obs.ry);
+        const lenSq = sx * sx + sy * sy;
+        if (lenSq < 1e-6) return false;
+        const t = this.clamp(-(ox * sx + oy * sy) / lenSq, 0.04, 0.96);
+        const px = ox + t * sx;
+        const py = oy + t * sy;
+        return px * px + py * py < 0.88;
+      },
+
+      planPath(start, goal, poly, obstacles, ignoreId) {
+        const clampedGoal = this.clampToWalkable(goal.x, goal.y, poly);
+        let gx = clampedGoal.x;
+        let gy = clampedGoal.y;
+        const pushedGoal = this.resolveObstacles(gx, gy, obstacles, ignoreId);
+        if (pushedGoal.pushed) {
+          const reclamp = this.clampToWalkable(pushedGoal.x, pushedGoal.y, poly);
+          gx = reclamp.x;
+          gy = reclamp.y;
+        }
+        const safeGoal = { x: gx, y: gy };
+
+        if (!Array.isArray(obstacles) || obstacles.length === 0) {
+          return { waypoints: [safeGoal], goal: safeGoal, clamped: clampedGoal.clamped };
+        }
+
+        // 找出從起點往終點路徑上最先碰到的障礙物，產生單次側繞航點
+        let blocker = null;
+        let blockerDist = Infinity;
+        for (let i = 0; i < obstacles.length; i++) {
+          const obs = obstacles[i];
+          if (!obs || (ignoreId && obs.id === ignoreId)) continue;
+          if (this.segmentHitsEllipse(start.x, start.y, gx, gy, obs)) {
+            const d = Math.hypot(obs.x - start.x, obs.y - start.y);
+            if (d < blockerDist) {
+              blockerDist = d;
+              blocker = obs;
+            }
+          }
+        }
+        if (!blocker) {
+          return { waypoints: [safeGoal], goal: safeGoal, clamped: clampedGoal.clamped };
+        }
+
+        const segDx = gx - start.x;
+        const segDy = gy - start.y;
+        const segLen = Math.hypot(segDx, segDy) || 1;
+        const perpX = -segDy / segLen;
+        const perpY = segDx / segLen;
+        const padX = blocker.rx * 1.38;
+        const padY = blocker.ry * 1.42;
+
+        const candidates = [1, -1].map((sign) => {
+          const rawX = blocker.x + perpX * padX * sign;
+          const rawY = blocker.y + perpY * padY * sign;
+          const cl = this.clampToWalkable(rawX, rawY, poly);
+          const rs = this.resolveObstacles(cl.x, cl.y, obstacles, ignoreId);
+          const finalPt = this.clampToWalkable(rs.x, rs.y, poly);
+          const totalDist =
+            Math.hypot(finalPt.x - start.x, finalPt.y - start.y) +
+            Math.hypot(gx - finalPt.x, gy - finalPt.y);
+          const penalty = cl.clamped ? 12 : 0;
+          return { x: finalPt.x, y: finalPt.y, score: totalDist + penalty };
+        });
+
+        candidates.sort((a, b) => a.score - b.score);
+        const bestMid = candidates[0];
+        if (Math.hypot(bestMid.x - gx, bestMid.y - gy) < 3.5) {
+          return { waypoints: [safeGoal], goal: safeGoal, clamped: clampedGoal.clamped };
+        }
+        return {
+          waypoints: [{ x: bestMid.x, y: bestMid.y }, safeGoal],
+          goal: safeGoal,
+          clamped: clampedGoal.clamped
+        };
+      }
+    };
+
+    /**
+     * 共用 2.5D 多動作救護員小精靈控制器（支援單張標準格 Sprite Sheet 零閃爍切換 ＋ 單幀預載退避）
+     * - 統一使用 384×384 地面鎖定畫布（groundY=364），徹底根治切動作忽大忽小與腳滑
      * - 供第五卷檢傷場與未來所有 2.5D 場地（搬擔架、現場跑位、跪姿處置、CPR）統一沿用
      */
-    function createSprite25DController(imgEl, sprites25d, readyMap, fallbackSrc) {
+    function createSprite25DController(targetEl, sprites25d, readyMap, fallbackSrc, sheetOpts) {
       const sp = sprites25d || {};
       const rdy = readyMap || {};
+      const sOpts = sheetOpts || {};
+      const frameOrder =
+        Array.isArray(sOpts.frameOrder) && sOpts.frameOrder.length > 0
+          ? sOpts.frameOrder
+          : ["idle", "run1", "run2", "kneel", "cpr1", "cpr2", "carry"];
+      const frameIndexMap = {};
+      frameOrder.forEach((k, idx) => {
+        frameIndexMap[k] = idx;
+      });
+
+      const isSheetMode = Boolean(
+        targetEl &&
+          targetEl.classList.contains("t25-sheet-sprite") &&
+          sOpts.sheetReady &&
+          sOpts.sheetSrc
+      );
+
+      if (isSheetMode) {
+        preloadSpriteUrl(sOpts.sheetSrc);
+        targetEl.style.backgroundImage = `url("${sOpts.sheetSrc}")`;
+        targetEl.style.backgroundSize = `${frameOrder.length * 100}% 100%`;
+      } else {
+        Object.keys(sp).forEach((k) => {
+          if (rdy[k] && sp[k]) preloadSpriteUrl(sp[k]);
+        });
+      }
+
       let animTimer = null;
       let curAction = "";
       let frameToggle = 0;
@@ -2031,11 +2263,18 @@
       }
 
       function hasAnyCustom() {
-        return Boolean(getSrc("idle") || getSrc("run1") || getSrc("kneel") || getSrc("cpr1") || getSrc("carry"));
+        return Boolean(
+          isSheetMode ||
+            getSrc("idle") ||
+            getSrc("run1") ||
+            getSrc("kneel") ||
+            getSrc("cpr1") ||
+            getSrc("carry")
+        );
       }
 
       function hasDualFrames(a, b) {
-        return Boolean(getSrc(a) && getSrc(b));
+        return Boolean((isSheetMode && a in frameIndexMap && b in frameIndexMap) || (getSrc(a) && getSrc(b)));
       }
 
       function stopAnim() {
@@ -2045,76 +2284,85 @@
         }
       }
 
-      function applySrc(src) {
-        if (!imgEl || !src) return;
-        if (imgEl.getAttribute("src") !== src) {
-          imgEl.setAttribute("src", src);
+      function applyFrameKey(key) {
+        if (!targetEl) return;
+        if (isSheetMode) {
+          const idx = typeof frameIndexMap[key] === "number" ? frameIndexMap[key] : 0;
+          const denom = Math.max(1, frameOrder.length - 1);
+          const pct = (idx / denom) * 100;
+          targetEl.style.backgroundPosition = `${pct.toFixed(4)}% 0%`;
+          targetEl.dataset.frameKey = key;
+          return;
+        }
+        const src = getSrc(key) || getSrc("idle") || fallbackSrc;
+        if (src && targetEl.getAttribute("src") !== src) {
+          targetEl.setAttribute("src", src);
         }
       }
 
       function setAction(action) {
         const reduced = Boolean(window.AUDIO_ENGINE && window.AUDIO_ENGINE.isReducedMotion());
-        if (curAction === action && animTimer) return;
+        if (curAction === action) {
+          if (action !== "run" && action !== "cpr") return;
+          if (animTimer || reduced) return;
+        }
         curAction = action;
         stopAnim();
         frameToggle = 0;
 
-        if (!imgEl) return;
-        const idleSrc = getSrc("idle") || fallbackSrc;
+        if (!targetEl) return;
 
         if (action === "run") {
-          const f1 = getSrc("run1") || idleSrc;
-          const f2 = getSrc("run2") || f1;
-          applySrc(f1);
-          if (!reduced && f1 !== f2) {
+          const hasDual = hasDualFrames("run1", "run2");
+          applyFrameKey(hasDual || getSrc("run1") ? "run1" : "idle");
+          if (!reduced && hasDual) {
             animTimer = setInterval(() => {
               frameToggle = frameToggle ? 0 : 1;
-              applySrc(frameToggle ? f2 : f1);
+              applyFrameKey(frameToggle ? "run2" : "run1");
             }, 155);
           }
           return;
         }
 
         if (action === "cpr") {
-          const c1 = getSrc("cpr1") || fallbackSrc;
-          const c2 = getSrc("cpr2") || c1;
-          applySrc(c1);
-          if (!reduced && c1 !== c2) {
+          const hasDual = hasDualFrames("cpr1", "cpr2");
+          applyFrameKey(hasDual || getSrc("cpr1") ? "cpr1" : "kneel");
+          if (!reduced && hasDual) {
             // 110 BPM 高品質 CPR 壓胸節奏（半程 272ms ≈ 每分鐘 110 下）
             animTimer = setInterval(() => {
               frameToggle = frameToggle ? 0 : 1;
-              applySrc(frameToggle ? c2 : c1);
+              applyFrameKey(frameToggle ? "cpr2" : "cpr1");
             }, 272);
           }
           return;
         }
 
         if (action === "kneel") {
-          applySrc(getSrc("kneel") || idleSrc);
+          applyFrameKey("kneel");
           return;
         }
 
         if (action === "carry") {
-          applySrc(getSrc("carry") || idleSrc);
+          applyFrameKey("carry");
           return;
         }
 
-        applySrc(idleSrc);
+        applyFrameKey("idle");
       }
 
       function destroy() {
         stopAnim();
       }
 
-      return { setAction, destroy, hasAnyCustom, hasDualFrames, getSrc };
+      return { setAction, destroy, hasAnyCustom, hasDualFrames, getSrc, isSheetMode };
     }
 
     /**
-     * 機關 ⑥：多重傷病患 2.5D 立體移動檢傷場（卷五節點 3 — 零劇透、藏分母、不卡死、角色實際走位與動態反應）
-     * - 點擊畫面上任一傷患、路邊人群或騎樓空地，主角趙安返即會跨步移動過去並轉向（桌機同步支援 WASD / 方向鍵走動＋Enter 檢視）
-     * - 傷患 1（OHCA）掛上「紅 A」後，老顧會立刻快步趕至一號防水墊旁展開壓胸復甦動態
-     * - 傷患 4 掛上「綠」牌、或前往引導路邊準備攔車的輕傷人群，角色會實際轉身步行移往左側騎樓安全綠區
-     * - 嚴守零劇透：學員模式無問號提示、無亮框破題、隱藏分母、隨時可送出並依實際判定分級（OHCA 非紅 A 觸發 BE-2）
+     * 機關 ⑥：多重傷病患 2.5D 立體移動檢傷場（Arena25D 活地圖驅動 — 卷五節點 3）
+     * - 統一 384×384 地面基準線精靈＋單張 Sprite Sheet 零閃爍切換（絕無忽大忽小與壓胸腳滑）
+     * - 斜向騎樓可行走多邊形（防穿鐵捲門、防踏積水車道）＋ 柱腳／傷患自動繞行
+     * - 60fps requestAnimationFrame 連續移動（點擊導航＋長按 WASD／方向鍵平滑滑行）＋ 雨水接地漣漪與腳步微水花
+     * - 嚴守零劇透：學員模式無問號提示、無亮框破題、隱藏分母、隨時可送出分級評量（OHCA 非紅 A 觸發 BE-2）
      */
     function renderTriageSim(stageEl, choicesEl, opts) {
       if (!stageEl || !choicesEl || !opts || !opts.config) return;
@@ -2126,22 +2374,30 @@
       const tags = Array.isArray(cfg.tags) ? cfg.tags : [];
       const crowd = cfg.crowdHotspot || null;
       const sprites = opts.sprites || {};
+      const arenaCfg = cfg.arena25d || {};
+      const walkablePoly = Array.isArray(arenaCfg.walkablePolygon) ? arenaCfg.walkablePolygon : null;
+      const staticPillars = Array.isArray(arenaCfg.pillars) ? arenaCfg.pillars : [];
+      const depthCurve = arenaCfg.depthCurve || { minY: 22, maxY: 92, minScale: 0.74, maxScale: 1.05 };
+      const puddleZone = arenaCfg.puddleZone || { minX: 46, maxX: 98, minY: 44, maxY: 98 };
+
       const tagMap = {};
       tags.forEach((t) => {
         tagMap[t.id] = t;
       });
 
       const isReduced = () => Boolean(window.AUDIO_ENGINE && window.AUDIO_ENGINE.isReducedMotion());
-      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      const depthScale = (y) => (0.76 + (clamp(y, 28, 92) - 28) * 0.0044).toFixed(3);
+      const depthScaleStr = (y) => String(Arena25D.depthScale(y, depthCurve));
 
-      // 初始化 2.5D 角色座標狀態
-      if (typeof sim.playerX !== "number") sim.playerX = (cfg.playerStart && cfg.playerStart.x) || 22;
-      if (typeof sim.playerY !== "number") sim.playerY = (cfg.playerStart && cfg.playerStart.y) || 83;
+      // 初始化 2.5D 角色座標並確認落點位於合法可行走多邊形內
+      const rawStartX = typeof sim.playerX === "number" ? sim.playerX : (cfg.playerStart && cfg.playerStart.x) || 18;
+      const rawStartY = typeof sim.playerY === "number" ? sim.playerY : (cfg.playerStart && cfg.playerStart.y) || 86;
+      const initClamped = Arena25D.clampToWalkable(rawStartX, rawStartY, walkablePoly);
+      sim.playerX = initClamped.x;
+      sim.playerY = initClamped.y;
       if (typeof sim.playerFacing !== "number") sim.playerFacing = 1; // 1: 朝右, -1: 朝左
 
       const seniorStart = cfg.seniorStart || { x: 24, y: 48 };
-      const seniorCpr = cfg.seniorCprPos || { x: 39.2, y: 73.0, facing: -1 };
+      const seniorCpr = cfg.seniorCprPos || { x: 41.2, y: 76.2, facing: -1 };
       const pt1Obj = patients.find((p) => p.id === "pt1_ohca") || patients[0] || null;
       const seniorCprFacing = typeof seniorCpr.facing === "number" ? seniorCpr.facing : -1;
       const getSeniorZ = (isCpr, sy) => {
@@ -2150,15 +2406,51 @@
         return baseZ;
       };
 
-      let playerWalkTimer = null;
-      let seniorWalkTimer = null;
-      let crowdWalkTimer = null;
-      let pt4WalkTimer = null;
+      function getDynamicObstacles() {
+        const list = staticPillars.slice();
+        const assigned = sim.assigned || {};
+        patients.forEach((pt) => {
+          const isGreenWalk = Boolean(pt.greenWalkPos && assigned[pt.id] === "green");
+          const px = isGreenWalk ? pt.greenWalkPos.x : pt.x;
+          const py = isGreenWalk ? pt.greenWalkPos.y : pt.y;
+          list.push({
+            id: pt.id,
+            x: px,
+            y: py,
+            rx: pt.pose === "lying" ? 8.2 : pt.id === "pt4_minor" ? 4.2 : 5.2,
+            ry: pt.pose === "lying" ? 4.4 : pt.id === "pt4_minor" ? 3.2 : 3.8
+          });
+        });
+        return list;
+      }
+
       let prevRedA = Boolean(sim.assigned && sim.assigned.pt1_ohca === "red_a");
       let prevPt4Green = Boolean(sim.assigned && sim.assigned.pt4_minor === "green");
       let prevCrowdDir = Boolean(sim.crowdDirected);
+      let crowdWalkTimer = null;
+      let pt4WalkTimer = null;
+      let clampedLastClick = false;
 
-      // 一次建立 2.5D 舞台 DOM，後續僅更新樣式與標籤以保有流暢 2.5D 移動補間動畫
+      // 連續移動狀態（由單一 requestAnimationFrame 迴圈驅動）
+      const playerState = {
+        path: [],
+        arriveFacing: null,
+        moving: false,
+        splashCd: 0
+      };
+      const seniorState = {
+        x: prevRedA ? seniorCpr.x : seniorStart.x,
+        y: prevRedA ? seniorCpr.y : seniorStart.y,
+        facing: prevRedA ? seniorCprFacing : 1,
+        path: [],
+        arriveAction: prevRedA ? "cpr" : "idle",
+        arriveFacing: prevRedA ? seniorCprFacing : 1,
+        moving: false,
+        splashCd: 0
+      };
+      const keysDown = new Set();
+
+      // 一次建立 2.5D 舞台 DOM，後續僅更新樣式與標籤以保有流暢 2.5D 移動與零閃爍
       const ptNodesHtml = patients
         .map((pt) => {
           const spSrc = sprites[pt.spriteKey] || `assets/characters/${pt.spriteKey}.png`;
@@ -2166,9 +2458,10 @@
           const px = isGreenWalk ? pt.greenWalkPos.x : pt.x;
           const py = isGreenWalk ? pt.greenWalkPos.y : pt.y;
           const wPct = pt.spriteWidth || 15;
+          const isBreathing = pt.id !== "pt1_ohca";
           return `
             <button type="button"
-              class="t25-entity t25-patient ${pt.pose === "lying" ? "is-lying" : ""}"
+              class="t25-entity t25-patient ${pt.pose === "lying" ? "is-lying" : ""} ${isBreathing ? "is-breathing" : ""}"
               id="t25-pt-${pt.id}"
               data-triage-pt="${pt.id}"
               style="left:${px}%; top:${py}%; width:${wPct}%; z-index:${Math.round(py * 10)};"
@@ -2208,20 +2501,36 @@
       const playerSrc = sprites.player_avatar || "assets/characters/player_avatar.png";
       const sp25dMap = opts.sprites25d || {};
       const sp25dReady = opts.sprites25dReady || {};
-      const useCustomPlayerSprite = Boolean(sp25dReady.idle && sp25dMap.idle);
+      const sp25dMeta = opts.sprites25dMeta || {};
+      const useSheetSprite = Boolean(opts.sprites25dSheetReady && opts.sprites25dSheet);
+      const isNormalizedSprite = Boolean(sp25dMeta.normalized || useSheetSprite);
+      const useCustomPlayerSprite = Boolean(useSheetSprite || (sp25dReady.idle && sp25dMap.idle));
       const useCustomSeniorSprite = Boolean(
-        (sp25dReady.idle && sp25dMap.idle) || (sp25dReady.cpr1 && sp25dMap.cpr1)
+        useSheetSprite || (sp25dReady.idle && sp25dMap.idle) || (sp25dReady.cpr1 && sp25dMap.cpr1)
       );
-      const hasDualCprFrames = Boolean(sp25dReady.cpr1 && sp25dReady.cpr2 && sp25dMap.cpr1 && sp25dMap.cpr2);
-      const initSx = prevRedA ? seniorCpr.x : seniorStart.x;
-      const initSy = prevRedA ? seniorCpr.y : seniorStart.y;
-      const initSeniorImgSrc = prevRedA
-        ? (sp25dReady.cpr1 && sp25dMap.cpr1) || seniorSrc
-        : (sp25dReady.idle && sp25dMap.idle) || seniorSrc;
+      const hasDualCprFrames = Boolean(
+        useSheetSprite || (sp25dReady.cpr1 && sp25dReady.cpr2 && sp25dMap.cpr1 && sp25dMap.cpr2)
+      );
 
-      const playerBodyHtml = useCustomPlayerSprite
+      const seniorVisualHtml = useSheetSprite
+        ? `<span class="t25-sprite-wrap">
+             <span class="t25-sheet-sprite" id="t25-senior-sprite" role="img" aria-label="老顧"></span>
+           </span>`
+        : `<span class="t25-sprite-wrap">
+             <img class="t25-sprite-img ${useCustomSeniorSprite ? "t25-action-img" : ""}" id="t25-senior-sprite" src="${
+               prevRedA
+                 ? (sp25dReady.cpr1 && sp25dMap.cpr1) || seniorSrc
+                 : (sp25dReady.idle && sp25dMap.idle) || seniorSrc
+             }" alt="老顧" draggable="false" />
+           </span>`;
+
+      const playerBodyHtml = useSheetSprite
         ? `<span class="t25-sprite-wrap t25-player-sprite-wrap">
-             <img class="t25-sprite-img t25-action-img" id="t25-player-img" src="${sp25dMap.idle}" alt="${opts.playerName || "你"}" draggable="false" />
+             <span class="t25-sheet-sprite" id="t25-player-sprite" role="img" aria-label="${opts.playerName || "你"}"></span>
+           </span>`
+        : useCustomPlayerSprite
+        ? `<span class="t25-sprite-wrap t25-player-sprite-wrap">
+             <img class="t25-sprite-img t25-action-img" id="t25-player-sprite" src="${sp25dMap.idle}" alt="${opts.playerName || "你"}" draggable="false" />
            </span>`
         : `<span class="t25-player-body">
              <span class="t25-player-head">
@@ -2233,33 +2542,34 @@
              <span class="t25-player-legs"><i></i><i></i></span>
            </span>`;
 
+      const normClass = isNormalizedSprite ? "has-normalized-sprite" : "";
+
       stageEl.innerHTML = `
         <div class="photo-sim-wrap triage-sim-wrap t25-arena-wrap">
           <div class="photo-sim-bar" id="t25-top-bar">
             <span class="photo-sim-status" id="t25-status-title"></span>
             <button type="button" class="primary-btn photo-sim-cta" id="btn-triage-submit"></button>
           </div>
-          <div class="photo-sim-frame triage-photo-frame t25-arena-frame" id="triage-photo-frame" tabindex="0" aria-label="2.5D 冷區檢傷移動舞台，點擊傷患或空地移動，桌機亦支援 WASD 與方向鍵">
+          <div class="photo-sim-frame triage-photo-frame t25-arena-frame" id="triage-photo-frame" tabindex="0" aria-label="2.5D 冷區檢傷移動舞台，點擊傷患或騎樓空地移動，桌機亦支援長按 WASD 與方向鍵平滑走動">
             <img class="photo-sim-img t25-bg-img" src="${opts.sceneSrc}" alt="${cfg.sceneAlt || "冷區遮雨騎樓 2.5D 傷患收集點"}" draggable="false" />
+            <canvas class="t25-fx-canvas" id="t25-fx-canvas" aria-hidden="true"></canvas>
             <div class="t25-rain-layer" aria-hidden="true"></div>
             <div class="t25-green-zone-mark hidden" id="t25-green-zone-mark" aria-hidden="true">騎樓安全綠區</div>
             <div class="t25-walk-ripple hidden" id="t25-walk-ripple" aria-hidden="true"></div>
 
-            <!-- 老顧（反應紅 A 啟動奔赴＋110 BPM 雙幀 CPR 壓胸） -->
-            <div class="t25-entity t25-npc t25-senior ${prevRedA ? "is-cpr-active" : ""} ${prevRedA && seniorCprFacing < 0 ? "is-facing-left" : ""} ${useCustomSeniorSprite ? "has-custom-sprite" : ""} ${hasDualCprFrames ? "has-cpr-frames" : ""}" id="t25-senior" data-action="${prevRedA ? "cpr" : "idle"}"
-              style="left:${initSx}%; top:${initSy}%; z-index:${getSeniorZ(prevRedA, initSy)};" aria-hidden="true">
-              <span class="t25-npc-tag" id="t25-senior-tag">${prevRedA ? "紅 A 壓胸" : "老顧"}</span>
-              <span class="t25-sprite-wrap">
-                <img class="t25-sprite-img ${useCustomSeniorSprite ? "t25-action-img" : ""}" id="t25-senior-img" src="${initSeniorImgSrc}" alt="老顧" draggable="false" />
-              </span>
+            <!-- 老顧（反應紅 A 沿騎樓繞柱奔赴＋110 BPM 零跳動壓胸復甦） -->
+            <div class="t25-entity t25-npc t25-senior is-raf-driven ${prevRedA ? "is-cpr-active" : ""} ${prevRedA && seniorCprFacing < 0 ? "is-facing-left" : ""} ${useCustomSeniorSprite ? "has-custom-sprite" : ""} ${useCustomSeniorSprite ? normClass : ""} ${hasDualCprFrames ? "has-cpr-frames" : ""}" id="t25-senior" data-action="${prevRedA ? "cpr" : "idle"}"
+              style="left:${seniorState.x}%; top:${seniorState.y}%; z-index:${getSeniorZ(prevRedA, seniorState.y)};" aria-hidden="true">
+              <span class="t25-npc-tag ${prevRedA ? "is-cpr" : ""}" id="t25-senior-tag">${prevRedA ? "紅 A 壓胸" : "老顧"}</span>
+              ${seniorVisualHtml}
               <span class="t25-shadow" aria-hidden="true"></span>
             </div>
 
             ${ptNodesHtml}
             ${crowdNodeHtml}
 
-            <!-- 玩家主角趙安返（可點擊／鍵盤於 2.5D 地板自由移動、單膝跪地處置傷患） -->
-            <div class="t25-entity t25-player ${useCustomPlayerSprite ? "has-custom-sprite" : ""}" id="t25-player" data-action="idle"
+            <!-- 玩家主角趙安返（支援可行走多邊形、避障繞行、單膝跪地處置傷患） -->
+            <div class="t25-entity t25-player is-raf-driven ${useCustomPlayerSprite ? "has-custom-sprite" : ""} ${useCustomPlayerSprite ? normClass : ""}" id="t25-player" data-action="idle"
               style="left:${sim.playerX}%; top:${sim.playerY}%; z-index:${Math.round(sim.playerY * 10) + 5};" aria-hidden="true">
               <span class="t25-player-tag">${opts.playerName || "你"}</span>
               ${playerBodyHtml}
@@ -2271,6 +2581,7 @@
       `;
 
       const frameEl = stageEl.querySelector("#triage-photo-frame");
+      const fxCanvas = stageEl.querySelector("#t25-fx-canvas");
       const playerEl = stageEl.querySelector("#t25-player");
       const seniorEl = stageEl.querySelector("#t25-senior");
       const seniorTagEl = stageEl.querySelector("#t25-senior-tag");
@@ -2280,11 +2591,16 @@
       const statusTitleEl = stageEl.querySelector("#t25-status-title");
       const topSubmitBtn = stageEl.querySelector("#btn-triage-submit");
 
+      const sheetCtrlOpts = {
+        sheetSrc: opts.sprites25dSheet || "",
+        sheetReady: useSheetSprite,
+        frameOrder: sp25dMeta.frameOrder
+      };
       const playerSpriteCtrl = useCustomPlayerSprite
-        ? createSprite25DController(stageEl.querySelector("#t25-player-img"), sp25dMap, sp25dReady, sp25dMap.idle)
+        ? createSprite25DController(stageEl.querySelector("#t25-player-sprite"), sp25dMap, sp25dReady, sp25dMap.idle, sheetCtrlOpts)
         : null;
       const seniorSpriteCtrl = useCustomSeniorSprite
-        ? createSprite25DController(stageEl.querySelector("#t25-senior-img"), sp25dMap, sp25dReady, seniorSrc)
+        ? createSprite25DController(stageEl.querySelector("#t25-senior-sprite"), sp25dMap, sp25dReady, seniorSrc, sheetCtrlOpts)
         : null;
 
       function setPlayerAction(act) {
@@ -2303,6 +2619,26 @@
         return activePt.assessAction || "kneel";
       }
 
+      function applyPlayerTransform() {
+        if (!playerEl) return;
+        playerEl.style.left = `${sim.playerX.toFixed(2)}%`;
+        playerEl.style.top = `${sim.playerY.toFixed(2)}%`;
+        playerEl.style.zIndex = String(Math.round(sim.playerY * 10) + 5);
+        playerEl.style.setProperty("--depth-scale", depthScaleStr(sim.playerY));
+        playerEl.classList.toggle("is-facing-left", sim.playerFacing < 0);
+        playerEl.classList.toggle("is-walking", playerState.moving);
+      }
+
+      function applySeniorTransform(isCprNow) {
+        if (!seniorEl) return;
+        seniorEl.style.left = `${seniorState.x.toFixed(2)}%`;
+        seniorEl.style.top = `${seniorState.y.toFixed(2)}%`;
+        seniorEl.style.zIndex = String(getSeniorZ(Boolean(isCprNow && !seniorState.moving), seniorState.y));
+        seniorEl.style.setProperty("--depth-scale", depthScaleStr(seniorState.y));
+        seniorEl.classList.toggle("is-facing-left", seniorState.facing < 0);
+        seniorEl.classList.toggle("is-walking", seniorState.moving);
+      }
+
       function showFloorRipple(x, y) {
         if (!walkRipple || isReduced()) return;
         walkRipple.style.left = `${x}%`;
@@ -2312,52 +2648,310 @@
         walkRipple.classList.add("is-pop");
       }
 
-      function movePlayerTo(tx, ty, showRipple, arriveFacing) {
-        const nx = clamp(tx, 10, 91);
-        const ny = clamp(ty, 35, 89);
-        const dx = nx - sim.playerX;
-        const dy = ny - sim.playerY;
-        const dist = Math.hypot(dx, dy);
-        if (Math.abs(dx) > 0.6) {
-          sim.playerFacing = dx < 0 ? -1 : 1;
+      // 地面雨滴漣漪與腳步微水花 Canvas（與主迴圈共用 rAF，精簡動畫模式自動關閉）
+      const fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
+      const fxRipples = [];
+      const fxSplashes = [];
+      let fxRainCooldown = 0;
+
+      function resizeFxCanvas() {
+        if (!fxCanvas || !frameEl) return;
+        const rect = frameEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const pw = Math.round(rect.width * dpr);
+        const ph = Math.round(rect.height * dpr);
+        if (fxCanvas.width !== pw || fxCanvas.height !== ph) {
+          fxCanvas.width = pw;
+          fxCanvas.height = ph;
         }
-        sim.playerX = nx;
-        sim.playerY = ny;
+      }
 
-        if (!playerEl) return;
-        const durMs = isReduced() ? 0 : Math.round(clamp(dist * 11, 180, 560));
-        playerEl.style.transitionDuration = `${durMs}ms`;
-        playerEl.style.left = `${nx}%`;
-        playerEl.style.top = `${ny}%`;
-        playerEl.style.zIndex = String(Math.round(ny * 10) + 5);
-        playerEl.style.setProperty("--depth-scale", depthScale(ny));
-        playerEl.classList.toggle("is-facing-left", sim.playerFacing < 0);
-
-        if (showRipple) showFloorRipple(nx, ny);
-
-        if (playerWalkTimer) {
-          clearTimeout(playerWalkTimer);
-          playerWalkTimer = null;
+      function spawnFootSplash(xPct, yPct) {
+        if (isReduced() || fxSplashes.length > 26) return;
+        for (let i = 0; i < 3; i++) {
+          fxSplashes.push({
+            x: xPct + (Math.random() - 0.5) * 1.4,
+            y: yPct + (Math.random() - 0.5) * 0.6,
+            vx: (Math.random() - 0.5) * 6.5,
+            vy: -(4 + Math.random() * 5),
+            age: 0,
+            life: 0.28 + Math.random() * 0.14
+          });
         }
-        const applyArrivalPose = () => {
+      }
+
+      function renderFxLayer(dt) {
+        if (!fxCtx || !fxCanvas) return;
+        if (isReduced()) {
+          if (fxRipples.length || fxSplashes.length) {
+            fxRipples.length = 0;
+            fxSplashes.length = 0;
+            fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+          }
+          return;
+        }
+        resizeFxCanvas();
+        const w = fxCanvas.width;
+        const h = fxCanvas.height;
+        if (w <= 0 || h <= 0) return;
+        fxCtx.clearRect(0, 0, w, h);
+
+        fxRainCooldown -= dt;
+        if (fxRainCooldown <= 0 && fxRipples.length < 14) {
+          fxRainCooldown = 0.2 + Math.random() * 0.24;
+          fxRipples.push({
+            x: puddleZone.minX + Math.random() * (puddleZone.maxX - puddleZone.minX),
+            y: puddleZone.minY + Math.random() * (puddleZone.maxY - puddleZone.minY),
+            age: 0,
+            life: 0.65 + Math.random() * 0.35,
+            maxR: 0.9 + Math.random() * 1.0
+          });
+        }
+
+        for (let i = fxRipples.length - 1; i >= 0; i--) {
+          const rp = fxRipples[i];
+          rp.age += dt;
+          if (rp.age >= rp.life) {
+            fxRipples.splice(i, 1);
+            continue;
+          }
+          const p = rp.age / rp.life;
+          const alpha = (1 - p) * 0.34;
+          const rx = (rp.maxR * (0.25 + p * 0.95) * w) / 100;
+          const ry = rx * 0.42;
+          fxCtx.beginPath();
+          fxCtx.ellipse((rp.x / 100) * w, (rp.y / 100) * h, rx, ry, 0, 0, Math.PI * 2);
+          fxCtx.strokeStyle = `rgba(210, 232, 248, ${alpha.toFixed(3)})`;
+          fxCtx.lineWidth = Math.max(1, w * 0.0014);
+          fxCtx.stroke();
+        }
+
+        for (let j = fxSplashes.length - 1; j >= 0; j--) {
+          const spDot = fxSplashes[j];
+          spDot.age += dt;
+          if (spDot.age >= spDot.life) {
+            fxSplashes.splice(j, 1);
+            continue;
+          }
+          spDot.x += spDot.vx * dt;
+          spDot.y += spDot.vy * dt;
+          spDot.vy += 28 * dt;
+          const alpha = (1 - spDot.age / spDot.life) * 0.65;
+          fxCtx.fillStyle = `rgba(218, 238, 255, ${alpha.toFixed(3)})`;
+          fxCtx.beginPath();
+          fxCtx.arc((spDot.x / 100) * w, (spDot.y / 100) * h, Math.max(1.2, w * 0.0022), 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+      }
+
+      function movePlayerTo(tx, ty, showRipple, arriveFacing, ignoreObsId) {
+        const plan = Arena25D.planPath(
+          { x: sim.playerX, y: sim.playerY },
+          { x: tx, y: ty },
+          walkablePoly,
+          getDynamicObstacles(),
+          ignoreObsId || null
+        );
+        clampedLastClick = plan.clamped;
+        if (showRipple) showFloorRipple(plan.goal.x, plan.goal.y);
+
+        const dist = Math.hypot(plan.goal.x - sim.playerX, plan.goal.y - sim.playerY);
+        if (isReduced() || dist < 1.0) {
+          sim.playerX = plan.goal.x;
+          sim.playerY = plan.goal.y;
           if (typeof arriveFacing === "number" && arriveFacing !== 0) {
             sim.playerFacing = arriveFacing < 0 ? -1 : 1;
-            playerEl.classList.toggle("is-facing-left", sim.playerFacing < 0);
+          } else if (Math.abs(plan.goal.x - sim.playerX) > 0.4) {
+            sim.playerFacing = plan.goal.x < sim.playerX ? -1 : 1;
           }
+          playerState.path = [];
+          playerState.moving = false;
+          playerState.arriveFacing = null;
+          applyPlayerTransform();
           setPlayerAction(desiredPlayerRestAction());
-        };
-        if (dist > 1.2 && durMs > 0) {
-          playerEl.classList.add("is-walking");
-          setPlayerAction("run");
-          playerWalkTimer = setTimeout(() => {
-            playerEl.classList.remove("is-walking");
-            playerWalkTimer = null;
-            applyArrivalPose();
-          }, durMs);
-        } else {
-          playerEl.classList.remove("is-walking");
-          applyArrivalPose();
+          return;
         }
+
+        playerState.path = plan.waypoints;
+        playerState.arriveFacing = typeof arriveFacing === "number" && arriveFacing !== 0 ? arriveFacing : null;
+        playerState.moving = true;
+        setPlayerAction("run");
+        applyPlayerTransform();
+      }
+
+      function dispatchSeniorTo(targetX, targetY, arriveAction, arriveFacing, ignoreObsId) {
+        const plan = Arena25D.planPath(
+          { x: seniorState.x, y: seniorState.y },
+          { x: targetX, y: targetY },
+          walkablePoly,
+          getDynamicObstacles(),
+          ignoreObsId || "pt1_ohca"
+        );
+        const dist = Math.hypot(plan.goal.x - seniorState.x, plan.goal.y - seniorState.y);
+        if (isReduced() || dist < 1.0) {
+          seniorState.x = targetX;
+          seniorState.y = targetY;
+          seniorState.facing = arriveFacing;
+          seniorState.path = [];
+          seniorState.moving = false;
+          seniorState.arriveAction = arriveAction;
+          seniorState.arriveFacing = arriveFacing;
+          if (seniorEl) seniorEl.classList.toggle("is-cpr-active", arriveAction === "cpr");
+          applySeniorTransform(arriveAction === "cpr");
+          setSeniorAction(arriveAction);
+          return;
+        }
+        // 終點精確落於目標（如胸骨旁 CPR 站位）
+        const wps = plan.waypoints.slice();
+        wps[wps.length - 1] = { x: targetX, y: targetY };
+        seniorState.path = wps;
+        seniorState.arriveAction = arriveAction;
+        seniorState.arriveFacing = arriveFacing;
+        seniorState.moving = true;
+        if (seniorEl) seniorEl.classList.remove("is-cpr-active");
+        setSeniorAction("run");
+        applySeniorTransform(false);
+      }
+
+      // 主 rAF 連續移動與特效迴圈
+      let rafId = null;
+      let lastRafTs = 0;
+
+      function stepArenaFrame(ts) {
+        if (!stageEl.contains(frameEl)) {
+          rafId = null;
+          return;
+        }
+        const dt = lastRafTs ? Math.min(0.05, Math.max(0.004, (ts - lastRafTs) / 1000)) : 0.016;
+        lastRafTs = ts;
+
+        // 1. 玩家連續移動（優先讀鍵盤長按，否則跑點擊導航航點）
+        let kdx = 0;
+        let kdy = 0;
+        if (keysDown.has("ArrowLeft") || keysDown.has("a") || keysDown.has("A")) kdx -= 1;
+        if (keysDown.has("ArrowRight") || keysDown.has("d") || keysDown.has("D")) kdx += 1;
+        if (keysDown.has("ArrowUp") || keysDown.has("w") || keysDown.has("W")) kdy -= 1;
+        if (keysDown.has("ArrowDown") || keysDown.has("s") || keysDown.has("S")) kdy += 1;
+
+        if (kdx !== 0 || kdy !== 0) {
+          playerState.path = [];
+          const len = Math.hypot(kdx, kdy) || 1;
+          const speedX = 32;
+          const speedY = 23;
+          const candX = sim.playerX + (kdx / len) * speedX * dt;
+          const candY = sim.playerY + (kdy / len) * speedY * dt;
+          const obsPush = Arena25D.resolveObstacles(candX, candY, getDynamicObstacles(), null);
+          const cl = Arena25D.clampToWalkable(obsPush.x, obsPush.y, walkablePoly);
+          if (Math.abs(kdx) > 0.01) sim.playerFacing = kdx < 0 ? -1 : 1;
+          sim.playerX = cl.x;
+          sim.playerY = cl.y;
+          playerState.moving = true;
+          setPlayerAction("run");
+          applyPlayerTransform();
+
+          playerState.splashCd -= dt;
+          if (playerState.splashCd <= 0) {
+            playerState.splashCd = 0.14;
+            spawnFootSplash(sim.playerX, sim.playerY);
+          }
+
+          // 鍵盤走近傷患自動展開評估卡（11.5% 內）
+          let nearPt = null;
+          let nearDist = 11.5;
+          patients.forEach((pt) => {
+            const isG = Boolean(pt.greenWalkPos && sim.assigned && sim.assigned[pt.id] === "green");
+            const d = Math.hypot(
+              sim.playerX - (isG ? pt.greenWalkPos.x : pt.x),
+              sim.playerY - (isG ? pt.greenWalkPos.y : pt.y)
+            );
+            if (d < nearDist) {
+              nearDist = d;
+              nearPt = pt;
+            }
+          });
+          if (nearPt && sim.selectedPtId !== nearPt.id) {
+            sim.selectedPtId = nearPt.id;
+            sim.obsKind = "ok";
+            sim.obsNote = `${nearPt.name}：${nearPt.findings}`;
+            syncSceneEntities();
+            renderControls();
+          }
+        } else if (playerState.path.length > 0) {
+          const wp = playerState.path[0];
+          const dx = wp.x - sim.playerX;
+          const dy = wp.y - sim.playerY;
+          const dist = Math.hypot(dx, dy);
+          const stepDist = 48 * dt;
+          if (Math.abs(dx) > 0.25) sim.playerFacing = dx < 0 ? -1 : 1;
+          if (dist <= stepDist) {
+            sim.playerX = wp.x;
+            sim.playerY = wp.y;
+            playerState.path.shift();
+          } else {
+            sim.playerX += (dx / dist) * stepDist;
+            sim.playerY += (dy / dist) * stepDist;
+          }
+          if (playerState.path.length === 0) {
+            playerState.moving = false;
+            if (playerState.arriveFacing !== null) {
+              sim.playerFacing = playerState.arriveFacing < 0 ? -1 : 1;
+              playerState.arriveFacing = null;
+            }
+            setPlayerAction(desiredPlayerRestAction());
+          } else {
+            playerState.moving = true;
+            setPlayerAction("run");
+            playerState.splashCd -= dt;
+            if (playerState.splashCd <= 0) {
+              playerState.splashCd = 0.13;
+              spawnFootSplash(sim.playerX, sim.playerY);
+            }
+          }
+          applyPlayerTransform();
+        } else if (playerState.moving) {
+          playerState.moving = false;
+          setPlayerAction(desiredPlayerRestAction());
+          applyPlayerTransform();
+        }
+
+        // 2. 老顧奔赴紅 A 壓胸平滑路徑
+        if (seniorState.path.length > 0) {
+          const swp = seniorState.path[0];
+          const sdx = swp.x - seniorState.x;
+          const sdy = swp.y - seniorState.y;
+          const sdist = Math.hypot(sdx, sdy);
+          const sStep = 50 * dt;
+          if (Math.abs(sdx) > 0.25) seniorState.facing = sdx < 0 ? -1 : 1;
+          if (sdist <= sStep) {
+            seniorState.x = swp.x;
+            seniorState.y = swp.y;
+            seniorState.path.shift();
+          } else {
+            seniorState.x += (sdx / sdist) * sStep;
+            seniorState.y += (sdy / sdist) * sStep;
+          }
+          if (seniorState.path.length === 0) {
+            seniorState.moving = false;
+            seniorState.facing = seniorState.arriveFacing;
+            if (seniorEl) seniorEl.classList.toggle("is-cpr-active", seniorState.arriveAction === "cpr");
+            setSeniorAction(seniorState.arriveAction);
+            applySeniorTransform(seniorState.arriveAction === "cpr");
+          } else {
+            seniorState.moving = true;
+            seniorState.splashCd -= dt;
+            if (seniorState.splashCd <= 0) {
+              seniorState.splashCd = 0.14;
+              spawnFootSplash(seniorState.x, seniorState.y);
+            }
+            applySeniorTransform(false);
+          }
+        }
+
+        // 3. 地面雨滴漣漪與腳步水花繪製
+        renderFxLayer(dt);
+
+        rafId = requestAnimationFrame(stepArenaFrame);
       }
 
       function syncSceneEntities() {
@@ -2387,9 +2981,8 @@
 
         // 更新主角深度比例與非移動時的站立／單膝跪地處置姿態
         if (playerEl) {
-          playerEl.style.setProperty("--depth-scale", depthScale(sim.playerY));
-          playerEl.classList.toggle("is-facing-left", sim.playerFacing < 0);
-          if (!playerWalkTimer) {
+          applyPlayerTransform();
+          if (!playerState.moving && keysDown.size === 0) {
             setPlayerAction(desiredPlayerRestAction());
           }
         }
@@ -2423,7 +3016,7 @@
             el.style.left = `${tx}%`;
             el.style.top = `${ty}%`;
             el.style.zIndex = String(Math.round(ty * 10));
-            el.style.setProperty("--depth-scale", depthScale(ty));
+            el.style.setProperty("--depth-scale", depthScaleStr(ty));
             if (isGreenNow !== prevPt4Green) {
               prevPt4Green = isGreenNow;
               el.classList.toggle("is-facing-left", isGreenNow);
@@ -2437,7 +3030,7 @@
               }
             }
           } else {
-            el.style.setProperty("--depth-scale", depthScale(pt.y));
+            el.style.setProperty("--depth-scale", depthScaleStr(pt.y));
           }
         });
 
@@ -2459,7 +3052,7 @@
             crowdEl.style.left = `${cx}%`;
             crowdEl.style.top = `${cy}%`;
             crowdEl.style.zIndex = String(Math.round(cy * 10));
-            crowdEl.style.setProperty("--depth-scale", depthScale(cy));
+            crowdEl.style.setProperty("--depth-scale", depthScaleStr(cy));
             if (Boolean(sim.crowdDirected) !== prevCrowdDir) {
               prevCrowdDir = Boolean(sim.crowdDirected);
               crowdEl.classList.toggle("is-facing-left", prevCrowdDir);
@@ -2480,42 +3073,20 @@
           }
         }
 
-        // 同步老顧動態反應：只要傷患 1 標為紅 A，老顧即快步奔至 1 號墊胸口側旁並面向胸骨展開壓胸復甦！
+        // 同步老顧動態反應：只要傷患 1 標為紅 A，老顧即繞柱奔至 1 號墊胸口側旁展開 110 BPM 壓胸復甦
         const isRedANow = Boolean(assigned.pt1_ohca === "red_a");
         if (seniorEl) {
-          const sx = isRedANow ? seniorCpr.x : seniorStart.x;
-          const sy = isRedANow ? seniorCpr.y : seniorStart.y;
-          const dur = isReduced() ? 0 : 620;
-          const restFacingLeft = isRedANow ? seniorCprFacing < 0 : false;
-          seniorEl.style.transitionDuration = `${dur}ms`;
-          seniorEl.style.left = `${sx}%`;
-          seniorEl.style.top = `${sy}%`;
-          seniorEl.style.zIndex = String(getSeniorZ(isRedANow, sy));
-          seniorEl.style.setProperty("--depth-scale", depthScale(sy));
           if (isRedANow !== prevRedA) {
             prevRedA = isRedANow;
-            if (seniorWalkTimer) clearTimeout(seniorWalkTimer);
-            const runFacingLeft = isRedANow ? seniorCpr.x < seniorStart.x : seniorStart.x < seniorCpr.x;
-            if (dur > 0) {
-              seniorEl.classList.toggle("is-facing-left", runFacingLeft);
-              seniorEl.classList.remove("is-cpr-active");
-              seniorEl.classList.add("is-walking");
-              setSeniorAction("run");
-              seniorWalkTimer = setTimeout(() => {
-                seniorEl.classList.remove("is-walking");
-                seniorEl.classList.toggle("is-facing-left", restFacingLeft);
-                seniorEl.classList.toggle("is-cpr-active", isRedANow);
-                setSeniorAction(isRedANow ? "cpr" : "idle");
-                seniorWalkTimer = null;
-              }, dur);
+            if (isRedANow) {
+              dispatchSeniorTo(seniorCpr.x, seniorCpr.y, "cpr", seniorCprFacing, "pt1_ohca");
             } else {
-              seniorEl.classList.toggle("is-facing-left", restFacingLeft);
-              seniorEl.classList.toggle("is-cpr-active", isRedANow);
-              setSeniorAction(isRedANow ? "cpr" : "idle");
+              dispatchSeniorTo(seniorStart.x, seniorStart.y, "idle", 1, "pt1_ohca");
             }
-          } else if (!seniorWalkTimer) {
-            seniorEl.classList.toggle("is-facing-left", restFacingLeft);
+          } else if (!seniorState.moving) {
+            seniorState.facing = isRedANow ? seniorCprFacing : 1;
             seniorEl.classList.toggle("is-cpr-active", isRedANow);
+            applySeniorTransform(isRedANow);
             setSeniorAction(isRedANow ? "cpr" : "idle");
           }
           if (seniorTagEl) {
@@ -2621,8 +3192,8 @@
         sim.selectedPtId = pt.id;
         const isGreen = Boolean(pt.greenWalkPos && sim.assigned && sim.assigned[pt.id] === "green");
         const ptX = isGreen ? pt.greenWalkPos.x : pt.x;
-        const standX = isGreen ? clamp(pt.greenWalkPos.x + 9, 12, 88) : pt.standX || pt.x - 10;
-        const standY = isGreen ? clamp(pt.greenWalkPos.y + 3, 38, 88) : pt.standY || pt.y + 3;
+        const standX = isGreen ? Arena25D.clamp(pt.greenWalkPos.x + 9, 12, 88) : pt.standX || pt.x - 10;
+        const standY = isGreen ? Arena25D.clamp(pt.greenWalkPos.y + 3, 38, 88) : pt.standY || pt.y + 3;
         const arriveFacing = isGreen
           ? ptX >= standX ? 1 : -1
           : typeof pt.standFacing === "number"
@@ -2630,7 +3201,7 @@
           : ptX >= standX
           ? 1
           : -1;
-        movePlayerTo(standX, standY, false, arriveFacing);
+        movePlayerTo(standX, standY, false, arriveFacing, pt.id);
         sim.obsKind = "ok";
         sim.obsNote = `${pt.name}：${pt.findings}`;
         if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("select");
@@ -2643,10 +3214,10 @@
         sim.confirmZero = false;
         sim.selectedPtId = crowd.id;
         const targetX = sim.crowdDirected ? crowd.greenPos.x : crowd.x;
-        const standX = sim.crowdDirected ? clamp(crowd.greenPos.x + 10, 12, 88) : crowd.standX || crowd.x - 11;
-        const standY = sim.crowdDirected ? clamp(crowd.greenPos.y + 3, 38, 88) : crowd.standY || crowd.y + 2;
+        const standX = sim.crowdDirected ? Arena25D.clamp(crowd.greenPos.x + 10, 12, 88) : crowd.standX || crowd.x - 11;
+        const standY = sim.crowdDirected ? Arena25D.clamp(crowd.greenPos.y + 3, 38, 88) : crowd.standY || crowd.y + 2;
         const arriveFacing = targetX >= standX ? 1 : -1;
-        movePlayerTo(standX, standY, false, arriveFacing);
+        movePlayerTo(standX, standY, false, arriveFacing, null);
         if (!sim.crowdDirected) {
           sim.crowdDirected = true;
           sim.obsKind = "ok";
@@ -2707,33 +3278,57 @@
           if (rect.width > 0 && rect.height > 0) {
             const relX = ((e.clientX - rect.left) / rect.width) * 100;
             const relY = ((e.clientY - rect.top) / rect.height) * 100;
-            movePlayerTo(relX, relY, true);
+            movePlayerTo(relX, relY, true, null, null);
             sim.selectedPtId = null;
             sim.obsKind = "neutral";
-            sim.obsNote = cfg.missNote || "你跨步在騎樓收集點內巡走——直接點選場上每位傷患或路邊人群即可靠近檢傷與分流。";
+            sim.obsNote = clampedLastClick
+              ? "你停步於遮雨騎樓安全界線內（勿跨出緣石進入積水車道或撞牆）——點選防水墊上傷患或路邊人群即可檢傷與分流。"
+              : cfg.missNote || "你跨步在騎樓收集點內巡走——直接點選場上每位傷患或路邊人群即可靠近檢傷與分流。";
             if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
             syncSceneEntities();
             renderControls();
           }
         });
+
+        // 唯讀除錯介面（供自動化 E2E 驗證多邊形邊界、Sprite Sheet 與零漂移尺寸）
+        frameEl.__arena25dDebug = () => ({
+          playerX: Number(sim.playerX.toFixed(2)),
+          playerY: Number(sim.playerY.toFixed(2)),
+          playerAction: playerEl ? playerEl.dataset.action : "",
+          playerMoving: playerState.moving,
+          seniorX: Number(seniorState.x.toFixed(2)),
+          seniorY: Number(seniorState.y.toFixed(2)),
+          seniorAction: seniorEl ? seniorEl.dataset.action : "",
+          seniorMoving: seniorState.moving,
+          usingSheet: useSheetSprite,
+          isNormalized: isNormalizedSprite,
+          clampedLastClick: clampedLastClick,
+          inPolygon: Arena25D.isPointInPolygon(sim.playerX, sim.playerY, walkablePoly)
+        });
       }
 
-      // 桌機鍵盤走位支援（WASD / 方向鍵移動主角，靠近目標按 Enter/Space 直接檢傷）
+      // 桌機鍵盤平滑連續走位支援（長按 WASD / 方向鍵 60fps 滑行＋Enter/Space 互動最近人物）
+      const MOVE_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "w", "W", "a", "A", "s", "S", "d", "D"]);
       const onArenaKeyDown = (e) => {
         if (document.querySelector(".modal-backdrop:not(.hidden)")) return;
         if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
         if (!stageEl.contains(frameEl)) return;
 
         const key = e.key;
-        const step = 4.5;
-        let dx = 0;
-        let dy = 0;
-        if (key === "ArrowLeft" || key === "a" || key === "A") dx = -step;
-        else if (key === "ArrowRight" || key === "d" || key === "D") dx = step;
-        else if (key === "ArrowUp" || key === "w" || key === "W") dy = -step;
-        else if (key === "ArrowDown" || key === "s" || key === "S") dy = step;
-        else if (key === "Enter" || key === " ") {
-          // 找出距離主角最近的可互動人物（14% 距離內）
+        if (MOVE_KEYS.has(key)) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (isReduced()) {
+            const step = 4.2;
+            const dx = key === "ArrowLeft" || key === "a" || key === "A" ? -step : key === "ArrowRight" || key === "d" || key === "D" ? step : 0;
+            const dy = key === "ArrowUp" || key === "w" || key === "W" ? -step : key === "ArrowDown" || key === "s" || key === "S" ? step : 0;
+            movePlayerTo(sim.playerX + dx, sim.playerY + dy, false, dx !== 0 ? (dx < 0 ? -1 : 1) : null, null);
+          } else {
+            keysDown.add(key);
+          }
+          return;
+        }
+        if (key === "Enter" || key === " ") {
           let bestDist = 18;
           let bestTarget = null;
           patients.forEach((pt) => {
@@ -2761,42 +3356,30 @@
             if (bestTarget.kind === "pt") selectPatient(bestTarget.item);
             else directCrowd();
           }
-          return;
-        } else {
-          return;
-        }
-
-        e.preventDefault();
-        e.stopPropagation();
-        movePlayerTo(sim.playerX + dx, sim.playerY + dy, false);
-        // 走近任一傷患自動高亮提示（若尚未打開評估卡，於 11% 內直接展開）
-        let nearPt = null;
-        let nearDist = 11.5;
-        patients.forEach((pt) => {
-          const isG = Boolean(pt.greenWalkPos && sim.assigned && sim.assigned[pt.id] === "green");
-          const d = Math.hypot(sim.playerX - (isG ? pt.greenWalkPos.x : pt.x), sim.playerY - (isG ? pt.greenWalkPos.y : pt.y));
-          if (d < nearDist) {
-            nearDist = d;
-            nearPt = pt;
-          }
-        });
-        if (nearPt && sim.selectedPtId !== nearPt.id) {
-          const isG = Boolean(nearPt.greenWalkPos && sim.assigned && sim.assigned[nearPt.id] === "green");
-          const targetX = isG ? nearPt.greenWalkPos.x : nearPt.x;
-          sim.selectedPtId = nearPt.id;
-          sim.playerFacing = targetX >= sim.playerX ? 1 : -1;
-          sim.obsKind = "ok";
-          sim.obsNote = `${nearPt.name}：${nearPt.findings}`;
-          syncSceneEntities();
-          renderControls();
         }
       };
 
+      const onArenaKeyUp = (e) => {
+        keysDown.delete(e.key);
+      };
+      const onArenaBlur = () => {
+        keysDown.clear();
+      };
+
       document.addEventListener("keydown", onArenaKeyDown, true);
+      document.addEventListener("keyup", onArenaKeyUp, true);
+      window.addEventListener("blur", onArenaBlur);
+      rafId = requestAnimationFrame(stepArenaFrame);
+
       activeCleanupFn = () => {
         document.removeEventListener("keydown", onArenaKeyDown, true);
-        if (playerWalkTimer) clearTimeout(playerWalkTimer);
-        if (seniorWalkTimer) clearTimeout(seniorWalkTimer);
+        document.removeEventListener("keyup", onArenaKeyUp, true);
+        window.removeEventListener("blur", onArenaBlur);
+        keysDown.clear();
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
         if (crowdWalkTimer) clearTimeout(crowdWalkTimer);
         if (pt4WalkTimer) clearTimeout(pt4WalkTimer);
         if (playerSpriteCtrl) playerSpriteCtrl.destroy();
@@ -3389,6 +3972,7 @@
 
     return {
       clearTimers,
+      Arena25D,
       createSprite25DController,
       renderDetectorPrepCheck,
       mountLiveCoDetector,

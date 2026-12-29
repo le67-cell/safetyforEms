@@ -719,14 +719,37 @@ window.CASE_05 = {
         submitLabel: "確認檢傷與分流結果 →",
         playerStart: { x: 18, y: 86 },
         seniorStart: { x: 24, y: 48 },
-        seniorCprPos: { x: 39.2, y: 73.0, facing: -1 },
+        seniorCprPos: { x: 39.4, y: 76.0, facing: -1 },
+        arena25d: {
+          depthCurve: { minY: 20, maxY: 94, minScale: 0.72, maxScale: 1.06 },
+          // 貼合遮雨騎樓內牆柱腳與外緣人行道緣石之斜向透視可行走多邊形（防穿鐵捲門、防踏積水馬路）
+          walkablePolygon: [
+            [5, 62],
+            [22, 46],
+            [48, 36],
+            [74, 23],
+            [94, 15],
+            [95, 36],
+            [80, 62],
+            [73, 76],
+            [55, 94],
+            [10, 94],
+            [5, 84]
+          ],
+          // 騎樓柱腳靜態障礙物（點擊走位與鍵盤走位會自動繞行柱子）
+          pillars: [
+            { id: "pillar_1", x: 35.5, y: 54.0, rx: 3.6, ry: 3.2 },
+            { id: "pillar_2", x: 60.5, y: 34.8, rx: 3.0, ry: 2.6 }
+          ],
+          puddleZone: { minX: 44, maxX: 98, minY: 42, maxY: 98 }
+        },
         crowdHotspot: {
           id: "crowd_walk",
           title: "路邊準備攔計程車的輕傷民眾",
           spriteKey: "c5_sp_crowd",
           spriteWidth: 14,
           x: 86, y: 76,
-          standX: 76, standY: 76,
+          standX: 72, standY: 72,
           greenPos: { x: 13, y: 63 },
           doneTag: "已引導綠區",
           actionNote: "你快步走近路邊大聲吹哨喊話：「能自己走路的民眾，全部跟我移動到左側騎樓安全綠區坐著登記！請不要自己攔計程車，以免把最近的急診堵死、耽誤重傷救命！」這群輕傷民眾立刻轉身步行移往左側安全綠區。",

@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "2.8.3",
+  version: "2.9.0",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
   highStressCrisisTimerSeconds: 10,
@@ -175,6 +175,14 @@ window.GAME_CONFIG = {
       cpr1: true,
       cpr2: true,
       carry: true
+    },
+    sprites25dSheet: "assets/sprites/emt_sp_sheet.png",
+    sprites25dSheetReady: true,
+    sprites25dMeta: {
+      normalized: true,
+      frameSize: 384,
+      groundY: 364,
+      frameOrder: ["idle", "run1", "run2", "kneel", "cpr1", "cpr2", "carry"]
     }
   },
 
