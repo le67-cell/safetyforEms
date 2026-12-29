@@ -382,10 +382,22 @@
   // -------------------------------------------------------------------------
   // 半自動圖片槽位載入器（支援 .png / .webp / .jpg 備援與不破圖處理）
   // -------------------------------------------------------------------------
-  function applyAssetSlot(imgEl, slotType, slotKey) {
+  function clearAssetSlot(imgEl) {
+    if (!imgEl) return;
+    const token = String((Number(imgEl.dataset.assetLoadToken) || 0) + 1);
+    imgEl.dataset.assetLoadToken = token;
+    imgEl.dataset.loadedSlotKey = "";
+    imgEl.onload = null;
+    imgEl.onerror = null;
+    imgEl.classList.add("is-img-loading");
+    if (imgEl.parentElement) imgEl.parentElement.classList.remove("is-cg-loading");
+    imgEl.removeAttribute("src");
+  }
+
+  function applyAssetSlot(imgEl, slotType, slotKey, opts) {
     if (!imgEl) return;
     if (!slotKey) {
-      imgEl.removeAttribute("src");
+      clearAssetSlot(imgEl);
       imgEl.alt = "";
       return;
     }
@@ -397,16 +409,59 @@
     const primaryExt = (primary.match(/\.(png|webp|jpg|jpeg)$/i) || [".png"])[0].toLowerCase();
     const fallbacks = [primaryExt, ".png", ".webp", ".jpg"].filter((v, i, a) => a.indexOf(v) === i);
 
+    const preventFlash = Boolean(opts && opts.preventFlash);
+    const slotTag = slotType + ":" + slotKey;
+    const token = String((Number(imgEl.dataset.assetLoadToken) || 0) + 1);
+    imgEl.dataset.assetLoadToken = token;
+
+    if (preventFlash) {
+      if (imgEl.dataset.loadedSlotKey === slotTag && imgEl.complete && imgEl.naturalWidth > 0) {
+        imgEl.classList.remove("is-img-loading");
+        if (imgEl.parentElement) imgEl.parentElement.classList.remove("is-cg-loading");
+        return;
+      }
+      imgEl.dataset.loadedSlotKey = "";
+      imgEl.onload = null;
+      imgEl.onerror = null;
+      imgEl.classList.add("is-img-loading");
+      if (imgEl.parentElement) imgEl.parentElement.classList.add("is-cg-loading");
+      imgEl.removeAttribute("src");
+    }
+
     let idx = 0;
+    const finishLoad = () => {
+      if (imgEl.dataset.assetLoadToken !== token) return;
+      imgEl.dataset.loadedSlotKey = slotTag;
+      const reveal = () => {
+        if (imgEl.dataset.assetLoadToken !== token) return;
+        imgEl.classList.remove("is-img-loading");
+        if (imgEl.parentElement) imgEl.parentElement.classList.remove("is-cg-loading");
+      };
+      if (preventFlash && typeof imgEl.decode === "function") {
+        imgEl.decode().then(reveal, reveal);
+      } else {
+        reveal();
+      }
+    };
+
+    imgEl.onload = finishLoad;
     imgEl.onerror = function () {
+      if (imgEl.dataset.assetLoadToken !== token) return;
       idx += 1;
       if (idx < fallbacks.length) {
         imgEl.src = stem + fallbacks[idx];
       } else {
         imgEl.onerror = null;
+        if (preventFlash) {
+          imgEl.classList.remove("is-img-loading");
+          if (imgEl.parentElement) imgEl.parentElement.classList.remove("is-cg-loading");
+        }
       }
     };
     imgEl.src = stem + fallbacks[0];
+    if (preventFlash && imgEl.complete && imgEl.naturalWidth > 0) {
+      finishLoad();
+    }
   }
 
   function interpolate(text) {
@@ -862,6 +917,12 @@
     ["title", "play", "be", "summary"].forEach((s) => {
       $("screen-" + s).classList.toggle("hidden", s !== name);
     });
+    if (name !== "be") {
+      clearAssetSlot($("be-cg-img"));
+    }
+    if (name !== "summary") {
+      clearAssetSlot($("summary-cg-img"));
+    }
     const inGame = name !== "title";
     document.body.classList.toggle("is-playing", name === "play");
     $("btn-home").classList.toggle("hidden", !inGame);
@@ -878,6 +939,8 @@
     syncStressEffects();
 
     if (AUDIO && name === "title") {
+      prevTrackBeforeNightTalk = null;
+      if (typeof AUDIO.stopVoiceClip === "function") AUDIO.stopVoiceClip();
       AUDIO.setTrack("station");
     }
     if (name === "be" || name === "summary" || name === "play") {
@@ -3025,6 +3088,10 @@
   function triggerBadEnding(beId) {
     const be = activeCase.badEndings[beId];
     if (!be) return;
+    // 先立即靜音 BGM，避免後方 renderHUD() 內 syncStressEffects() 在切畫面瞬間重啟 tension 音軌
+    if (AUDIO) {
+      AUDIO.setTrack("silence");
+    }
     state.activeBE = beId;
     // 踩踏致命安全紅線時，安全防護直接歸零（若點擊回溯將還原快照）
     state.stats.safety = 0;
@@ -3044,7 +3111,7 @@
     $("be-stamp").innerHTML = stampText.replace("\n", "<br />");
     $("be-stamp").dataset.rawStamp = be.stamp;
     $("be-title").textContent = be.title;
-    applyAssetSlot($("be-cg-img"), "endings", beId);
+    applyAssetSlot($("be-cg-img"), "endings", beId, { preventFlash: true });
     $("be-cg-img").alt = be.title + " 警示插圖";
     const sumRaw = be.roleSummary && be.roleSummary[state.roleTier] ? be.roleSummary[state.roleTier] : be.summary;
     $("be-summary").textContent = interpolate(sumRaw);
@@ -3297,7 +3364,7 @@
     const sumCgCap = $("summary-cg-caption");
     if (sumCgImg) {
       if (endedViaBE && state.activeBE) {
-        applyAssetSlot(sumCgImg, "endings", state.activeBE);
+        applyAssetSlot(sumCgImg, "endings", state.activeBE, { preventFlash: true });
         sumCgImg.alt = "事故復盤警示插圖";
         if (sumCgCap) sumCgCap.textContent = "演練定格 — 每次出錯留在演練裡，就是為了真實出勤全部弟兄平安回家";
       } else {
@@ -3306,7 +3373,7 @@
           (epUnlocked && ep && ep.unlockEndingCgCaption) ||
           activeCase.endingCgCaption ||
           `${CFG.appTitle}｜${CFG.appSubtitleEn} — 清晨歸隊，全部弟兄平安回家`;
-        applyAssetSlot(sumCgImg, "endings", finalCgKey);
+        applyAssetSlot(sumCgImg, "endings", finalCgKey, { preventFlash: true });
         sumCgImg.alt = "全員平安返隊結尾插圖";
         if (sumCgCap) sumCgCap.textContent = finalCgCap;
       }
@@ -4621,8 +4688,11 @@
       if (AUDIO) AUDIO.setReducedMotion(e.target.checked);
     });
 
-    // 全域點擊淡墨漣漪（桌面滑鼠與手機觸控皆觸發，精簡模式關閉）
+    // 全域點擊淡墨漣漪＋自動播放解鎖續播（桌面滑鼠與手機觸控皆觸發，精簡模式關閉）
     document.addEventListener("pointerdown", (e) => {
+      if (AUDIO && typeof AUDIO.unlock === "function") {
+        AUDIO.unlock();
+      }
       if (typeof e.clientX === "number" && typeof e.clientY === "number") {
         spawnInkRipple(e.clientX, e.clientY);
       }

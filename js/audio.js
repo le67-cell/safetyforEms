@@ -68,11 +68,18 @@
   let stressBpm = 0;
   let stressTier = "low";
   let stressTimer = null;
+  let bgmSessionId = 0;
   let bgmTimer = null;
+  let bgmSynthTrack = null;
   let bgmStep = 0;
   let customAudioEl = null;
-  let customFadeTimers = [];
+  let customAudioTrack = null;
+  let activeFadeInTimer = null;
+  let pendingAutoplayRetry = false;
+  const trackedBgmAudios = new Set();
+  const fadingBgmEntries = new Map();
   let voiceAudioEl = null;
+  let voiceSessionId = 0;
   let voiceDuckFactor = 1.0;
   let voiceActiveId = null;
   let voiceStateCb = null;
@@ -140,9 +147,11 @@
       bgmGain.gain.setTargetAtTime(effectiveBgm, now, 0.2);
       sfxGain.gain.setTargetAtTime(prefs.sfxVolume, now, 0.03);
     }
-    if (customAudioEl) {
+    if (customAudioEl && !customAudioEl.__bgmStopped) {
       customAudioEl.muted = prefs.muted || prefs.classroomSfxOnly;
-      customAudioEl.volume = getCustomTargetVolume(currentTrack);
+      if (!activeFadeInTimer) {
+        customAudioEl.volume = getCustomTargetVolume(customAudioTrack || currentTrack);
+      }
     }
     if (voiceAudioEl) {
       voiceAudioEl.muted = prefs.muted || !prefs.voiceEnabled;
@@ -158,13 +167,16 @@
   }
 
   function stopVoiceClip() {
+    voiceSessionId += 1;
     const prevCb = voiceStateCb;
     voiceStateCb = null;
     voiceActiveId = null;
     if (voiceAudioEl) {
       const el = voiceAudioEl;
       voiceAudioEl = null;
+      el.__voiceStopped = true;
       try {
+        el.muted = true;
         el.pause();
         el.currentTime = 0;
       } catch (_) {}
@@ -189,6 +201,7 @@
       }
       return false;
     }
+    const myVoiceSession = voiceSessionId;
     const a = new Audio(src);
     a.volume = clamp01(prefs.voiceVolume);
     a.muted = false;
@@ -200,12 +213,23 @@
       try { voiceStateCb(true); } catch (_) {}
     }
     const finish = () => {
-      if (voiceAudioEl !== a) return;
+      if (voiceAudioEl !== a || myVoiceSession !== voiceSessionId) return;
       stopVoiceClip();
     };
     a.addEventListener("ended", finish, { once: true });
     a.addEventListener("error", finish, { once: true });
-    a.play().catch(finish);
+    const vp = a.play();
+    if (vp && typeof vp.then === "function") {
+      vp.then(() => {
+        if (a.__voiceStopped || voiceAudioEl !== a || myVoiceSession !== voiceSessionId || prefs.muted || !prefs.voiceEnabled) {
+          try {
+            a.muted = true;
+            a.pause();
+            a.currentTime = 0;
+          } catch (_) {}
+        }
+      }).catch(finish);
+    }
     return true;
   }
 
@@ -479,104 +503,243 @@
     392.0, 0, 329.63, 293.66, 261.63, 0, 0, 0
   ];
 
-  function clearFadeTimers() {
-    customFadeTimers.forEach((id) => clearInterval(id));
-    customFadeTimers = [];
+  function clearActiveFadeIn() {
+    if (activeFadeInTimer) {
+      clearInterval(activeFadeInTimer);
+      activeFadeInTimer = null;
+    }
+  }
+
+  function hardStopAudio(el) {
+    if (!el) return;
+    el.__bgmStopped = true;
+    el.__bgmFadingOut = false;
+    const fadeId = fadingBgmEntries.get(el);
+    if (fadeId) {
+      clearInterval(fadeId);
+      fadingBgmEntries.delete(el);
+    }
+    if (customAudioEl === el) {
+      customAudioEl = null;
+      customAudioTrack = null;
+      clearActiveFadeIn();
+    }
+    if (typeof el.__cleanupListeners === "function") {
+      try { el.__cleanupListeners(); } catch (_) {}
+      el.__cleanupListeners = null;
+    }
+    try {
+      el.muted = true;
+      el.volume = 0;
+      el.pause();
+      el.currentTime = 0;
+    } catch (_) {}
+    trackedBgmAudios.delete(el);
+  }
+
+  function stopAllFadingAudios() {
+    Array.from(fadingBgmEntries.keys()).forEach((el) => hardStopAudio(el));
+    fadingBgmEntries.clear();
+  }
+
+  function hardStopAllTrackedBgm() {
+    clearActiveFadeIn();
+    stopAllFadingAudios();
+    Array.from(trackedBgmAudios).forEach((el) => hardStopAudio(el));
+    trackedBgmAudios.clear();
+    customAudioEl = null;
+    customAudioTrack = null;
   }
 
   function fadeOutAndStopAudio(el) {
     if (!el) return;
+    clearActiveFadeIn();
     const startVol = el.volume || 0;
-    if (el.paused || startVol <= 0.01) {
-      try { el.pause(); } catch (_) {}
+    // 若尚未開播或音量極低，直接硬停釋放，不留孤兒計時器
+    if (el.__bgmStopped || el.paused || startVol <= 0.015) {
+      hardStopAudio(el);
       return;
     }
+    el.__bgmFadingOut = true;
     let step = 0;
-    const steps = 6;
+    const steps = 5;
     const tid = setInterval(() => {
       step += 1;
+      if (el.__bgmStopped) {
+        clearInterval(tid);
+        fadingBgmEntries.delete(el);
+        return;
+      }
       try {
         el.volume = clamp01(startVol * (1 - step / steps));
         if (step >= steps) {
           clearInterval(tid);
-          el.pause();
+          fadingBgmEntries.delete(el);
+          hardStopAudio(el);
         }
       } catch (_) {
         clearInterval(tid);
+        fadingBgmEntries.delete(el);
+        hardStopAudio(el);
       }
-    }, 40);
-    customFadeTimers.push(tid);
+    }, 36);
+    fadingBgmEntries.set(el, tid);
   }
 
-  function fadeInAudio(el, targetVol) {
-    if (!el) return;
+  function fadeInAudio(el, sessionId) {
+    clearActiveFadeIn();
+    if (!el || el.__bgmStopped || sessionId !== bgmSessionId || customAudioEl !== el) return;
     el.volume = 0.001;
     let step = 0;
     const steps = 8;
-    const tid = setInterval(() => {
+    activeFadeInTimer = setInterval(() => {
       step += 1;
-      if (customAudioEl !== el) {
-        clearInterval(tid);
+      if (
+        el.__bgmStopped ||
+        sessionId !== bgmSessionId ||
+        customAudioEl !== el ||
+        prefs.muted ||
+        prefs.classroomSfxOnly
+      ) {
+        clearActiveFadeIn();
+        if (el.__bgmStopped || customAudioEl !== el) {
+          hardStopAudio(el);
+        }
         return;
       }
       try {
-        el.volume = clamp01(targetVol * (step / steps));
-        if (step >= steps) clearInterval(tid);
+        const liveTarget = getCustomTargetVolume(customAudioTrack || currentTrack);
+        el.volume = clamp01(liveTarget * (step / steps));
+        if (step >= steps) clearActiveFadeIn();
       } catch (_) {
-        clearInterval(tid);
+        clearActiveFadeIn();
       }
-    }, 42);
-    customFadeTimers.push(tid);
+    }, 40);
   }
 
-  function stopBgmLoop() {
+  function shouldUseCustomFile(trackName) {
+    return Boolean(
+      prefs.bgmStyle !== "wuxia" &&
+      CFG.useCustomFiles &&
+      CFG.customFiles &&
+      CFG.customFiles[trackName]
+    );
+  }
+
+  function stopBgmLoop(immediate) {
+    bgmSessionId += 1;
+    pendingAutoplayRetry = false;
     if (bgmTimer) {
       clearInterval(bgmTimer);
       bgmTimer = null;
+      bgmSynthTrack = null;
     }
-    clearFadeTimers();
-    if (customAudioEl) {
-      const prevEl = customAudioEl;
-      customAudioEl = null;
+    clearActiveFadeIn();
+    if (immediate) {
+      hardStopAllTrackedBgm();
+      return;
+    }
+    // 強制停掉所有仍在淡出中的更舊音軌，確保絕不因快速切軌留下永遠停不了的孤兒 Audio
+    stopAllFadingAudios();
+    const prevEl = customAudioEl;
+    customAudioEl = null;
+    customAudioTrack = null;
+    Array.from(trackedBgmAudios).forEach((el) => {
+      if (el !== prevEl) hardStopAudio(el);
+    });
+    if (prevEl) {
       fadeOutAndStopAudio(prevEl);
     }
   }
 
   function startSynthBgm(trackName) {
-    stopBgmLoop();
+    stopBgmLoop(trackName === "silence");
     if (trackName === "silence") return;
     if (prefs.muted || prefs.classroomSfxOnly) return;
 
-    const c = ensureContext();
-    if (!c) return;
+    const sessionId = bgmSessionId;
 
-    if (CFG.useCustomFiles && CFG.customFiles && CFG.customFiles[trackName]) {
+    if (shouldUseCustomFile(trackName)) {
       const a = new Audio(CFG.customFiles[trackName]);
       a.loop = true;
+      a.preload = "auto";
+      a.volume = 0;
       a.muted = prefs.muted || prefs.classroomSfxOnly;
       customAudioEl = a;
+      customAudioTrack = trackName;
+      trackedBgmAudios.add(a);
+
       let fellBack = false;
-      const fallbackToInternal = () => {
-        if (fellBack || currentTrack !== trackName) return;
+      const onMediaError = () => {
+        if (fellBack || a.__bgmStopped || sessionId !== bgmSessionId || customAudioEl !== a) return;
         fellBack = true;
-        if (customAudioEl === a) customAudioEl = null;
-        startInternalPattern(trackName);
+        hardStopAudio(a);
+        if (currentTrack === trackName && !prefs.muted && !prefs.classroomSfxOnly) {
+          const c = ensureContext();
+          if (c) startInternalPattern(trackName, sessionId);
+        }
       };
-      a.addEventListener("error", fallbackToInternal, { once: true });
-      a.play()
-        .then(() => {
-          if (customAudioEl === a && !prefs.muted && !prefs.classroomSfxOnly) {
-            fadeInAudio(a, getCustomTargetVolume(trackName));
-          }
-        })
-        .catch(fallbackToInternal);
+      a.addEventListener("error", onMediaError, { once: true });
+      a.__cleanupListeners = () => {
+        a.removeEventListener("error", onMediaError);
+      };
+
+      const playPromise = a.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(() => {
+            if (
+              a.__bgmStopped ||
+              sessionId !== bgmSessionId ||
+              customAudioEl !== a ||
+              prefs.muted ||
+              prefs.classroomSfxOnly
+            ) {
+              hardStopAudio(a);
+              return;
+            }
+            pendingAutoplayRetry = false;
+            a.muted = false;
+            fadeInAudio(a, sessionId);
+          })
+          .catch((err) => {
+            if (a.__bgmStopped || sessionId !== bgmSessionId || customAudioEl !== a) {
+              hardStopAudio(a);
+              return;
+            }
+            const errName = err && err.name ? String(err.name) : "";
+            if (errName === "NotAllowedError") {
+              // 尚未取得使用者點擊授權：保留待重試旗標，下次點擊 unlock() 續播原音檔，不誤降級成合成器
+              hardStopAudio(a);
+              pendingAutoplayRetry = true;
+              return;
+            }
+            if (errName === "AbortError") {
+              hardStopAudio(a);
+              return;
+            }
+            onMediaError();
+          });
+      } else {
+        fadeInAudio(a, sessionId);
+      }
       return;
     }
 
-    startInternalPattern(trackName);
+    const c = ensureContext();
+    if (!c) return;
+    startInternalPattern(trackName, sessionId);
   }
 
-  function startInternalPattern(trackName) {
+  function startInternalPattern(trackName, sessionId) {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+      bgmSynthTrack = null;
+    }
+    if (typeof sessionId === "number" && sessionId !== bgmSessionId) return;
+    if (customAudioEl && !customAudioEl.__bgmStopped) return;
+    bgmSynthTrack = trackName;
     bgmStep = 0;
 
     // 柔和淡入 BGM 增益，切換音軌無生硬切斷感
@@ -584,7 +747,7 @@
       const now = ctx.currentTime;
       bgmGain.gain.cancelScheduledValues(now);
       bgmGain.gain.setValueAtTime(Math.max(0.001, bgmGain.gain.value * 0.25), now);
-      bgmGain.gain.linearRampToValueAtTime(prefs.bgmVolume, now + 0.32);
+      bgmGain.gain.linearRampToValueAtTime(prefs.bgmVolume * voiceDuckFactor, now + 0.32);
     }
 
     // 彩蛋：武俠五聲音階模式
@@ -598,7 +761,15 @@
           ? 520
           : 480;
       const tick = () => {
-        if (!ctx || prefs.muted || prefs.classroomSfxOnly || currentTrack !== trackName) return;
+        if (
+          !ctx ||
+          prefs.muted ||
+          prefs.classroomSfxOnly ||
+          currentTrack !== trackName ||
+          (typeof sessionId === "number" && sessionId !== bgmSessionId)
+        ) {
+          return;
+        }
         const now = ctx.currentTime + 0.02;
         if (trackName === "station") {
           const note = STATION_MELODY[bgmStep % STATION_MELODY.length];
@@ -664,7 +835,15 @@
     ];
 
     const modernTick = () => {
-      if (!ctx || prefs.muted || prefs.classroomSfxOnly || currentTrack !== trackName) return;
+      if (
+        !ctx ||
+        prefs.muted ||
+        prefs.classroomSfxOnly ||
+        currentTrack !== trackName ||
+        (typeof sessionId === "number" && sessionId !== bgmSessionId)
+      ) {
+        return;
+      }
       const now = ctx.currentTime + 0.02;
 
       if (trackName === "station") {
@@ -902,7 +1081,13 @@
     unlock: function () {
       if (!prefs.muted) {
         ensureContext();
-        syncStressHeartbeatLoop();
+        if (pendingAutoplayRetry && !prefs.classroomSfxOnly && currentTrack !== "silence") {
+          pendingAutoplayRetry = false;
+          startSynthBgm(currentTrack);
+        }
+        if (stressActive && !stressTimer) {
+          syncStressHeartbeatLoop();
+        }
       }
     },
     toggleMute: function () {
@@ -918,7 +1103,7 @@
         playSfx("select");
       } else {
         applyGainValues();
-        stopBgmLoop();
+        stopBgmLoop(true);
         stopStressHeartbeatLoop();
         stopVoiceClip();
       }
@@ -952,6 +1137,7 @@
       const nextActive = Boolean(isActivePlay);
       const prevSpec = computeStressSpec(stressLevel);
       const nextSpec = computeStressSpec(clamped);
+      const prevHighStress = highStressFlag;
       const changed = clamped !== stressLevel || nextActive !== stressActive;
       stressLevel = clamped;
       stressActive = nextActive;
@@ -963,8 +1149,17 @@
           stressBpm = nextSpec.bpm;
         }
       }
-      if (prefs.bgmStyle === "modern" && currentTrack === "tension" && !prefs.muted && !prefs.classroomSfxOnly) {
-        if (prevSpec.tier !== nextSpec.tier) startSynthBgm("tension");
+      // 僅在純合成現代模式（未播放實體音檔）且跨越高壓 70 門檻時重調合成節拍；實體音檔絕不重啟以免打斷或疊軌
+      if (
+        prefs.bgmStyle === "modern" &&
+        currentTrack === "tension" &&
+        !prefs.muted &&
+        !prefs.classroomSfxOnly &&
+        !customAudioEl &&
+        bgmTimer &&
+        prevHighStress !== highStressFlag
+      ) {
+        startSynthBgm("tension");
       }
     },
     getStressState: function () {
@@ -998,7 +1193,7 @@
       savePrefs();
       applyGainValues();
       if (prefs.classroomSfxOnly) {
-        stopBgmLoop();
+        stopBgmLoop(true);
       } else if (!prefs.muted && currentTrack !== "silence") {
         startSynthBgm(currentTrack);
       }
@@ -1010,18 +1205,55 @@
     },
     setTrack: function (trackName) {
       const valid = ["station", "tension", "victory", "nighttalk", "silence"].includes(trackName) ? trackName : "silence";
-      if (currentTrack === valid && (bgmTimer || customAudioEl || valid === "silence")) {
+      const useCustom = shouldUseCustomFile(valid);
+      const isAlreadyPlayingThis =
+        currentTrack === valid &&
+        (valid === "silence"
+          ? !bgmTimer && trackedBgmAudios.size === 0
+          : useCustom
+            ? Boolean(customAudioEl && customAudioTrack === valid && !customAudioEl.__bgmStopped && !bgmTimer)
+            : Boolean(bgmTimer && bgmSynthTrack === valid && trackedBgmAudios.size === 0));
+      if (isAlreadyPlayingThis) {
         return;
       }
       currentTrack = valid;
       if (valid === "silence") {
-        stopBgmLoop();
+        stopBgmLoop(true);
       } else if (!prefs.muted && !prefs.classroomSfxOnly) {
         startSynthBgm(valid);
+      } else {
+        stopBgmLoop(true);
       }
     },
     getTrack: function () {
       return currentTrack;
+    },
+    getDebugState: function () {
+      const playingAudios = [];
+      trackedBgmAudios.forEach((el) => {
+        if (!el.paused && !el.muted && !el.__bgmStopped) {
+          playingAudios.push({
+            src: el.src,
+            volume: el.volume,
+            fadingOut: Boolean(el.__bgmFadingOut)
+          });
+        }
+      });
+      return {
+        currentTrack: currentTrack,
+        bgmSessionId: bgmSessionId,
+        trackedCount: trackedBgmAudios.size,
+        fadingCount: fadingBgmEntries.size,
+        playingCount: playingAudios.length,
+        playingAudios: playingAudios,
+        hasSynthTimer: Boolean(bgmTimer),
+        synthTrack: bgmSynthTrack,
+        customTrack: customAudioTrack,
+        pendingAutoplayRetry: pendingAutoplayRetry,
+        muted: prefs.muted,
+        classroomSfxOnly: prefs.classroomSfxOnly,
+        bgmStyle: prefs.bgmStyle
+      };
     },
     hasVoiceClip: function (voiceId) {
       return Boolean(getVoiceClipPath(voiceId));
