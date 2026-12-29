@@ -2613,6 +2613,89 @@
         if (seniorSpriteCtrl) seniorSpriteCtrl.setAction(act);
       }
 
+      /**
+       * Socket-to-Socket 動態反算：將 CPR 精靈掌根錨點（sp25dMeta.anchors.cprHand）
+       * 精準鎖定至病患實景圖上的胸骨接觸點（pt1Obj.cprChestSocket），
+       * 不受換圖、精靈寬高比例、瀏覽器差異或視窗縮放影響。
+       */
+      function computeCprAnchorPos() {
+        const fallbackFacing =
+          pt1Obj && typeof pt1Obj.cprFacing === "number" ? pt1Obj.cprFacing : seniorCprFacing;
+        const fallback = { x: seniorCpr.x, y: seniorCpr.y, facing: fallbackFacing };
+        if (!frameEl || !seniorEl || !pt1Obj || !pt1Obj.cprChestSocket) return fallback;
+        const ptImg = stageEl.querySelector(`#t25-pt-${pt1Obj.id} .t25-sprite-img`);
+        const srWrap = seniorEl.querySelector(".t25-sprite-wrap");
+        if (!ptImg || !srWrap) return fallback;
+        const frRect = frameEl.getBoundingClientRect();
+        const ptRect = ptImg.getBoundingClientRect();
+        const srRect = srWrap.getBoundingClientRect();
+        if (frRect.width < 40 || frRect.height < 40 || ptRect.width < 12 || srRect.width < 12) {
+          return fallback;
+        }
+
+        const sock = pt1Obj.cprChestSocket;
+        const chestX = ((ptRect.left - frRect.left + ptRect.width * sock.u) / frRect.width) * 100;
+        const chestY = ((ptRect.top - frRect.top + ptRect.height * sock.v) / frRect.height) * 100;
+
+        const curScale = parseFloat(seniorEl.style.getPropertyValue("--depth-scale")) || Arena25D.depthScale(seniorState.y, depthCurve);
+        const baseW = (srRect.width / Math.max(0.2, curScale) / frRect.width) * 100;
+        const baseH = (srRect.height / Math.max(0.2, curScale) / frRect.height) * 100;
+
+        const hand = (sp25dMeta.anchors && sp25dMeta.anchors.cprHand) || { u: 0.619, v: 0.8845 };
+        const groundRatio =
+          sp25dMeta.frameSize && sp25dMeta.groundY
+            ? sp25dMeta.groundY / sp25dMeta.frameSize
+            : 0.9479;
+        const facing = fallbackFacing;
+        const effHandU = facing < 0 ? 1 - hand.u : hand.u;
+        const effHandV = hand.v;
+
+        let sy = chestY;
+        let sx = chestX;
+        for (let it = 0; it < 3; it++) {
+          const targetScale = Arena25D.depthScale(sy, depthCurve);
+          const sw = baseW * targetScale;
+          const sh = baseH * targetScale;
+          sy = chestY - (effHandV - groundRatio) * sh;
+          sx = chestX - (effHandU - 0.5) * sw;
+        }
+        return {
+          x: Arena25D.clamp(sx, 8, 92),
+          y: Arena25D.clamp(sy, 20, 95),
+          facing,
+          chestX,
+          chestY
+        };
+      }
+
+      function measureCprSocketErrorPx() {
+        if (!frameEl || !seniorEl || !pt1Obj || !pt1Obj.cprChestSocket) return null;
+        if (seniorEl.dataset.action !== "cpr") return null;
+        const ptImg = stageEl.querySelector(`#t25-pt-${pt1Obj.id} .t25-sprite-img`);
+        const srWrap = seniorEl.querySelector(".t25-sprite-wrap");
+        if (!ptImg || !srWrap) return null;
+        const ptRect = ptImg.getBoundingClientRect();
+        const srRect = srWrap.getBoundingClientRect();
+        if (ptRect.width < 12 || srRect.width < 12) return null;
+        const sock = pt1Obj.cprChestSocket;
+        const chestPxX = ptRect.left + ptRect.width * sock.u;
+        const chestPxY = ptRect.top + ptRect.height * sock.v;
+        const hand = (sp25dMeta.anchors && sp25dMeta.anchors.cprHand) || { u: 0.619, v: 0.8845 };
+        const effHandU = seniorState.facing < 0 ? 1 - hand.u : hand.u;
+        const handPxX = srRect.left + srRect.width * effHandU;
+        const handPxY = srRect.top + srRect.height * hand.v;
+        return Number(Math.hypot(handPxX - chestPxX, handPxY - chestPxY).toFixed(2));
+      }
+
+      function resyncSeniorCprLock() {
+        if (!prevRedA || seniorState.moving) return;
+        const locked = computeCprAnchorPos();
+        seniorState.x = locked.x;
+        seniorState.y = locked.y;
+        seniorState.facing = locked.facing;
+        applySeniorTransform(true);
+      }
+
       function desiredPlayerRestAction() {
         const activePt = patients.find((p) => p.id === sim.selectedPtId);
         if (!activePt) return "idle";
@@ -2933,7 +3016,14 @@
           }
           if (seniorState.path.length === 0) {
             seniorState.moving = false;
-            seniorState.facing = seniorState.arriveFacing;
+            if (seniorState.arriveAction === "cpr") {
+              const locked = computeCprAnchorPos();
+              seniorState.x = locked.x;
+              seniorState.y = locked.y;
+              seniorState.facing = locked.facing;
+            } else {
+              seniorState.facing = seniorState.arriveFacing;
+            }
             if (seniorEl) seniorEl.classList.toggle("is-cpr-active", seniorState.arriveAction === "cpr");
             setSeniorAction(seniorState.arriveAction);
             applySeniorTransform(seniorState.arriveAction === "cpr");
@@ -3073,18 +3163,26 @@
           }
         }
 
-        // 同步老顧動態反應：只要傷患 1 標為紅 A，老顧即繞柱奔至 1 號墊胸口側旁展開 110 BPM 壓胸復甦
+        // 同步老顧動態反應：只要傷患 1 標為紅 A，老顧即繞柱奔至胸骨 Socket 精準展開 110 BPM 壓胸復甦
         const isRedANow = Boolean(assigned.pt1_ohca === "red_a");
         if (seniorEl) {
           if (isRedANow !== prevRedA) {
             prevRedA = isRedANow;
             if (isRedANow) {
-              dispatchSeniorTo(seniorCpr.x, seniorCpr.y, "cpr", seniorCprFacing, "pt1_ohca");
+              const locked = computeCprAnchorPos();
+              dispatchSeniorTo(locked.x, locked.y, "cpr", locked.facing, "pt1_ohca");
             } else {
               dispatchSeniorTo(seniorStart.x, seniorStart.y, "idle", 1, "pt1_ohca");
             }
           } else if (!seniorState.moving) {
-            seniorState.facing = isRedANow ? seniorCprFacing : 1;
+            if (isRedANow) {
+              const locked = computeCprAnchorPos();
+              seniorState.x = locked.x;
+              seniorState.y = locked.y;
+              seniorState.facing = locked.facing;
+            } else {
+              seniorState.facing = 1;
+            }
             seniorEl.classList.toggle("is-cpr-active", isRedANow);
             applySeniorTransform(isRedANow);
             setSeniorAction(isRedANow ? "cpr" : "idle");
@@ -3290,7 +3388,7 @@
           }
         });
 
-        // 唯讀除錯介面（供自動化 E2E 驗證多邊形邊界、Sprite Sheet 與零漂移尺寸）
+        // 唯讀除錯介面（供自動化 E2E 驗證多邊形邊界、Sprite Sheet、零漂移尺寸與胸骨掌根誤差）
         frameEl.__arena25dDebug = () => ({
           playerX: Number(sim.playerX.toFixed(2)),
           playerY: Number(sim.playerY.toFixed(2)),
@@ -3303,7 +3401,8 @@
           usingSheet: useSheetSprite,
           isNormalized: isNormalizedSprite,
           clampedLastClick: clampedLastClick,
-          inPolygon: Arena25D.isPointInPolygon(sim.playerX, sim.playerY, walkablePoly)
+          inPolygon: Arena25D.isPointInPolygon(sim.playerX, sim.playerY, walkablePoly),
+          cprSocketErrorPx: measureCprSocketErrorPx()
         });
       }
 
@@ -3366,6 +3465,20 @@
         keysDown.clear();
       };
 
+      const onArenaResize = () => {
+        resyncSeniorCprLock();
+      };
+      const pt1ImgEl = pt1Obj ? stageEl.querySelector(`#t25-pt-${pt1Obj.id} .t25-sprite-img`) : null;
+      if (pt1ImgEl) {
+        pt1ImgEl.addEventListener("load", onArenaResize);
+      }
+      let arenaResizeObs = null;
+      if (typeof ResizeObserver === "function" && frameEl) {
+        arenaResizeObs = new ResizeObserver(() => resyncSeniorCprLock());
+        arenaResizeObs.observe(frameEl);
+      }
+      window.addEventListener("resize", onArenaResize);
+
       document.addEventListener("keydown", onArenaKeyDown, true);
       document.addEventListener("keyup", onArenaKeyUp, true);
       window.addEventListener("blur", onArenaBlur);
@@ -3375,6 +3488,9 @@
         document.removeEventListener("keydown", onArenaKeyDown, true);
         document.removeEventListener("keyup", onArenaKeyUp, true);
         window.removeEventListener("blur", onArenaBlur);
+        window.removeEventListener("resize", onArenaResize);
+        if (pt1ImgEl) pt1ImgEl.removeEventListener("load", onArenaResize);
+        if (arenaResizeObs) arenaResizeObs.disconnect();
         keysDown.clear();
         if (rafId) {
           cancelAnimationFrame(rafId);

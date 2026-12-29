@@ -719,7 +719,7 @@ window.CASE_05 = {
         submitLabel: "確認檢傷與分流結果 →",
         playerStart: { x: 18, y: 86 },
         seniorStart: { x: 24, y: 48 },
-        seniorCprPos: { x: 39.4, y: 76.0, facing: -1 },
+        seniorCprPos: { x: 37.2, y: 73.0, facing: -1 },
         arena25d: {
           depthCurve: { minY: 20, maxY: 94, minScale: 0.72, maxScale: 1.06 },
           // 貼合遮雨騎樓內牆柱腳與外緣人行道緣石之斜向透視可行走多邊形（防穿鐵捲門、防踏積水馬路）
@@ -774,6 +774,8 @@ window.CASE_05 = {
             spriteWidth: 25,
             x: 39, y: 80,
             standX: 26, standY: 76,
+            cprChestSocket: { u: 0.34, v: 0.38 },
+            cprFacing: -1,
             findings: "剛被貨車氣浪推倒撞擊後倒地；【意識】無反應；【呼吸】打開呼吸道後仍無自發呼吸；【脈搏】無頸動脈搏動；【外觀】身體完整，無屍僵、焦黑、斷首或軀幹斷裂等明顯死亡徵象。提醒：全場 12 人、多車支援 3 分鐘內抵達！",
             instructorHint: "多重傷病患（未超載地區能量）＋無明顯死亡法定六徵象 → 必判「紅 A（第一優先急救復甦）」，不可判黑牌！"
           },

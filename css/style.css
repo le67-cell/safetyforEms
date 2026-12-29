@@ -7153,6 +7153,32 @@ body.high-stress-alert .stage-vignette {
   margin-top: -9px;
 }
 
+.t25-patient .t25-badge-slot,
+.t25-crowd .t25-badge-slot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  transform: translateX(-50%);
+  min-height: 0;
+  margin-bottom: 0;
+  z-index: 6;
+}
+
+.t25-patient .t25-shadow,
+.t25-crowd .t25-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  margin-top: 0;
+}
+
+.t25-patient .t25-shadow.is-wide,
+.t25-crowd .t25-shadow.is-wide {
+  bottom: -5px;
+  margin-top: 0;
+}
+
 .t25-badge-slot {
   min-height: 22px;
   display: flex;
@@ -7663,16 +7689,18 @@ body.reduced-motion .t25-entity {
   }
 }
 
-/* 錯開平躺傷患紅 A 標籤（落於防水墊右下角）與胸骨側壓胸老顧標籤，杜絕桌機與手機互疊 */
+/* 錯開平躺傷患紅 A 標籤（落於防水墊右側小腿上方）與胸骨側壓胸老顧標籤，杜絕桌機、Safari 與手機互疊 */
 .t25-patient.is-lying .t25-badge-slot {
-  align-self: flex-end;
-  margin-right: -4%;
-  transform: translateY(20px);
+  left: auto;
+  right: -2%;
+  bottom: 52%;
+  transform: none;
+  margin-right: 0;
 }
 
 .t25-senior.has-normalized-sprite.is-cpr-active .t25-npc-tag {
-  top: 15%;
-  transform: translateX(-62%);
+  top: 14%;
+  transform: translateX(-50%);
 }
 
 /* 具備真實雙幀 CPR 圖素時，直接靠 110 BPM 影格切換表現壓胸，不做額外壓扁變形 */
