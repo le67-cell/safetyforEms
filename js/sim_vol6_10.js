@@ -1046,12 +1046,215 @@
     renderBook();
   }
 
+  /**
+   * 電子救護紀錄表公文書防呆審核台（renderFormAuditSim｜卷九專用）
+   * - 零劇透鐵律：隱藏待查疑點總數分母，所有欄位（正常與待補正）皆可點擊檢視並回傳寫實內容；
+   *   決策按鈕每局 Fisher-Yates 隨機洗牌；高風險竄改原簽章欄動作具中性二次確認防誤觸。
+   */
+  function renderFormAuditSim(stageEl, choicesEl, opts) {
+    clearTimers();
+    if (!stageEl || !choicesEl || !opts || !opts.config) return;
+
+    const cfg = opts.config;
+    const roleTier = opts.roleTier || "emt";
+    const simState = opts.simState || {
+      inspectedIds: [],
+      activeFieldId: null,
+      obsNote: "",
+      obsKind: "neutral",
+      pendingConfirmId: null,
+      _decisionOrder: null
+    };
+    if (!Array.isArray(simState.inspectedIds)) simState.inspectedIds = [];
+
+    const fields = Array.isArray(cfg.fields) ? cfg.fields : [];
+    const rawDecisions =
+      (cfg.decisionsByRole && cfg.decisionsByRole[roleTier]) || cfg.decisions || [];
+    const SVG_CHECK = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+    const SVG_LOCK = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
+
+    function pickRoleText(obj, field, fallback) {
+      if (!obj) return fallback || "";
+      const byRole = obj[field + "ByRole"];
+      if (byRole && byRole[roleTier]) return byRole[roleTier];
+      return obj[field] || fallback || "";
+    }
+
+    function getOrderedDecisions() {
+      if (rawDecisions.length <= 1) return rawDecisions.slice();
+      if (!Array.isArray(simState._decisionOrder) || simState._decisionOrder.length !== rawDecisions.length) {
+        const idxs = rawDecisions.map((_, i) => i);
+        for (let i = idxs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = idxs[i];
+          idxs[i] = idxs[j];
+          idxs[j] = tmp;
+        }
+        simState._decisionOrder = idxs;
+      }
+      return simState._decisionOrder.map((i) => rawDecisions[i]).filter(Boolean);
+    }
+
+    function render(scrollObs) {
+      const checkedSet = new Set(simState.inspectedIds);
+      const keyFields = fields.filter((f) => f.isKeyIssue);
+      const keyChecked = keyFields.filter((f) => checkedSet.has(f.id)).length;
+
+      const titleBar = opts.showHints
+        ? `${cfg.bannerTitle || "電子救護紀錄表公文書審核台"}（教官提示：關鍵疑點 ${keyChecked}/${keyFields.length}）`
+        : `${cfg.bannerTitle || "電子救護紀錄表公文書審核台"}（已檢視 ${simState.inspectedIds.length} 欄）`;
+
+      const howToText =
+        pickRoleText(cfg, "howToLine", "") ||
+        "操作方式：逐欄點開檢視昨晚已簽章的電子紀錄內容（不限順序）→ 確認問題後，於下方選擇合法處理方式";
+
+      const fieldsHtml = fields
+        .map((f) => {
+          const isChecked = checkedSet.has(f.id);
+          const isActive = simState.activeFieldId === f.id;
+          const hintMark = opts.showHints && f.isKeyIssue && !isChecked ? " ★" : "";
+          const badge = isChecked
+            ? `<span class="fa-field-badge is-checked">${SVG_CHECK}已檢視</span>`
+            : `<span class="fa-field-badge">點擊查核</span>`;
+          return `
+            <button type="button"
+              class="fa-field-card ${isActive ? "is-active" : ""} ${isChecked ? "is-checked" : ""}${opts.showHints && f.isKeyIssue ? " is-inst-hint" : ""}"
+              data-fa-field="${escHtml(f.id)}">
+              <div class="fa-field-head">
+                <span class="fa-field-title">${escHtml(f.label)}${hintMark}</span>
+                ${badge}
+              </div>
+              <div class="fa-field-val">${escHtml(f.value)}</div>
+            </button>
+          `;
+        })
+        .join("");
+
+      const obsText =
+        simState.obsNote ||
+        pickRoleText(
+          cfg,
+          "defaultNote",
+          "請逐欄點擊平板上的電子救護紀錄欄位核對內容，再從下方決定正確的法定處理程序。"
+        );
+
+      const bgStyle = opts.sceneSrc ? `style="--fa-bg:url('${escHtml(opts.sceneSrc)}');"` : "";
+
+      stageEl.innerHTML = `
+        <div class="fa-sim-wrap" ${bgStyle}>
+          <div class="fa-top-bar">
+            <span class="fa-top-title">${escHtml(titleBar)}</span>
+            <span class="fa-lock-pill">${SVG_LOCK}${escHtml(cfg.docStatusLabel || "院端醫護已簽章鎖定・法定公文書")}</span>
+          </div>
+          <div class="fa-howto-line">${escHtml(howToText)}</div>
+          <div class="fa-tablet-shell">
+            <div class="fa-doc-meta">
+              <span>${escHtml(cfg.docNoLabel || "表單編號：ePCR-0921-2115")}</span>
+              <span>${escHtml(cfg.docSignerLabel || "急診接手簽章：值班檢傷護理師・21:58 已鎖定")}</span>
+            </div>
+            <div class="fa-fields-grid">${fieldsHtml}</div>
+            <div class="fa-obs-box is-${escHtml(simState.obsKind || "neutral")}" id="fa-obs-box">
+              ${escHtml(obsText)}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const orderedDecisions = getOrderedDecisions();
+      const decHtml = orderedDecisions
+        .map((dec, idx) => {
+          const isPending = simState.pendingConfirmId === dec.id;
+          const labelText = isPending
+            ? dec.confirmText || `再次確認：確定執行「${dec.label}」？→`
+            : pickRoleText(dec, "label", dec.label);
+          const hintHtml =
+            opts.showHints && dec.instructorHint
+              ? `<div class="choice-hint">[教官提詞] ${escHtml(dec.instructorHint)}</div>`
+              : "";
+          return `
+            <button type="button"
+              class="choice-btn fa-decision-btn${isPending ? " is-confirm-warn" : ""}"
+              data-fa-decision="${escHtml(dec.id)}">
+              <span class="choice-num">${idx + 1}</span>
+              <div class="choice-main">
+                <span>${escHtml(labelText)}</span>
+              </div>
+              ${hintHtml}
+            </button>
+          `;
+        })
+        .join("");
+
+      choicesEl.innerHTML = `
+        <div class="fa-decision-stack">
+          <div class="fa-decision-head">${escHtml(cfg.decisionPrompt || "查核完紀錄內容後，選擇處置方式：")}</div>
+          <div class="fa-decision-list">${decHtml}</div>
+        </div>
+      `;
+
+      stageEl.querySelectorAll("[data-fa-field]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const fid = btn.dataset.faField;
+          const f = fields.find((x) => x.id === fid);
+          if (!f) return;
+          simState.pendingConfirmId = null;
+          simState.activeFieldId = f.id;
+          if (!simState.inspectedIds.includes(f.id)) {
+            simState.inspectedIds.push(f.id);
+          }
+          simState.obsNote = `${f.label}：${pickRoleText(f, "auditNote", f.auditNote || "")}`;
+          simState.obsKind = f.isKeyIssue ? "clue" : "neutral";
+          playSfx(f.isKeyIssue ? "select" : "hover");
+          render(true);
+        });
+      });
+
+      choicesEl.querySelectorAll("[data-fa-decision]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const did = btn.dataset.faDecision;
+          const dec = rawDecisions.find((x) => x.id === did);
+          if (!dec) return;
+          if (dec.confirmGuard && !opts.isInstructor && simState.pendingConfirmId !== dec.id) {
+            simState.pendingConfirmId = dec.id;
+            simState.obsNote =
+              dec.confirmObs ||
+              "此電子救護紀錄表已經急診醫護簽章鎖定；若確定執行此操作，請再點一次該選項送出。";
+            simState.obsKind = "neutral";
+            playSfx("hover");
+            render(false);
+            return;
+          }
+          simState.pendingConfirmId = null;
+          playSfx("select");
+          if (typeof opts.onSubmit === "function") {
+            opts.onSubmit({
+              decisionId: dec.id,
+              decisionKey: dec.decisionKey || dec.id,
+              inspectedIds: simState.inspectedIds.slice()
+            });
+          }
+        });
+      });
+
+      if (scrollObs) {
+        const obsEl = stageEl.querySelector("#fa-obs-box");
+        if (obsEl && typeof obsEl.scrollIntoView === "function") {
+          obsEl.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+        }
+      }
+    }
+
+    registerCleanup(() => {});
+    render(false);
+  }
+
   window.EMS_SIMS_V6_10 = {
-    version: "3.2.0-m2",
+    version: "3.4.0-m4",
     clearTimers: clearTimers,
     registerCleanup: registerCleanup,
     renderSequenceBenchSim: renderSequenceBenchSim,
     renderDrugManualSim: renderDrugManualSim,
-    renderDrugManualBrowser: renderDrugManualBrowser
+    renderDrugManualBrowser: renderDrugManualBrowser,
+    renderFormAuditSim: renderFormAuditSim
   };
 })();

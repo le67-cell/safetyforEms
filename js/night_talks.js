@@ -464,7 +464,7 @@ window.NIGHT_TALKS = [
         rightChar: "senior_calm",
         activeSide: "none",
         voiceId: "nt04_06",
-        text: "你低頭看著手裡的點檢表，突然想起第一卷那個凌晨——那時候拿著這張表站在你面前的，是老顧。"
+        text: "你低頭看著手裡的點檢表，突然想起剛下分隊那趟深夜四樓的凌晨——那時候拿著這張表站在你面前的，是老顧。"
       },
       {
         type: "choice",
@@ -1125,6 +1125,165 @@ window.NIGHT_TALKS = [
         activeSide: "none",
         voiceId: "nt08_09",
         text: "暖黃的車庫頂燈映在水溝邊漸乾的水痕上，四杯熱豆漿冒著柔白熱氣。\n火線外的滾燙背影今晚全數平安接回，明天找石頭學長喝豆漿時，老顧心裡那塊壓了十年的石頭，應該也能輕輕放下了。"
+      }
+    ]
+  },
+
+  {
+    id: "nt_09_quiet_breakfast",
+    caseId: "case09_quiet_cry",
+    volLabel: "第九卷幕間",
+    title: "沒動半口的飯糰與那場約定",
+    subtitle: "補述公文完畢後的微雨清晨・分隊車庫外簷",
+    scene: "station_dawn",
+    summary: "清晨微雨中，郝衝替昨晚差點誤踩公文紅線心有餘悸，順勢調侃起林芝薇眼裡總盯著主角看；老顧卻在兒虐案後望著沒動半口的飯糰陷入少見沉默，而車庫外簷下，林芝薇第一次說出當初報名救護志工的另一半心事。",
+    speakers: {
+      narrator: { name: "分隊夜話", title: "清晨 08:05・微雨分隊車庫" },
+      partner: { name: "郝衝", title: "同梯警消 EMT" },
+      senior: { name: "顧安泉（老顧）", title: "資深 EMT-P 帶隊學長" },
+      nurse: { name: "林芝薇", title: "轄區急診室護理師（下班深色便服）" }
+    },
+    steps: [
+      {
+        scene: "station_dawn",
+        speaker: "narrator",
+        leftChar: null,
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt09_01",
+        text: "清晨八點零五分，巷口飄著細細的早雨。\n剛送出正式的電子紀錄補述單與院端通知函，郝衝把平板放回充電座，長長吐出一口氣，像剛從鬼門關前繞了一圈回來。"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "partner",
+        leftChar: "partner_shocked",
+        rightChar: "c3_nurse_casual",
+        activeSide: "left",
+        voiceId: "nt09_02",
+        text: "郝衝拍著胸口直呼好險：「天啊 {{playerName}}，剛才我食指真的離那個解鎖按鈕只差兩公分欸！還好你一把按住我，不然我好心補資料結果先幫自己領一張一年到七年的門票……」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "nurse",
+        leftChar: "partner_eager",
+        rightChar: "c3_nurse_casual",
+        activeSide: "right",
+        voiceId: "nt09_03",
+        text: "剛下班、換回深色日常便服外套的林芝薇輕笑著把溫豆漿放上桌：「醫院病歷也一樣呀，簽完章就不能亂抹。對了，小弟弟血壓跟呼吸都穩下來了，社工跟兒科已經接手妥善安置，媽媽剛才還託我跟你們說一聲謝謝。」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "partner",
+        leftChar: "partner_eager",
+        rightChar: "c3_nurse_casual",
+        activeSide: "left",
+        voiceId: "nt09_04",
+        text: "郝衝一聽精神立刻來了，故意朝你擠眉弄眼笑虧：「欸欸欸，芝薇妳每次下大夜明明累得要命，還專程繞去巷口買熱豆漿來分隊報平安——話說我怎麼看妳眼睛從進門到現在，幾乎都只盯著某個木頭學長看啊？{{playerName}} 你再不接球，下次排休我可要搶先約芝薇去吃蛋餅囉！」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "nurse",
+        leftChar: "partner_eager",
+        rightChar: "c3_nurse_casual",
+        activeSide: "right",
+        voiceId: "nt09_05",
+        text: "林芝薇耳根微微一紅，輕輕拍了下郝衝手背：「你少在那邊起鬨啦！我明明也有帶你的份好不好！」\n坐在一旁的老顧聽見兩人鬥嘴，嘴角短暫扯起一抹長輩般的淡笑，卻在幾秒後又收斂回去——你這才發現，老顧面前那顆巷口豆漿店的飯糰已經涼了，塑膠袋連撕都沒撕開。"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "senior",
+        leftChar: "senior_calm",
+        rightChar: "partner_eager",
+        activeSide: "left",
+        voiceId: "nt09_06",
+        text: "老顧像是沒胃口般把飯糰袋子推到桌邊，起身拍拍郝衝：「郝衝，進值班室幫我把這份補述公文副件歸檔，順便核一下昨晚高剛留的兒少通報流水號。」\n郝衝識趣朝你比了個加油嘴型，跟著老顧進了辦公室，把微雨安靜的車庫外簷留給你們兩人。"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: null,
+        activeSide: "left",
+        voiceId: "nt09_07",
+        text: "屋簷滴著細細的雨聲。林芝薇雙手捧著紙杯，語氣少了剛才被起鬨的慌張，多了幾分難得的認真與輕柔。\n「……其實郝衝剛剛也沒全亂講啦。上次寒流那趟一氧化碳案後我說排休要來分隊報救護志工，一半是真的想把院前安全學紮實；另一半……是覺得只要站在 {{playerName}} 學長旁邊，不管現場多亂，心都會莫名安定下來。」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: null,
+        activeSide: "left",
+        voiceId: "nt09_08",
+        text: "她側頭望著你，眼角帶著雨後晨光的笑意：「每次見面不是在雨夜車道、急診負壓室，就是像昨晚那種讓人心揪起來的案子……學長，這波大夜輪班撐完以後，你願意嗎？」"
+      },
+      {
+        type: "choice",
+        scene: "station_dawn",
+        speaker: "narrator",
+        leftChar: "c3_nurse_casual",
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt09_c1",
+        prompt: "雨聲輕輕落在車庫鐵門外，看著眼前等著你回應的林芝薇，你決定怎麼回答——",
+        choices: [
+          {
+            label: "「一言為定。等這波大夜輪完，排休一起去吃一頓不會被 119 警鈴打斷的早餐。」",
+            storyChoice: { key: "zhiweiBond", value: "breakfast_promise" },
+            replySteps: [
+              {
+                scene: "station_dawn",
+                speaker: "nurse",
+                leftChar: "c3_nurse_casual",
+                rightChar: null,
+                activeSide: "left",
+                voiceId: "nt09_08a1",
+                text: "林芝薇眼睛瞬間亮了起來，嘴角藏不住笑意點點頭：「說好了喔，不能臨時又拿點班表放我鴿子！到時候不准再吃冷掉的飯糰，我要坐下來好好吃一份熱騰騰的蛋餅跟豆漿。」"
+              },
+              {
+                scene: "station_dawn",
+                speaker: "narrator",
+                leftChar: "c3_nurse_casual",
+                rightChar: null,
+                activeSide: "none",
+                voiceId: "nt09_08a2",
+                text: "從最初那個雨夜路口那杯熱豆漿算起，繞了這麼多趟警鳴與風雨，有些話終於不必再藏在交班紀錄背後了。"
+              }
+            ]
+          },
+          {
+            label: "「有妳在院端跟冷區一起守防線，對我跟全隊來說比什麼都踏實——下次換我請整組吃早餐。」",
+            storyChoice: { key: "zhiweiBond", value: "comrade" },
+            replySteps: [
+              {
+                scene: "station_dawn",
+                speaker: "nurse",
+                leftChar: "c3_nurse_casual",
+                rightChar: null,
+                activeSide: "left",
+                voiceId: "nt09_08b1",
+                text: "林芝薇溫柔一笑，爽快端起豆漿跟你輕輕碰杯：「好呀！那我可要帶上郝衝、老顧跟石頭學長一起吃垮學長！不管院內還是院外，我們這條安全防線都要一直並肩守下去。」"
+              },
+              {
+                scene: "station_dawn",
+                speaker: "narrator",
+                leftChar: "c3_nurse_casual",
+                rightChar: null,
+                activeSide: "none",
+                voiceId: "nt09_08b2",
+                text: "紙杯輕碰的微響散在晨雨裡——並肩走過急診與街頭的這份信任，早已比任何口號都更牢靠。"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        scene: "station_dawn",
+        speaker: "narrator",
+        leftChar: "senior_serious",
+        rightChar: "c3_nurse_casual",
+        activeSide: "left",
+        voiceId: "nt09_09",
+        text: "送林芝薇撐傘走進細雨後，你轉頭望向值班室玻璃窗——原本以為上一趟火場說出十年前的往事後老顧已經放下，但昨晚那張安靜到沒哭聲的小臉，顯然又把更深一層的舊傷勾了出來。\n窗內，老顧正獨自盯著那顆冷掉未拆的飯糰出神，手邊大夜班排班表上，明天凌晨還緊接著下一輪跨夜勤務……"
       }
     ]
   }

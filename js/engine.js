@@ -283,6 +283,7 @@
   let tourniquetSimState = null;
   let sequenceBenchState = null;
   let drugManualSimState = null;
+  let formAuditState = null;
 
   const instructor = {
     unlocked: false,
@@ -1488,6 +1489,7 @@
     tourniquetSimState = null;
     sequenceBenchState = null;
     drugManualSimState = null;
+    formAuditState = null;
     state.pendingResponse = null;
     state.activeBE = null;
     state.isEnded = false;
@@ -1567,7 +1569,8 @@
       mode === "triage_sim" ||
       mode === "tourniquet_sim" ||
       mode === "sequence_bench" ||
-      mode === "drug_manual_sim";
+      mode === "drug_manual_sim" ||
+      mode === "form_audit";
     stageWrap.classList.toggle("has-overlay", isOverlay);
     playScreen.classList.toggle("is-tactical-layout", mode === "tactical");
     playScreen.classList.toggle("is-wheel-layout", mode === "wheel");
@@ -1580,7 +1583,8 @@
         mode === "triage_sim" ||
         mode === "tourniquet_sim" ||
         mode === "sequence_bench" ||
-        mode === "drug_manual_sim"
+        mode === "drug_manual_sim" ||
+        mode === "form_audit"
     );
 
     if (window.STAGE_FX) {
@@ -1642,7 +1646,8 @@
       mode === "triage_sim" ||
       mode === "tourniquet_sim" ||
       mode === "sequence_bench" ||
-      mode === "drug_manual_sim"
+      mode === "drug_manual_sim" ||
+      mode === "form_audit"
     ) {
       spritesEl.classList.add("hidden");
       if (instEl) instEl.classList.remove("hidden");
@@ -1737,6 +1742,7 @@
           tourniquetSimState = null;
           sequenceBenchState = null;
           drugManualSimState = null;
+          formAuditState = null;
           saveGameSnapshot();
           renderCurrentNode();
         }
@@ -1763,6 +1769,8 @@
         ? "sequence_bench"
         : node.type === "drug_manual_sim"
         ? "drug_manual_sim"
+        : node.type === "form_audit"
+        ? "form_audit"
         : node.type === "wheel"
         ? "wheel"
         : node.type === "isbar_order"
@@ -1841,6 +1849,12 @@
     // --- 節點類型：實機《分隊隨身藥物使用手冊》雙重核對台（卷七／卷八共用） ---
     if (node.type === "drug_manual_sim" && window.EMS_SIMS_V6_10 && window.EMS_SIMS_V6_10.renderDrugManualSim) {
       renderDrugManualSimNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：電子救護紀錄表公文書防呆審核台（卷九專用） ---
+    if (node.type === "form_audit" && window.EMS_SIMS_V6_10 && window.EMS_SIMS_V6_10.renderFormAuditSim) {
+      renderFormAuditNode(node, choicesEl);
       return;
     }
 
@@ -2617,6 +2631,57 @@
         }
         const chosen = roleOutcomes[outcomeKey] || roleOutcomes.wrong_swap || roleOutcomes.perfect;
         drugManualSimState = null;
+        if (chosen) {
+          handleChoice(node, chosen);
+        }
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 電子救護紀錄表公文書防呆審核台（卷九專用）
+  // -------------------------------------------------------------------------
+  function renderFormAuditNode(node, choicesEl) {
+    const cfg = node.formAudit;
+    if (!cfg) return;
+    if (!formAuditState || formAuditState.nodeId !== state.nodeId) {
+      formAuditState = {
+        nodeId: state.nodeId,
+        inspectedIds: [],
+        activeFieldId: null,
+        obsKind: "neutral",
+        obsNote:
+          (cfg.defaultNoteByRole && cfg.defaultNoteByRole[state.roleTier]) ||
+          cfg.defaultNote ||
+          "",
+        pendingConfirmId: null,
+        _decisionOrder: null
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const resolveScene = (k) => (k ? scenesMap[k] || `assets/scenes/${k}.jpg` : "");
+
+    window.EMS_SIMS_V6_10.renderFormAuditSim($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: formAuditState,
+      roleTier: state.roleTier,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      sceneSrc: resolveScene(cfg.sceneKey || node.scene),
+      onSubmit: (res) => {
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+        let outcomeKey = "partial_skip";
+        if (typeof cfg.evaluate === "function") {
+          outcomeKey = cfg.evaluate(res, {
+            team: (state.stats && state.stats.team) || 0,
+            roleTier: state.roleTier,
+            flags: state.flags || {}
+          });
+        }
+        const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial_skip || roleOutcomes.perfect;
+        formAuditState = null;
         if (chosen) {
           handleChoice(node, chosen);
         }
@@ -3818,6 +3883,7 @@
         tourniquetSimState = null;
         sequenceBenchState = null;
         drugManualSimState = null;
+        formAuditState = null;
         if (ch.id === (activeCase.wheelNodeId || "node6_wheel")) {
           state.drawnEventId = null;
         }
@@ -3930,6 +3996,7 @@
     tourniquetSimState = null;
     sequenceBenchState = null;
     drugManualSimState = null;
+    formAuditState = null;
     crisisUrgedNodes = {};
     prevStressTier = "mid";
 
@@ -4095,6 +4162,9 @@
         btn.innerHTML = `<span class="choice-num">${idx + 1}</span><span class="choice-text">${interpNt(ch.label)}</span>`;
         btn.addEventListener("click", () => {
           if (AUDIO) AUDIO.playSfx("select");
+          if (ch.storyChoice && ch.storyChoice.key && STORAGE && typeof STORAGE.saveStoryChoice === "function") {
+            STORAGE.saveStoryChoice(ch.storyChoice.key, ch.storyChoice.value);
+          }
           if (Array.isArray(ch.replySteps) && ch.replySteps.length) {
             nightTalkQueue.splice(nightTalkIdx + 1, 0, ...ch.replySteps);
           }
@@ -4671,6 +4741,7 @@
       tourniquetSimState = null;
       sequenceBenchState = null;
       drugManualSimState = null;
+      formAuditState = null;
       crisisUrgedNodes = {};
       prevStressTier = getStressMeta(state.stats ? state.stats.stress : 0).tier;
       if (AUDIO) {
@@ -4767,6 +4838,7 @@
       tourniquetSimState = null;
       sequenceBenchState = null;
       drugManualSimState = null;
+      formAuditState = null;
       crisisUrgedNodes = {};
       prevStressTier = "low";
       saveGameSnapshot();

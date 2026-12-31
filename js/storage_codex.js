@@ -377,30 +377,61 @@
     }
   }
 
-  function loadNightTalkReadIds() {
+  function loadNightTalkStore() {
     try {
       const raw = localStorage.getItem(KEYS.NIGHT_TALK);
-      if (!raw) return [];
+      if (!raw) return { readIds: [], storyChoices: {} };
       const parsed = JSON.parse(raw);
-      return isPlainObject(parsed) && Array.isArray(parsed.readIds)
-        ? parsed.readIds.filter((x) => typeof x === "string" && x)
-        : [];
+      if (!isPlainObject(parsed)) return { readIds: [], storyChoices: {} };
+      return {
+        readIds: Array.isArray(parsed.readIds)
+          ? parsed.readIds.filter((x) => typeof x === "string" && x)
+          : [],
+        storyChoices: isPlainObject(parsed.storyChoices) ? parsed.storyChoices : {}
+      };
     } catch (_) {
-      return [];
+      return { readIds: [], storyChoices: {} };
     }
+  }
+
+  function loadNightTalkReadIds() {
+    return loadNightTalkStore().readIds;
   }
 
   function markNightTalkRead(ntId) {
     if (!ntId) return;
-    const list = loadNightTalkReadIds();
-    if (!list.includes(ntId)) {
-      list.push(ntId);
-      const serialized = safeJsonStringify({ meta: { schemaVer: SCHEMA_VER }, readIds: list });
+    const store = loadNightTalkStore();
+    if (!store.readIds.includes(ntId)) {
+      store.readIds.push(ntId);
+      const serialized = safeJsonStringify({
+        meta: { schemaVer: SCHEMA_VER },
+        readIds: store.readIds,
+        storyChoices: store.storyChoices
+      });
       safeSetItem(KEYS.NIGHT_TALK, serialized, () => {
         pruneSavesForSpace("");
         return serialized;
       });
     }
+  }
+
+  function loadStoryChoices() {
+    return Object.assign({}, loadNightTalkStore().storyChoices);
+  }
+
+  function saveStoryChoice(key, value) {
+    if (!key || typeof key !== "string") return { ok: false };
+    const store = loadNightTalkStore();
+    store.storyChoices[key] = value;
+    const serialized = safeJsonStringify({
+      meta: { schemaVer: SCHEMA_VER },
+      readIds: store.readIds,
+      storyChoices: store.storyChoices
+    });
+    return safeSetItem(KEYS.NIGHT_TALK, serialized, () => {
+      pruneSavesForSpace("");
+      return serialized;
+    });
   }
 
   function loadUiPrefs() {
@@ -514,6 +545,8 @@
     clearSavedGame: clearSavedGame,
     loadNightTalkReadIds: loadNightTalkReadIds,
     markNightTalkRead: markNightTalkRead,
+    loadStoryChoices: loadStoryChoices,
+    saveStoryChoice: saveStoryChoice,
     loadUiPrefs: loadUiPrefs,
     saveUiPrefs: saveUiPrefs,
     loadPlayerName: loadPlayerName,
