@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "2.9.1",
+  version: "3.2.0-m2",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
   highStressCrisisTimerSeconds: 10,
@@ -82,7 +82,11 @@ window.GAME_CONFIG = {
       c5_sp_pt2: "assets/characters/c5_sp_pt2.png",
       c5_sp_pt3: "assets/characters/c5_sp_pt3.png",
       c5_sp_pt4: "assets/characters/c5_sp_pt4.png",
-      c5_sp_crowd: "assets/characters/c5_sp_crowd.png"
+      c5_sp_crowd: "assets/characters/c5_sp_crowd.png",
+      c6_elder_cough: "assets/characters/c6_elder_cough.png",
+      c6_relative_anxious: "assets/characters/c6_relative_anxious.png",
+      c7_elder_dyspnea: "assets/characters/c7_elder_dyspnea.png",
+      c7_family_urgent: "assets/characters/c7_family_urgent.png"
     },
     scenes: {
       title_key_visual: "assets/scenes/title_key_visual.jpg",
@@ -123,7 +127,18 @@ window.GAME_CONFIG = {
       c5_ccp_triage_25d_bg: "assets/scenes/c5_ccp_triage_25d_bg.jpg",
       c5_act_tourniquet_base: "assets/scenes/c5_act_tourniquet_base.jpg",
       c5_act_tourniquet_mid: "assets/scenes/c5_act_tourniquet_mid.jpg",
-      c5_act_tourniquet_done: "assets/scenes/c5_act_tourniquet_done.jpg"
+      c5_act_tourniquet_done: "assets/scenes/c5_act_tourniquet_done.jpg",
+      c6_apt3f_door_mist: "assets/scenes/c6_apt3f_door_mist.jpg",
+      c6_apt3f_cutaway: "assets/scenes/c6_apt3f_cutaway.jpg",
+      c6_cabin_airflow_before: "assets/scenes/c6_cabin_airflow_before.jpg",
+      c6_cabin_airflow_after: "assets/scenes/c6_cabin_airflow_after.jpg",
+      c6_ppe_decon_bench: "assets/scenes/c6_ppe_decon_bench.jpg",
+      c6_er_wash_sink: "assets/scenes/c6_er_wash_sink.jpg",
+      c7_karaoke_hall: "assets/scenes/c7_karaoke_hall.jpg",
+      c7_o2_pressure_bench: "assets/scenes/c7_o2_pressure_bench.jpg",
+      c7_cabin_drug_before: "assets/scenes/c7_cabin_drug_before.jpg",
+      c7_cabin_drug_after: "assets/scenes/c7_cabin_drug_after.jpg",
+      c7_garage_nearmiss_desk: "assets/scenes/c7_garage_nearmiss_desk.jpg"
     },
     endings: {
       be1_hotzone: "assets/endings/be1_hotzone.jpg",
@@ -156,7 +171,17 @@ window.GAME_CONFIG = {
       c5_be2_black_tag_ohca: "assets/endings/c5_be2_black_tag_ohca.jpg",
       c5_be3_bleed_shock: "assets/endings/c5_be3_bleed_shock.jpg",
       c5_be4_gridlock_chaos: "assets/endings/c5_be4_gridlock_chaos.jpg",
-      c5_end_stone_soymilk: "assets/endings/c5_end_stone_soymilk.jpg"
+      c5_end_stone_soymilk: "assets/endings/c5_end_stone_soymilk.jpg",
+      c6_be1_door_droplet: "assets/endings/c6_be1_door_droplet.jpg",
+      c6_be2_hand_residue: "assets/endings/c6_be2_hand_residue.jpg",
+      c6_be3_chlorine_fume: "assets/endings/c6_be3_chlorine_fume.jpg",
+      c6_be4_squeeze_needle: "assets/endings/c6_be4_squeeze_needle.jpg",
+      c6_end_mist_dawn: "assets/endings/c6_end_mist_dawn.jpg",
+      c7_be1_unstopped_neb: "assets/endings/c7_be1_unstopped_neb.jpg",
+      c7_be2_unflipped_ntg: "assets/endings/c7_be2_unflipped_ntg.jpg",
+      c7_be3_wrong_brown_amp: "assets/endings/c7_be3_wrong_brown_amp.jpg",
+      c7_be4_silent_coverup: "assets/endings/c7_be4_silent_coverup.jpg",
+      c7_end_manual_dusk: "assets/endings/c7_end_manual_dusk.jpg"
     },
     sprites25d: {
       idle: "assets/sprites/emt_sp_idle.png",
@@ -186,7 +211,126 @@ window.GAME_CONFIG = {
       anchors: {
         cprHand: { u: 0.6191, v: 0.8847 }
       }
+    },
+    /**
+     * 跨卷多角色 2.5D 精靈集（供 Arena25D 依角色自動載入獨立精靈表與掌根錨點；未產圖前自動退避至 emt 基準集，零 404）
+     */
+    spriteSets: {
+      emt: {
+        label: "主角救護員（趙安返）",
+        frames: {
+          idle: "assets/sprites/emt_sp_idle.png",
+          run1: "assets/sprites/emt_sp_run1.png",
+          run2: "assets/sprites/emt_sp_run2.png",
+          kneel: "assets/sprites/emt_sp_kneel.png",
+          cpr1: "assets/sprites/emt_sp_cpr1.png",
+          cpr2: "assets/sprites/emt_sp_cpr2.png",
+          carry: "assets/sprites/emt_sp_carry.png"
+        },
+        ready: {
+          idle: true,
+          run1: true,
+          run2: true,
+          kneel: true,
+          cpr1: true,
+          cpr2: true,
+          carry: true
+        },
+        sheet: "assets/sprites/emt_sp_sheet.png",
+        sheetReady: true,
+        meta: {
+          normalized: true,
+          frameSize: 384,
+          groundY: 364,
+          frameOrder: ["idle", "run1", "run2", "kneel", "cpr1", "cpr2", "carry"],
+          anchors: {
+            cprHand: { u: 0.6191, v: 0.8847 }
+          }
+        }
+      },
+      gu: {
+        label: "顧安泉（老顧・資深 EMT-P）",
+        fallbackSet: "emt",
+        frames: {
+          idle: "assets/sprites/gu_sp_idle.png",
+          run1: "assets/sprites/gu_sp_run1.png",
+          run2: "assets/sprites/gu_sp_run2.png",
+          kneel: "assets/sprites/gu_sp_kneel.png",
+          cpr1: "assets/sprites/gu_sp_cpr1.png",
+          cpr2: "assets/sprites/gu_sp_cpr2.png",
+          carry: "assets/sprites/gu_sp_carry.png"
+        },
+        ready: {
+          idle: true,
+          run1: true,
+          run2: true,
+          kneel: true,
+          cpr1: true,
+          cpr2: true,
+          carry: true
+        },
+        sheet: "assets/sprites/gu_sp_sheet.png",
+        sheetReady: true,
+        meta: {
+          normalized: true,
+          frameSize: 384,
+          groundY: 364,
+          frameOrder: ["idle", "run1", "run2", "kneel", "cpr1", "cpr2", "carry"],
+          anchors: {
+            cprHand: { u: 0.6082, v: 0.8913 }
+          }
+        }
+      },
+      v10: {
+        label: "卷十跨機關現場精靈集",
+        frames: {
+          police_guard: "assets/sprites/v10_sp_police_guard.png",
+          police_rear: "assets/sprites/v10_sp_police_rear.png",
+          pt_chest: "assets/sprites/v10_sp_pt_chest.png",
+          pt_armed: "assets/sprites/v10_sp_pt_armed.png"
+        },
+        ready: {
+          police_guard: true,
+          police_rear: true,
+          pt_chest: true,
+          pt_armed: true
+        },
+        sheet: "assets/sprites/v10_sp_sheet.png",
+        sheetReady: true,
+        meta: {
+          normalized: true,
+          frameSize: 384,
+          groundY: 364,
+          frameOrder: ["police_guard", "police_rear", "pt_chest", "pt_armed"],
+          anchors: {}
+        }
+      }
     }
+  },
+
+  /**
+   * 全十卷系列總目錄（供雙篇幅開案抽屜與全系列生涯印章牆使用；嚴守零劇透，僅呈現中性篇名與純案件派遣資訊）
+   */
+  seriesParts: [
+    { id: "part1", label: "基礎防線篇", rangeLabel: "卷一～五" },
+    { id: "part2", label: "進階終章篇", rangeLabel: "卷六～十" }
+  ],
+  seriesCatalog: [
+    { num: 1, part: "part1", id: "case01_violence_apt", volumeTag: "第一卷", shortTitle: "深夜四樓", title: "第一卷《深夜四樓》", themeBadge: "夜間住宅派遣" },
+    { num: 2, part: "part1", id: "case02_stair_carry", volumeTag: "第二卷", shortTitle: "深夜階梯", title: "第二卷《深夜階梯：鬆脫的扣環》", themeBadge: "老舊建物搬運" },
+    { num: 3, part: "part1", id: "case03_rainy_road", volumeTag: "第三卷", shortTitle: "雨夜路口", title: "第三卷《雨夜路口：車道上的紅藍燈》", themeBadge: "雨夜道路事故" },
+    { num: 4, part: "part1", id: "case04_winter_co", volumeTag: "第四卷", shortTitle: "寒夜急病", title: "第四卷《寒夜急病：99% 的假象》", themeBadge: "寒流住宅急病" },
+    { num: 5, part: "part1", id: "case05_market_mci", volumeTag: "第五卷", shortTitle: "雨暮市場", title: "第五卷《雨暮市場：十二道身影》", themeBadge: "多人傷病現場" },
+    { num: 6, part: "part2", id: "case06_mist_cough", volumeTag: "第六卷", shortTitle: "霧夜咳聲", title: "第六卷《霧夜咳聲：門後的防線》", themeBadge: "凌晨住宅急病", dispatchTeaser: "凌晨 03:20 濕冷微雨，老舊公寓三樓獨居長輩劇烈咳嗽發燒，連夜趕來的親屬開門招手催促快進房……" },
+    { num: 7, part: "part2", id: "case07_breath_page", volumeTag: "第七卷", shortTitle: "喘息之間", title: "第七卷《喘息之間：翻開的那一頁》", themeBadge: "午後呼吸困難", dispatchTeaser: "午後 14:35 悶熱社區卡拉 OK 廳，七旬長輩突感極度喘不過氣、端坐冒冷汗，家屬急催快來處理……" },
+    { num: 8, part: "part2", id: "case08_beyond_fireline", volumeTag: "第八卷", shortTitle: "火線之外", title: "第八卷《火線之外：滾燙的背影》", themeBadge: "火警外圍待命", dispatchTeaser: "深夜 22:40 悶濕夏夜，工業區外圍鐵皮工廠傳出火警濃煙與局部塌陷通報，救護車奉派隨同水箱車前往支援……" },
+    { num: 9, part: "part2", id: "case09_quiet_cry", volumeTag: "第九卷", shortTitle: "安靜的哭聲", title: "第九卷《安靜的哭聲：簽不下來的那張單》", themeBadge: "夜間住宅通報", dispatchTeaser: "晚間 21:15 安靜住宅區透天厝，鄰居協助報案指三歲幼童在家中摔落、懷孕八個月的母親受驚腹痛不適……" },
+    { num: 10, part: "part2", id: "case10_before_dawn", volumeTag: "第十卷", shortTitle: "破曉之前", title: "第十卷《破曉之前：全部弟兄，平安回家》", themeBadge: "跨夜聯防終章", dispatchTeaser: "凌晨 03:05，連跑多趟大夜班的分隊警鈴再響——轉運站大廳傳出持械騷動，勤指中心急派救護組前往外圍集結……" }
+  ],
+  grandEndingConfig: {
+    unlockMode: "all_10_cleared",
+    requiredClearCount: 10,
+    title: "全部弟兄，平安回家"
   },
 
   /**
@@ -202,7 +346,12 @@ window.GAME_CONFIG = {
       isAvatar: true,
       duty: "由你扮演之第一線主手或協勤守望夥伴；可於首頁自由替換為學員自己的姓名或代號。",
       traits: "冷靜觀察現場細節、在壓力與催促下守住救護安全底線，讓學長、同梯與病患都能穩穩過關。",
-      quote: "「救人之前先把退路跟扣環看清楚，全部弟兄平安回家才算結案。」"
+      quote: "「救人之前先把退路跟扣環看清楚，全部弟兄平安回家才算結案。」",
+      growthNotes: [
+        { caseId: "case05_market_mci", note: "於雨暮市場守住紅 A 與冷區防線，記住石頭學長那句「勇猛是一時的，安全才是全部」。" },
+        { caseId: "case06_mist_cough", note: "凌晨霧夜在門檻外守住感控防線與後艙氣流，急診外果斷拉住郝衝避免針扎私了。" },
+        { caseId: "case07_breath_page", note: "憑藥物手冊與兩次挑戰攔下老顧的定錨錯藥，真正與資深學長平起平坐守住病人安全。" }
+      ]
     },
     {
       id: "senior",
@@ -213,7 +362,10 @@ window.GAME_CONFIG = {
       isAvatar: false,
       duty: "帶隊官與臨床指導員，負責把關全隊安全紅線、跨單位協調與事故後公正文化復盤。",
       traits: "語氣帶點冷幽默、表面看似隨和，實際上緊盯每個安全細節；鼓勵後輩與協勤隨時開口提醒盲點。",
-      quote: "「點班表不要只打勾，要真的測試過。活著返隊永遠比搶快重要。」"
+      quote: "「點班表不要只打勾，要真的測試過。活著返隊永遠比搶快重要。」",
+      growthNotes: [
+        { caseId: "case07_breath_page", note: "在後輩喊出第二次停時坦然認錯並帶頭簽下非懲罰幾近錯誤通報，將藥物手冊定為全隊防呆標準。" }
+      ]
     },
     {
       id: "partner",
@@ -224,7 +376,10 @@ window.GAME_CONFIG = {
       isAvatar: false,
       duty: "負責駕駛、器材搬運與第一線支援，救人心切、行動力極強，是團隊守望最常需要拉住煞車的夥伴。",
       traits: "古道熱腸、最怕耽誤病人時間，高壓下容易因急著救人忽略裝備實測或貿然硬扛；只要夥伴點醒就能立刻配合。",
-      quote: "「時間緊迫我先衝前面啦——欸對不起學長，差點又忘了先看退路！」"
+      quote: "「時間緊迫我先衝前面啦——欸對不起學長，差點又忘了先看退路！」",
+      growthNotes: [
+        { caseId: "case06_mist_cough", note: "親歷針扎暴觸後徹底戒掉求快回套針頭的慣性，學會把不逞強與照規矩通報放在第一位。" }
+      ]
     },
     {
       id: "police",
@@ -246,7 +401,11 @@ window.GAME_CONFIG = {
       isAvatar: false,
       duty: "轄區醫院急診室護理師，於第三卷雨夜路口結緣後利用排休報名加入救護志工，第五卷起正式於冷區參與協勤守望與交班支援。",
       traits: "細心敏銳、臨床判斷紮實且嚴守院外感控（不穿護師服出院）；遇緊急傷患熱心向前，亦虛心配合消防團隊現場指揮。",
-      quote: "「急診室靠團隊、現場更靠先把防線守好——能跟大家一起守住冷區，我真的學到好多！」"
+      quote: "「急診室靠團隊、現場更靠先把防線守好——能跟大家一起守住冷區，我真的學到好多！」",
+      growthNotes: [
+        { caseId: "case03_rainy_road", note: "雨夜路口一役親身體會車道安全紀律，從院端急診與分隊結下跨專業信任。" },
+        { caseId: "case05_market_mci", note: "正式穿上救護志工反光背心投入冷區協勤，嚴守院外不著護師服的感控底線。" }
+      ]
     },
     {
       id: "stone",
@@ -306,16 +465,18 @@ window.GAME_CONFIG = {
     defaultBgmStyle: "modern",
     useCustomFiles: true,
     customFiles: {
-      station: "assets/audio/bgm_station.mp3",
-      tension: "assets/audio/bgm_tension.mp3",
+      station: "assets/audio/bgm_station.m4a",
+      tension: "assets/audio/bgm_tension.m4a",
       victory: "assets/audio/bgm_victory.m4a",
-      nighttalk: "assets/audio/bgm_nighttalk.m4a"
+      nighttalk: "assets/audio/bgm_nighttalk.m4a",
+      finale_dawn: "assets/audio/bgm_finale_dawn.m4a"
     },
     customTrackGains: {
       station: 1.00,
       tension: 1.00,
       victory: 1.00,
-      nighttalk: 1.00
+      nighttalk: 1.00,
+      finale_dawn: 1.00
     },
     defaultVoiceEnabled: true,
     defaultVoiceVolume: 0.90,
@@ -337,7 +498,15 @@ window.GAME_CONFIG = {
       "nt05_01": "assets/audio/voice/nt05_01.m4a",
       "nt05_c1": "assets/audio/voice/nt05_c1.m4a",
       "nt05_06": "assets/audio/voice/nt05_06.m4a",
-      "nt05_10": "assets/audio/voice/nt05_10.m4a"
+      "nt05_10": "assets/audio/voice/nt05_10.m4a",
+      "nt06_01": "assets/audio/voice/nt06_01.m4a",
+      "nt06_c1": "assets/audio/voice/nt06_c1.m4a",
+      "nt06_06": "assets/audio/voice/nt06_06.m4a",
+      "nt06_09": "assets/audio/voice/nt06_09.m4a",
+      "nt07_01": "assets/audio/voice/nt07_01.m4a",
+      "nt07_c1": "assets/audio/voice/nt07_c1.m4a",
+      "nt07_06": "assets/audio/voice/nt07_06.m4a",
+      "nt07_09": "assets/audio/voice/nt07_09.m4a"
     }
   },
 

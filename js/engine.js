@@ -16,20 +16,29 @@
   "use strict";
 
   const CFG = window.GAME_CONFIG;
-  const CASES = [window.CASE_01, window.CASE_02, window.CASE_03, window.CASE_04, window.CASE_05].filter(Boolean);
+  const STORAGE = window.GAME_STORAGE;
+  const SUMMARY = window.SUMMARY_CARD;
+  const CASES = [
+    window.CASE_01,
+    window.CASE_02,
+    window.CASE_03,
+    window.CASE_04,
+    window.CASE_05,
+    window.CASE_06,
+    window.CASE_07,
+    window.CASE_08,
+    window.CASE_09,
+    window.CASE_10
+  ].filter(Boolean);
   window.GAME_CASES = CASES;
   const NIGHT_TALKS = Array.isArray(window.NIGHT_TALKS) ? window.NIGHT_TALKS : [];
   const AUDIO = window.AUDIO_ENGINE;
-  const LEGACY_SAVE_KEY = "ems_hero_save_v1";
-  const SAVE_V2_KEY = "ems_hero_saves_v2";
-  const LEGACY_CODEX_KEY = "ems_hero_codex_v1";
-  const CODEX_V2_KEY = "ems_hero_codex_v2";
-  const NIGHT_TALK_KEY = "ems_hero_nighttalks_v1";
-  const UI_PREFS_KEY = "ems_hero_ui_v1";
-  const INST_SESSION_KEY = "ems_hero_inst_unlocked";
+  const INST_SESSION_KEY = (STORAGE && STORAGE.KEYS.INST_SESSION) || "ems_hero_inst_unlocked";
 
   let activeCase = CASES[0];
+  let activeLaunchPart = "part1";
   let codexViewCaseId = activeCase ? activeCase.id : "";
+  let codexViewPart = "part1";
   let activeNightTalk = null;
   let nightTalkQueue = [];
   let nightTalkIdx = 0;
@@ -145,133 +154,45 @@
     return indices.map((idx) => rawList[idx]);
   }
 
-  function normalizeCodexEntry(parsed) {
-    if (!parsed || typeof parsed !== "object") {
-      return { beIds: [], eventIds: [], nearMissIds: [], clearedTiers: [], hiddenUnlocked: false, runs: 0 };
-    }
-    return {
-      beIds: Array.isArray(parsed.beIds) ? parsed.beIds : [],
-      eventIds: Array.isArray(parsed.eventIds) ? parsed.eventIds : [],
-      nearMissIds: Array.isArray(parsed.nearMissIds) ? parsed.nearMissIds : [],
-      clearedTiers: Array.isArray(parsed.clearedTiers) ? parsed.clearedTiers : [],
-      hiddenUnlocked: Boolean(parsed.hiddenUnlocked),
-      runs: Number(parsed.runs) || 0
-    };
+  function getDefaultFirstCaseId() {
+    return CASES[0] ? CASES[0].id : "case01_violence_apt";
   }
 
   function loadAllCodex() {
-    let store = { byCase: {} };
-    try {
-      const rawV2 = localStorage.getItem(CODEX_V2_KEY);
-      if (rawV2) {
-        const parsedV2 = JSON.parse(rawV2);
-        if (parsedV2 && typeof parsedV2.byCase === "object") {
-          store.byCase = parsedV2.byCase;
-        }
-      }
-      // 向下相容：若第一卷尚未搬移，將舊版 v1 圖鑑自動無縫匯入第一卷
-      const c1Id = CASES[0] ? CASES[0].id : "case01_violence_apt";
-      if (!store.byCase[c1Id]) {
-        const legacyRaw = localStorage.getItem(LEGACY_CODEX_KEY);
-        if (legacyRaw) {
-          store.byCase[c1Id] = normalizeCodexEntry(JSON.parse(legacyRaw));
-          localStorage.setItem(CODEX_V2_KEY, JSON.stringify(store));
-        }
-      }
-    } catch (_) {}
-    return store;
+    return STORAGE.loadAllCodex(getDefaultFirstCaseId());
   }
 
   function loadCodex(caseId) {
-    const cid = caseId || activeCase.id;
-    const store = loadAllCodex();
-    return normalizeCodexEntry(store.byCase[cid]);
+    return STORAGE.loadCodex(caseId || activeCase.id, getDefaultFirstCaseId());
   }
 
   function saveCodex(codex, caseId) {
-    const cid = caseId || activeCase.id;
-    try {
-      const store = loadAllCodex();
-      store.byCase[cid] = normalizeCodexEntry(codex);
-      localStorage.setItem(CODEX_V2_KEY, JSON.stringify(store));
-    } catch (_) {}
+    return STORAGE.saveCodex(codex, caseId || activeCase.id, getDefaultFirstCaseId());
   }
 
   function clearCodexForCase(caseId) {
-    const cid = caseId || activeCase.id;
-    try {
-      const store = loadAllCodex();
-      delete store.byCase[cid];
-      localStorage.setItem(CODEX_V2_KEY, JSON.stringify(store));
-      if (CASES[0] && cid === CASES[0].id) {
-        localStorage.removeItem(LEGACY_CODEX_KEY);
-      }
-    } catch (_) {}
+    return STORAGE.clearCodexForCase(caseId || activeCase.id, getDefaultFirstCaseId());
   }
 
   function loadAllSaves() {
-    let map = {};
-    try {
-      const rawV2 = localStorage.getItem(SAVE_V2_KEY);
-      if (rawV2) {
-        const parsedV2 = JSON.parse(rawV2);
-        if (parsedV2 && typeof parsedV2 === "object") map = parsedV2;
-      }
-      const c1Id = CASES[0] ? CASES[0].id : "case01_violence_apt";
-      if (!map[c1Id]) {
-        const legacyRaw = localStorage.getItem(LEGACY_SAVE_KEY);
-        if (legacyRaw) {
-          const legacyParsed = JSON.parse(legacyRaw);
-          if (legacyParsed && legacyParsed.caseId === c1Id && !legacyParsed.isEnded && legacyParsed.nodeId) {
-            map[c1Id] = legacyParsed;
-          }
-        }
-      }
-    } catch (_) {}
-    return map;
+    return STORAGE.loadAllSaves(getDefaultFirstCaseId());
   }
 
   function saveGameSnapshot() {
     if (!state) return;
-    try {
-      const map = loadAllSaves();
-      const slim = Object.assign({}, state, { history: state.history.slice(-12) });
-      map[state.caseId] = slim;
-      localStorage.setItem(SAVE_V2_KEY, JSON.stringify(map));
-    } catch (_) {}
+    STORAGE.saveGameSnapshot(state, getDefaultFirstCaseId());
   }
 
   function loadSavedGame(caseId) {
-    const cid = caseId || activeCase.id;
-    const map = loadAllSaves();
-    const parsed = map[cid];
-    if (parsed && parsed.caseId === cid && !parsed.isEnded && parsed.nodeId) {
-      if (!Array.isArray(parsed.backlog)) parsed.backlog = [];
-      return parsed;
-    }
-    return null;
+    return STORAGE.loadSavedGame(caseId || activeCase.id, getDefaultFirstCaseId());
   }
 
   function loadNightTalkReadIds() {
-    try {
-      const raw = localStorage.getItem(NIGHT_TALK_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed && parsed.readIds) ? parsed.readIds : [];
-    } catch (_) {
-      return [];
-    }
+    return STORAGE.loadNightTalkReadIds();
   }
 
   function markNightTalkRead(ntId) {
-    if (!ntId) return;
-    const list = loadNightTalkReadIds();
-    if (!list.includes(ntId)) {
-      list.push(ntId);
-      try {
-        localStorage.setItem(NIGHT_TALK_KEY, JSON.stringify({ readIds: list }));
-      } catch (_) {}
-    }
+    return STORAGE.markNightTalkRead(ntId);
   }
 
   function isNightTalkUnlockedByClear(nt) {
@@ -341,14 +262,7 @@
 
   function clearSavedGame(caseId) {
     const cid = caseId || (state ? state.caseId : activeCase.id);
-    try {
-      const map = loadAllSaves();
-      delete map[cid];
-      localStorage.setItem(SAVE_V2_KEY, JSON.stringify(map));
-      if (CASES[0] && cid === CASES[0].id) {
-        localStorage.removeItem(LEGACY_SAVE_KEY);
-      }
-    } catch (_) {}
+    STORAGE.clearSavedGame(cid, getDefaultFirstCaseId());
   }
 
   // -------------------------------------------------------------------------
@@ -367,6 +281,8 @@
   let actionSimState = null;
   let triageSimState = null;
   let tourniquetSimState = null;
+  let sequenceBenchState = null;
+  let drugManualSimState = null;
 
   const instructor = {
     unlocked: false,
@@ -452,6 +368,10 @@
         imgEl.src = stem + fallbacks[idx];
       } else {
         imgEl.onerror = null;
+        if (slotType === "endings" || slotType === "scenes") {
+          const phSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 960 540'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#191e28'/><stop offset='1' stop-color='#0e1218'/></linearGradient></defs><rect width='960' height='540' fill='url(#g)'/><rect x='26' y='26' width='908' height='488' rx='14' fill='none' stroke='#c9ae7a' stroke-opacity='0.35' stroke-width='2' stroke-dasharray='8 6'/><text x='480' y='252' text-anchor='middle' fill='#e8dcc4' font-size='28' font-family='serif' font-weight='700'>實景插圖待匯入</text><text x='480' y='296' text-anchor='middle' fill='#a99e8a' font-size='18' font-family='sans-serif'>Flow 工作台已預留槽位：${slotKey}</text></svg>`;
+          imgEl.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(phSvg);
+        }
         if (preventFlash) {
           imgEl.classList.remove("is-img-loading");
           if (imgEl.parentElement) imgEl.parentElement.classList.remove("is-cg-loading");
@@ -522,25 +442,28 @@
   }
 
   function loadUiPrefs() {
-    try {
-      const raw = localStorage.getItem(UI_PREFS_KEY);
-      if (raw) return JSON.parse(raw) || {};
-    } catch (_) {}
-    return {};
+    return STORAGE.loadUiPrefs();
   }
 
   function saveUiPrefs(patch) {
-    try {
-      const next = Object.assign(loadUiPrefs(), patch);
-      localStorage.setItem(UI_PREFS_KEY, JSON.stringify(next));
-    } catch (_) {}
+    return STORAGE.saveUiPrefs(patch);
+  }
+
+  function getPartForCaseId(caseId) {
+    const catalog = Array.isArray(CFG.seriesCatalog) ? CFG.seriesCatalog : [];
+    const hit = catalog.find((item) => item.id === caseId);
+    if (hit && hit.part) return hit.part;
+    const idx = CASES.findIndex((c) => c.id === caseId);
+    return idx >= 5 ? "part2" : "part1";
   }
 
   function selectActiveCase(caseId, shouldPersist) {
     const target = getCaseById(caseId);
     if (!target) return;
     activeCase = target;
+    activeLaunchPart = getPartForCaseId(activeCase.id);
     codexViewCaseId = activeCase.id;
+    codexViewPart = activeLaunchPart;
     selectedTitleRoleId = activeCase.roles[0].id;
     instructor.wheelLock = "random";
     syncBrandSubtitles();
@@ -550,24 +473,11 @@
   }
 
   function getStressMeta(val) {
-    const v = clamp(Number(val) || 0, 0, 100);
-    if (v <= 35) {
-      return { tier: "low", shortTag: "穩", fullTag: "平穩可控", color: "#5cd69d", barClass: "fill-stress-low", cardColor: "#2d8a64" };
-    }
-    if (v <= 69) {
-      return { tier: "mid", shortTag: "緊繃", fullTag: "緊繃升溫", color: "#f2b44d", barClass: "fill-stress-mid", cardColor: "#c2781a" };
-    }
-    return { tier: "high", shortTag: "過載", fullTag: "過載警戒", color: "#f05d54", barClass: "fill-stress-high", cardColor: "#b82c25" };
+    return SUMMARY.getStressMeta(val);
   }
 
   function getScoreGrade(val) {
-    const v = clamp(Math.round(Number(val) || 0), 0, 100);
-    if (v >= 90) return { letter: "S", bg: "#f0c243", stroke: "#c4362f" };
-    if (v >= 80) return { letter: "A", bg: "#eb7c44", stroke: "#b23b18" };
-    if (v >= 70) return { letter: "B", bg: "#e0b341", stroke: "#8f6a14" };
-    if (v >= 60) return { letter: "C", bg: "#59c48c", stroke: "#246e48" };
-    if (v >= 45) return { letter: "D", bg: "#64a8e0", stroke: "#285d8a" };
-    return { letter: "E", bg: "#9c87a8", stroke: "#5c4a66" };
+    return SUMMARY.getScoreGrade(val);
   }
 
   function getFiveAxisMetrics() {
@@ -585,106 +495,7 @@
   }
 
   function renderSummaryRadarSvg(axes, endedViaBE) {
-    const cx = 195;
-    const cy = 166;
-    const R = 96;
-    const polar = (idx, pct) => {
-      const rad = ((-90 + idx * 72) * Math.PI) / 180;
-      const r = R * (pct / 100);
-      return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
-    };
-    const ringPts = (pct) =>
-      axes
-        .map((_, i) => {
-          const [x, y] = polar(i, pct);
-          return `${x.toFixed(1)},${y.toFixed(1)}`;
-        })
-        .join(" ");
-
-    const avg = axes.reduce((s, a) => s + a.value, 0) / axes.length;
-    const isAlert = Boolean(endedViaBE || avg < 55);
-
-    const gridRings = [20, 40, 60, 80, 100]
-      .map((lv) => {
-        const stroke = lv === 100 ? "#bfa474" : "rgba(217, 198, 165, 0.24)";
-        const sw = lv === 100 ? "1.6" : "1";
-        return `<polygon points="${ringPts(lv)}" fill="none" stroke="${stroke}" stroke-width="${sw}" />`;
-      })
-      .join("");
-
-    const thresholdRing = `<polygon points="${ringPts(50)}" fill="none" stroke="rgba(240, 93, 84, 0.36)" stroke-width="1" stroke-dasharray="4 3" />`;
-
-    const spokes = axes
-      .map((_, i) => {
-        const [x, y] = polar(i, 100);
-        return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(217, 198, 165, 0.24)" stroke-width="1" />`;
-      })
-      .join("");
-
-    const dataPts = axes
-      .map((a, i) => {
-        const [x, y] = polar(i, Math.max(8, a.value));
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(" ");
-
-    const vertexDots = axes
-      .map((a, i) => {
-        const [x, y] = polar(i, Math.max(8, a.value));
-        const low = a.value < 50;
-        const fill = low ? "#f05d54" : "#f7e2a8";
-        const stroke = low ? "#fff5f4" : "#221d18";
-        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${low ? 5.6 : 4.8}" fill="${fill}" stroke="${stroke}" stroke-width="1.8" />`;
-      })
-      .join("");
-
-    const labelPos = [
-      { x: 195, y: 24 },
-      { x: 338, y: 126 },
-      { x: 288, y: 274 },
-      { x: 102, y: 274 },
-      { x: 52, y: 126 }
-    ];
-
-    const axisLabels = axes
-      .map((a, i) => {
-        const pos = labelPos[i];
-        const g = getScoreGrade(a.value);
-        const bx = pos.x - 30;
-        const by = pos.y - 14;
-        const low = a.value < 50;
-        return `
-        <g class="radar-axis-node" data-axis-id="${a.id}">
-          <rect x="${bx}" y="${by}" width="22" height="20" rx="4" fill="${g.bg}" stroke="${g.stroke}" stroke-width="1.4" />
-          <text x="${bx + 11}" y="${pos.y + 0.5}" text-anchor="middle" class="radar-grade-text">${g.letter}</text>
-          <text x="${pos.x - 2}" y="${pos.y + 0.5}" text-anchor="start" class="radar-axis-score" fill="${low ? "#ff9e96" : "#fff8e8"}">${a.value}</text>
-          <text x="${pos.x}" y="${pos.y + 21}" text-anchor="middle" class="radar-axis-label">${a.label}</text>
-        </g>`;
-      })
-      .join("");
-
-    return `
-    <svg class="radar-svg" viewBox="0 0 390 322" role="img" aria-label="五維能力正五邊形雷達圖" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <radialGradient id="radarFillSafe" cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stop-color="#52b788" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="#e8b93c" stop-opacity="0.5"/>
-        </radialGradient>
-        <radialGradient id="radarFillWarn" cx="50%" cy="50%" r="65%">
-          <stop offset="0%" stop-color="#d95d55" stop-opacity="0.24"/>
-          <stop offset="100%" stop-color="#e88a3c" stop-opacity="0.48"/>
-        </radialGradient>
-      </defs>
-      <polygon points="${ringPts(100)}" fill="rgba(20, 17, 14, 0.72)" />
-      ${gridRings}
-      ${thresholdRing}
-      ${spokes}
-      <g class="radar-data-group">
-        <polygon points="${dataPts}" fill="url(#${isAlert ? "radarFillWarn" : "radarFillSafe"})" stroke="${isAlert ? "#f58c84" : "#f2cf7e"}" stroke-width="2.6" stroke-linejoin="round" />
-        ${vertexDots}
-      </g>
-      ${axisLabels}
-    </svg>`;
+    return SUMMARY.renderSummaryRadarSvg(axes, endedViaBE);
   }
 
   // -------------------------------------------------------------------------
@@ -911,8 +722,10 @@
       stopHazardTimer();
       stopCrisisTimer(true);
       if (window.EMS_INSTRUMENTS) {
+        window.EMS_INSTRUMENTS.clearTimers();
         window.EMS_INSTRUMENTS.unmountLiveCoDetector($("stage-detector-dock"));
       }
+      if ($("choices-container")) $("choices-container").classList.remove("hidden");
     }
     ["title", "play", "be", "summary"].forEach((s) => {
       $("screen-" + s).classList.toggle("hidden", s !== name);
@@ -1179,24 +992,21 @@
   // -------------------------------------------------------------------------
   // 開局畫面渲染（T1：卷宗總覽目錄＋點卷彈出出勤確認抽屜＋快速續玩列）
   // -------------------------------------------------------------------------
-  const PLAYER_NAME_KEY = "ems_hero_player_name_v1";
-
   function restoreSavedPlayerName() {
     const inp = $("input-player-name");
     if (!inp) return;
-    try {
-      const savedName = localStorage.getItem(PLAYER_NAME_KEY);
-      if (savedName && savedName.trim()) {
-        inp.value = savedName.trim();
-      }
-    } catch (_) {}
+    const savedName = STORAGE.loadPlayerName();
+    if (savedName) {
+      inp.value = savedName;
+    }
   }
 
   function persistPlayerName(val) {
-    try {
-      const clean = (val || "").trim();
-      if (clean) localStorage.setItem(PLAYER_NAME_KEY, clean);
-    } catch (_) {}
+    STORAGE.savePlayerName(val);
+  }
+
+  function getPlayableCasesInPart(partId) {
+    return CASES.filter((c) => getPartForCaseId(c.id) === partId);
   }
 
   function renderLaunchModalContent() {
@@ -1204,12 +1014,48 @@
     const themeEl = $("launch-theme-pill");
     const titleEl = $("launch-case-title");
     const sumEl = $("launch-case-summary");
+    const container = $("role-cards");
+    const startBtn = $("btn-start-game");
+    const resumeBtn = $("btn-resume-game");
+
+    const partPlayable = getPlayableCasesInPart(activeLaunchPart);
+    if (partPlayable.length === 0) {
+      const parts = Array.isArray(CFG.seriesParts) ? CFG.seriesParts : [];
+      const partMeta = parts.find((p) => p.id === activeLaunchPart) || {
+        label: "進階終章篇",
+        rangeLabel: "卷六～十"
+      };
+      if (sealEl) sealEl.textContent = partMeta.rangeLabel || "後續篇幅";
+      if (themeEl) themeEl.textContent = "依序籌備中";
+      if (titleEl) titleEl.textContent = `${partMeta.label}（${partMeta.rangeLabel}）`;
+      if (sumEl) {
+        sumEl.textContent = "本篇幅卷宗將於後續里程碑依序上線；請切回「基礎防線篇（卷一～五）」選擇已開放卷宗出勤演練。";
+      }
+      if (container) {
+        container.innerHTML = `<div class="launch-role-upcoming" role="note">本篇幅卷宗籌備中，開放後將同步提供「警消（EMT）」與「救護協勤」雙執勤身分。</div>`;
+      }
+      if (startBtn) {
+        startBtn.disabled = true;
+        startBtn.textContent = "本篇卷宗籌備中";
+      }
+      if (resumeBtn) {
+        resumeBtn.classList.add("hidden");
+      }
+      return;
+    }
+
+    if (getPartForCaseId(activeCase.id) !== activeLaunchPart) {
+      selectActiveCase(partPlayable[0].id, false);
+    }
+    if (!activeCase.roles.some((r) => r.id === selectedTitleRoleId)) {
+      selectedTitleRoleId = activeCase.roles[0].id;
+    }
+
     if (sealEl) sealEl.textContent = activeCase.volumeTag || "卷宗";
     if (themeEl) themeEl.textContent = activeCase.themeBadge || "安全演練";
     if (titleEl) titleEl.textContent = activeCase.title || "";
     if (sumEl) sumEl.textContent = activeCase.summary || activeCase.subtitle || "";
 
-    const container = $("role-cards");
     if (container) {
       container.innerHTML = "";
       activeCase.roles.forEach((role) => {
@@ -1235,8 +1081,12 @@
       });
     }
 
+    if (startBtn) {
+      startBtn.disabled = false;
+      startBtn.textContent = "開始出勤演練 →";
+    }
+
     const saved = loadSavedGame(activeCase.id);
-    const resumeBtn = $("btn-resume-game");
     if (resumeBtn) {
       if (saved) {
         resumeBtn.classList.remove("hidden");
@@ -1263,11 +1113,93 @@
     return latestSaved && latestCase ? { saved: latestSaved, caseObj: latestCase } : null;
   }
 
+  function autoPickLaunchPart() {
+    // 自動定位至上次遊玩或下一個尚未通關之可遊玩卷次所屬篇幅
+    const latest = findLatestSavedCase();
+    if (latest && latest.caseObj) {
+      activeLaunchPart = getPartForCaseId(latest.caseObj.id);
+      return;
+    }
+    const nextUncleared = CASES.find((c) => loadCodex(c.id).clearedTiers.length === 0);
+    if (nextUncleared) {
+      activeLaunchPart = getPartForCaseId(nextUncleared.id);
+      return;
+    }
+    activeLaunchPart = getPartForCaseId(activeCase.id);
+  }
+
   function renderVolumeListInModal() {
     const volContainer = $("volume-cards");
     if (!volContainer) return;
     volContainer.innerHTML = "";
+
+    const partsWrap = $("launch-part-switcher");
+    const parts = Array.isArray(CFG.seriesParts) && CFG.seriesParts.length
+      ? CFG.seriesParts
+      : [
+          { id: "part1", label: "基礎防線篇", rangeLabel: "卷一～五" },
+          { id: "part2", label: "進階終章篇", rangeLabel: "卷六～十" }
+        ];
+    if (partsWrap) {
+      partsWrap.innerHTML = parts
+        .map(
+          (pt) => `
+          <button type="button" class="part-tab-btn ${activeLaunchPart === pt.id ? "is-active" : ""}" data-launch-part="${pt.id}" role="tab" aria-selected="${activeLaunchPart === pt.id ? "true" : "false"}">
+            <span>${pt.label}</span>
+            <span class="part-tab-range">${pt.rangeLabel}</span>
+          </button>`
+        )
+        .join("");
+      partsWrap.querySelectorAll("[data-launch-part]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const nextPart = btn.dataset.launchPart;
+          if (activeLaunchPart === nextPart) return;
+          activeLaunchPart = nextPart;
+          if (AUDIO) AUDIO.playSfx("hover");
+          // 若目標篇幅已有可玩卷次，切換後若目前 activeCase 不在此篇則自動選該篇第一卷；否則同步更新身分卡與行動按鈕狀態
+          const partPlayable = getPlayableCasesInPart(activeLaunchPart);
+          if (partPlayable.length > 0 && getPartForCaseId(activeCase.id) !== activeLaunchPart) {
+            selectActiveCase(partPlayable[0].id, true);
+            renderTitleScreen();
+            return;
+          }
+          renderVolumeListInModal();
+          renderLaunchModalContent();
+        });
+      });
+    }
+
+    const loadedMap = {};
     CASES.forEach((c) => {
+      loadedMap[c.id] = c;
+    });
+    const catalog = Array.isArray(CFG.seriesCatalog) && CFG.seriesCatalog.length
+      ? CFG.seriesCatalog
+      : CASES.map((c, idx) => ({ num: idx + 1, part: idx < 5 ? "part1" : "part2", id: c.id }));
+
+    const partEntries = catalog.filter((entry) => (entry.part || (entry.num <= 5 ? "part1" : "part2")) === activeLaunchPart);
+    partEntries.forEach((entry) => {
+      const c = loadedMap[entry.id];
+      if (!c) {
+        const card = document.createElement("div");
+        card.className = "volume-card is-upcoming";
+        card.setAttribute("role", "listitem");
+        card.dataset.caseId = entry.id;
+        card.innerHTML = `
+          <div class="volume-card-head">
+            <span class="volume-tag-group">
+              <span class="volume-seal">${entry.volumeTag || "卷宗"}</span>
+              <span class="volume-theme-pill">${entry.themeBadge || "安全演練"}</span>
+            </span>
+            <span class="volume-upcoming-pill">依序籌備中</span>
+          </div>
+          <div class="volume-card-title">${entry.title || ""}</div>
+          <p class="volume-card-summary">${entry.dispatchTeaser || "新卷劇本與實景互動籌備中，將於後續里程碑依序上線。"}</p>
+        `;
+        volContainer.appendChild(card);
+        return;
+      }
+
       const isSel = c.id === activeCase.id;
       const cx = loadCodex(c.id);
       const hasSave = Boolean(loadSavedGame(c.id));
@@ -1357,6 +1289,13 @@
     const verTag = $("title-version-tag");
     if (verTag) {
       verTag.textContent = `v${CFG.version}・支援離線自學與課堂投影`;
+    }
+    const dmBtn = $("btn-title-drug-manual");
+    if (dmBtn) {
+      const dmUnlocked =
+        Boolean(instructor.unlocked) ||
+        (loadCodex("case07_breath_page").clearedTiers || []).length > 0;
+      dmBtn.classList.toggle("hidden", !dmUnlocked);
     }
 
     // 4) 同步整合出勤抽屜內的卷宗清單與身分區塊
@@ -1547,6 +1486,8 @@
     actionSimState = null;
     triageSimState = null;
     tourniquetSimState = null;
+    sequenceBenchState = null;
+    drugManualSimState = null;
     state.pendingResponse = null;
     state.activeBE = null;
     state.isEnded = false;
@@ -1600,7 +1541,7 @@
   // -------------------------------------------------------------------------
   // 舞台渲染（2.5D 背景＋大氣 Canvas＋立繪＋戰術圖／實景巡檢＋實機儀器＋R1 無線電）
   // -------------------------------------------------------------------------
-  function renderStage(sceneKey, leftKey, rightKey, activeSide, mode, tacticalLabels, isAlarm) {
+  function renderStage(sceneKey, leftKey, rightKey, activeSide, mode, tacticalLabels, isAlarm, explicitMood) {
     applyAssetSlot($("stage-bg"), "scenes", sceneKey || "station_night");
 
     const spritesEl = $("stage-sprites");
@@ -1624,7 +1565,9 @@
       mode === "oxygen_sim" ||
       mode === "action_sim" ||
       mode === "triage_sim" ||
-      mode === "tourniquet_sim";
+      mode === "tourniquet_sim" ||
+      mode === "sequence_bench" ||
+      mode === "drug_manual_sim";
     stageWrap.classList.toggle("has-overlay", isOverlay);
     playScreen.classList.toggle("is-tactical-layout", mode === "tactical");
     playScreen.classList.toggle("is-wheel-layout", mode === "wheel");
@@ -1635,11 +1578,13 @@
         mode === "oxygen_sim" ||
         mode === "action_sim" ||
         mode === "triage_sim" ||
-        mode === "tourniquet_sim"
+        mode === "tourniquet_sim" ||
+        mode === "sequence_bench" ||
+        mode === "drug_manual_sim"
     );
 
     if (window.STAGE_FX) {
-      window.STAGE_FX.setMood(activeCase.id, sceneKey || "station_night", Boolean(isAlarm));
+      window.STAGE_FX.setMood(activeCase.id, sceneKey || "station_night", Boolean(isAlarm), explicitMood);
     }
 
     // 若警消已完成防穿刺背心著裝，且老顧正在嚴肅警戒時，仍維持標準執勤立繪為主，
@@ -1695,7 +1640,9 @@
       mode === "oxygen_sim" ||
       mode === "action_sim" ||
       mode === "triage_sim" ||
-      mode === "tourniquet_sim"
+      mode === "tourniquet_sim" ||
+      mode === "sequence_bench" ||
+      mode === "drug_manual_sim"
     ) {
       spritesEl.classList.add("hidden");
       if (instEl) instEl.classList.remove("hidden");
@@ -1751,7 +1698,8 @@
         resp.activeSide || "left",
         "dialogue",
         null,
-        false
+        false,
+        resp.stageMood || node.stageMood
       );
       renderSpeaker(resp.speaker || "senior");
       const respText = interpolate(resp.text);
@@ -1767,6 +1715,7 @@
 
       const choicesEl = $("choices-container");
       choicesEl.innerHTML = "";
+      choicesEl.classList.remove("hidden");
       const contBtn = document.createElement("button");
       contBtn.type = "button";
       contBtn.className = "primary-btn continue-btn";
@@ -1786,6 +1735,8 @@
           actionSimState = null;
           triageSimState = null;
           tourniquetSimState = null;
+          sequenceBenchState = null;
+          drugManualSimState = null;
           saveGameSnapshot();
           renderCurrentNode();
         }
@@ -1808,6 +1759,10 @@
         ? "triage_sim"
         : node.type === "tourniquet_sim"
         ? "tourniquet_sim"
+        : node.type === "sequence_bench"
+        ? "sequence_bench"
+        : node.type === "drug_manual_sim"
+        ? "drug_manual_sim"
         : node.type === "wheel"
         ? "wheel"
         : node.type === "isbar_order"
@@ -1820,7 +1775,7 @@
     const tacticalLabels = mode === "tactical" ? buildTacticalLabelMap(orderedChoices) : null;
     const isAlarmNode = Boolean(node.liveInstrument === "co_alarm_meter" || node.isCrisisNode);
 
-    renderStage(node.scene, node.leftChar, node.rightChar, node.activeSide, mode, tacticalLabels, isAlarmNode);
+    renderStage(node.scene, node.leftChar, node.rightChar, node.activeSide, mode, tacticalLabels, isAlarmNode, node.stageMood);
     renderSpeaker(node.speaker);
 
     // 卷四節點 2：入屋立即於右上角浮出隨身氣體偵測器實機 0 → 115 ppm 狂飆視窗
@@ -1845,7 +1800,7 @@
 
     const choicesEl = $("choices-container");
     choicesEl.innerHTML = "";
-    choicesEl.classList.remove("grid-2col");
+    choicesEl.classList.remove("grid-2col", "hidden");
 
     // --- 節點類型：卷四實景水墨圖直接巡檢 → 無破題底色空間決策 ---
     if (node.type === "scene_inspect" && window.EMS_INSTRUMENTS) {
@@ -1874,6 +1829,18 @@
     // --- 節點類型：止血帶 A–D 三階段實景操作台（卷五節點 4） ---
     if (node.type === "tourniquet_sim" && window.EMS_INSTRUMENTS) {
       renderTourniquetSimNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：無編號實景順序作業台（卷六脫除清消／針扎水槽／卷七氧瓶等） ---
+    if (node.type === "sequence_bench" && window.EMS_SIMS_V6_10 && window.EMS_SIMS_V6_10.renderSequenceBenchSim) {
+      renderSequenceBenchNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：實機《分隊隨身藥物使用手冊》雙重核對台（卷七／卷八共用） ---
+    if (node.type === "drug_manual_sim" && window.EMS_SIMS_V6_10 && window.EMS_SIMS_V6_10.renderDrugManualSim) {
+      renderDrugManualSimNode(node, choicesEl);
       return;
     }
 
@@ -1953,6 +1920,7 @@
             if (playScreen) playScreen.classList.add("is-instrument-layout");
             if (stageWrap) stageWrap.classList.add("has-overlay");
             if (spritesEl) spritesEl.classList.add("hidden");
+            if (choicesEl) choicesEl.classList.add("hidden");
             const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
             window.EMS_INSTRUMENTS.renderDetectorPrepCheck(instEl, {
               roleTier: state.roleTier,
@@ -1963,6 +1931,7 @@
                 if (playScreen) playScreen.classList.remove("is-instrument-layout");
                 if (stageWrap) stageWrap.classList.remove("has-overlay");
                 if (spritesEl) spritesEl.classList.remove("hidden");
+                if (choicesEl) choicesEl.classList.remove("hidden");
                 handlePrepAction(node, act, checkResult);
               }
             });
@@ -2406,6 +2375,7 @@
     const sprites25dSheet = (CFG.assetSlots && CFG.assetSlots.sprites25dSheet) || "";
     const sprites25dSheetReady = Boolean(CFG.assetSlots && CFG.assetSlots.sprites25dSheetReady);
     const sprites25dMeta = (CFG.assetSlots && CFG.assetSlots.sprites25dMeta) || null;
+    const spriteSets = (CFG.assetSlots && CFG.assetSlots.spriteSets) || null;
     const sceneSrc = scenesMap[cfg.sceneKey] || `assets/scenes/${cfg.sceneKey}.jpg`;
 
     window.EMS_INSTRUMENTS.renderTriageSim($("stage-instrument"), choicesEl, {
@@ -2423,6 +2393,7 @@
       sprites25dSheet: sprites25dSheet,
       sprites25dSheetReady: sprites25dSheetReady,
       sprites25dMeta: sprites25dMeta,
+      spriteSets: spriteSets,
       onSubmit: (res) => {
         const assigned = res.assigned || {};
         const patients = cfg.patients || [];
@@ -2524,6 +2495,127 @@
         }
         const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
         tourniquetSimState = null;
+        if (chosen) {
+          handleChoice(node, chosen);
+        }
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 無編號實景順序作業台（卷六脫除清消／針扎水槽等，進階終章篇共用模組）
+  // -------------------------------------------------------------------------
+  function renderSequenceBenchNode(node, choicesEl) {
+    const cfg = node.sequenceBench;
+    if (!cfg) return;
+    if (!sequenceBenchState || sequenceBenchState.nodeId !== state.nodeId) {
+      sequenceBenchState = {
+        nodeId: state.nodeId,
+        steps: [],
+        activeHotspotId: null,
+        obsKind: "neutral",
+        obsNote:
+          (cfg.defaultNoteByRole && cfg.defaultNoteByRole[state.roleTier]) ||
+          cfg.defaultNote ||
+          "",
+        confirmZero: false,
+        _actionOrders: {}
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const resolveScene = (k) => (k ? scenesMap[k] || `assets/scenes/${k}.jpg` : "");
+
+    window.EMS_SIMS_V6_10.renderSequenceBenchSim($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: sequenceBenchState,
+      roleTier: state.roleTier,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      sceneSrc: resolveScene(cfg.sceneKey || node.scene),
+      afterSceneSrc: resolveScene(cfg.afterSceneKey),
+      onSubmit: (res) => {
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+        let outcomeKey = "partial";
+        if (typeof cfg.evaluate === "function") {
+          outcomeKey = cfg.evaluate(res, {
+            team: (state.stats && state.stats.team) || 0,
+            roleTier: state.roleTier,
+            flags: state.flags || {}
+          });
+        } else {
+          const steps = Array.isArray(res.steps) ? res.steps : [];
+          const fatal = steps.find((s) => s.isFatal);
+          const keys = new Set(res.stepKeys || []);
+          const req = cfg.requiredStepKeys || [];
+          if (fatal) {
+            outcomeKey = "be";
+          } else if (req.every((k) => keys.has(k)) && !steps.some((s) => s.isTrap)) {
+            outcomeKey = "perfect";
+          }
+        }
+        const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
+        sequenceBenchState = null;
+        if (chosen) {
+          handleChoice(node, chosen);
+        }
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 實機《分隊隨身藥物使用手冊》雙重核對台（卷七／卷八共用）
+  // -------------------------------------------------------------------------
+  function renderDrugManualSimNode(node, choicesEl) {
+    const cfg = node.drugManualSim;
+    if (!cfg) return;
+    if (!drugManualSimState || drugManualSimState.nodeId !== state.nodeId) {
+      drugManualSimState = {
+        nodeId: state.nodeId,
+        tabId: cfg.initialTabId || "green",
+        drugId: cfg.initialDrugId || "green_3_salbutamol",
+        side: "front",
+        mobPane: "scene",
+        inspectedIds: [],
+        flippedDrugIds: [],
+        lastClueId: null,
+        obsKind: "neutral",
+        obsNote:
+          (cfg.defaultNoteByRole && cfg.defaultNoteByRole[state.roleTier]) ||
+          cfg.defaultNote ||
+          "",
+        confirmApprove: false,
+        confirmUnflipped: false,
+        guideNote: "",
+        guideKind: "info",
+        wrongSwapAttempts: 0
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const resolveScene = (k) => (k ? scenesMap[k] || `assets/scenes/${k}.jpg` : "");
+
+    window.EMS_SIMS_V6_10.renderDrugManualSim($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: drugManualSimState,
+      roleTier: state.roleTier,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      sceneSrc: resolveScene(cfg.sceneKey || node.scene),
+      onSubmit: (res) => {
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+        let outcomeKey = "wrong_swap";
+        if (typeof cfg.evaluate === "function") {
+          outcomeKey = cfg.evaluate(res, {
+            team: (state.stats && state.stats.team) || 0,
+            roleTier: state.roleTier,
+            flags: state.flags || {}
+          });
+        }
+        const chosen = roleOutcomes[outcomeKey] || roleOutcomes.wrong_swap || roleOutcomes.perfect;
+        drugManualSimState = null;
         if (chosen) {
           handleChoice(node, chosen);
         }
@@ -3592,325 +3684,12 @@
 
   function downloadResultCard() {
     const p = buildReportPayload();
-    const avatarEl = $("hud-avatar-img");
-    const hasAvatar = Boolean(avatarEl && avatarEl.complete && avatarEl.naturalWidth > 0);
-
-    function drawRoundRect(ctx, x, y, w, h, r) {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + w - r, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-      ctx.lineTo(x + w, y + h - r);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      ctx.lineTo(x + r, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y);
-      ctx.closePath();
-    }
-
-    function wrapCanvasLines(ctx, text, maxWidth) {
-      const lines = [];
-      const noStartPunct = new Set(["，", "。", "、", "；", "：", "！", "？", "）", "」", "』", ")", ",", ".", ";"]);
-      let line = "";
-      for (const ch of String(text || "")) {
-        const test = line + ch;
-        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
-          if (noStartPunct.has(ch)) {
-            lines.push(test);
-            line = "";
-          } else {
-            lines.push(line);
-            line = ch;
-          }
-        } else {
-          line = test;
-        }
-      }
-      if (line) lines.push(line);
-      return lines;
-    }
-
-    function renderCardToDataUrl(includeAvatar) {
-      const canvas = document.createElement("canvas");
-      canvas.width = 980;
-      canvas.height = 580;
-      const ctx = canvas.getContext("2d");
-
-      // 宣紙底色與水墨雙框
-      const grad = ctx.createLinearGradient(0, 0, 0, 580);
-      grad.addColorStop(0, "#f7f0e3");
-      grad.addColorStop(1, "#e3d5bd");
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 980, 580);
-
-      ctx.strokeStyle = "#2b2520";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(18, 18, 944, 544);
-      ctx.strokeStyle = "rgba(178,42,36,0.45)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(30, 30, 920, 520);
-
-      // 主角執勤頭像圓框（http/https 直接繪頭像；file:// 若遇安全限制自動改繪古銅姓氏圓徽）
-      const avX = 52;
-      const avY = 50;
-      const avSize = 80;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(avX + avSize / 2, avY + avSize / 2, avSize / 2, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
-      if (includeAvatar && hasAvatar) {
-        ctx.drawImage(avatarEl, avX, avY, avSize, avSize);
-      } else {
-        ctx.fillStyle = "#241f1b";
-        ctx.fillRect(avX, avY, avSize, avSize);
-        ctx.fillStyle = "#f2cf7e";
-        ctx.font = "bold 36px serif";
-        ctx.textAlign = "center";
-        ctx.fillText((p.playerName || "返").slice(0, 1), avX + avSize / 2, avY + 52);
-      }
-      ctx.restore();
-      ctx.strokeStyle = "#b98a32";
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.arc(avX + avSize / 2, avY + avSize / 2, avSize / 2, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // 左欄標題與學員資訊
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#7e1915";
-      ctx.font = "bold 18px sans-serif";
-      ctx.fillText(`${CFG.appTitle}｜${CFG.appSubtitleEn}`, 148, 74);
-
-      ctx.fillStyle = "#1c1815";
-      ctx.font = "bold 27px serif";
-      ctx.fillText(p.endingTitle, 148, 118, 410);
-
-      ctx.fillStyle = "#4d4339";
-      ctx.font = "bold 17.5px sans-serif";
-      ctx.fillText(`代號：${p.playerName}  ｜  ${p.roleLabel}  ｜  ${p.passModeShort}`, 52, 168, 500);
-      ctx.font = "15.5px sans-serif";
-      ctx.fillText(`卷宗：${p.caseAndEvent}`, 52, 200, 500);
-
-      // 左欄分隔線
-      ctx.strokeStyle = "rgba(43,37,32,0.26)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(52, 220);
-      ctx.lineTo(548, 220);
-      ctx.stroke();
-
-      // 個人防護／安全檢核（依項目兩兩分行，絕不從字詞中間切斷）
-      ctx.fillStyle = "#7e1915";
-      ctx.font = "bold 16px sans-serif";
-      ctx.fillText(`${p.ppeSectionTitle || "個人防護著裝"}：`, 52, 250);
-      ctx.fillStyle = "#241f1b";
-      ctx.font = "15.5px sans-serif";
-      const ppeItems = p.ppeSummary.split(" / ");
-      const ppeLine1 = ppeItems.slice(0, 2).join("　｜　");
-      const ppeLine2 = ppeItems.slice(2).join("　｜　");
-      if (ppeLine1) ctx.fillText(ppeLine1, 52, 276, 500);
-      if (ppeLine2) ctx.fillText(ppeLine2, 52, 302, 500);
-
-      // 復盤紀錄（依真實像素寬度逐筆換行，絕不硬切斷詞與出現斷裂分號）
-      ctx.fillStyle = "#7e1915";
-      ctx.font = "bold 16px sans-serif";
-      ctx.fillText("下趟上車提醒：", 52, 342);
-      ctx.fillStyle = "#2b2520";
-      ctx.font = "14.5px sans-serif";
-      const items = Array.isArray(p.mistakesList) && p.mistakesList.length ? p.mistakesList : ["這趟沒踩雷——該慢的時候慢下來、該撤的時候沒逞強，保持這個節奏就對了。"];
-      const allLines = [];
-      items.forEach((entry) => {
-        const prefix = items.length > 1 || (p.mistakesList && p.mistakesList.length) ? "• " : "";
-        const wrapped = wrapCanvasLines(ctx, prefix + entry, 496);
-        wrapped.forEach((ln) => allLines.push(ln));
-      });
-      const maxLines = 6;
-      const shown = allLines.slice(0, maxLines);
-      if (allLines.length > maxLines) {
-        shown[maxLines - 1] = shown[maxLines - 1].replace(/[，、。；：\s]*$/, "").slice(0, -1) + "…（其餘見網頁復盤）";
-      }
-      shown.forEach((ln, idx) => {
-        ctx.fillText(ln, 52, 368 + idx * 23);
-      });
-
-      // 底部出處（對齊《救護安全手冊》版權頁實際日期：2026 年 7 月初版）
-      ctx.fillStyle = "#6e6256";
-      ctx.font = "13px sans-serif";
-      const ed = CFG.handbookEdition || "2026 年 7 月初版";
-      ctx.fillText(`全部弟兄，平安回家｜內政部消防署《救護安全手冊》（${ed}）與參考教科書對應`, 52, 526, 500);
-
-      // 右側深墨底面板（五維正五邊形雷達圖＋獨立壓力警戒條）
-      drawRoundRect(ctx, 574, 48, 354, 484, 12);
-      ctx.fillStyle = "#1c1916";
-      ctx.fill();
-      ctx.strokeStyle = "#9b8157";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // 右上角朱紅小方印
-      ctx.fillStyle = "#b22a24";
-      ctx.fillRect(850, 60, 64, 64);
-      ctx.strokeStyle = "#f6efe2";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(855, 65, 54, 54);
-      ctx.fillStyle = "#f6efe2";
-      ctx.font = "bold 20px serif";
-      ctx.textAlign = "center";
-      ctx.fillText("活著", 882, 88);
-      ctx.fillText("返隊", 882, 114);
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#f2cf7e";
-      ctx.font = "bold 16px serif";
-      ctx.fillText("五維能力雷達圖", 594, 82);
-      ctx.fillStyle = "#b5aba0";
-      ctx.font = "12px sans-serif";
-      ctx.fillText("越往外撐開代表表現越穩健", 594, 102);
-
-      // 繪製正五邊形雷達圖（純 Canvas 向量，file:// 零限制）
-      const rcx = 751;
-      const rcy = 272;
-      const rR = 82;
-      const axes = p.axes || [];
-      const polar = (idx, pct) => {
-        const rad = ((-90 + idx * 72) * Math.PI) / 180;
-        const rr = rR * (pct / 100);
-        return [rcx + rr * Math.cos(rad), rcy + rr * Math.sin(rad)];
-      };
-
-      [20, 40, 60, 80, 100].forEach((lv) => {
-        ctx.beginPath();
-        axes.forEach((_, i) => {
-          const [x, y] = polar(i, lv);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.closePath();
-        ctx.strokeStyle = lv === 100 ? "#bfa474" : "rgba(217,198,165,0.24)";
-        ctx.lineWidth = lv === 100 ? 1.6 : 1;
-        ctx.stroke();
-      });
-
-      axes.forEach((_, i) => {
-        const [x, y] = polar(i, 100);
-        ctx.beginPath();
-        ctx.moveTo(rcx, rcy);
-        ctx.lineTo(x, y);
-        ctx.strokeStyle = "rgba(217,198,165,0.24)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      });
-
-      const avg = axes.reduce((s, a) => s + a.value, 0) / (axes.length || 1);
-      const isAlert = Boolean(p.endedViaBE || avg < 55);
-
-      ctx.beginPath();
-      axes.forEach((a, i) => {
-        const [x, y] = polar(i, Math.max(8, a.value));
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.closePath();
-      ctx.fillStyle = isAlert ? "rgba(229, 106, 92, 0.36)" : "rgba(116, 196, 126, 0.38)";
-      ctx.fill();
-      ctx.strokeStyle = isAlert ? "#f58c84" : "#f2cf7e";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-
-      axes.forEach((a, i) => {
-        const [x, y] = polar(i, Math.max(8, a.value));
-        const low = a.value < 50;
-        ctx.beginPath();
-        ctx.arc(x, y, low ? 5 : 4.2, 0, Math.PI * 2);
-        ctx.fillStyle = low ? "#f05d54" : "#f7e2a8";
-        ctx.fill();
-        ctx.strokeStyle = low ? "#fff5f4" : "#1c1916";
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      });
-
-      const cPos = [
-        { x: 751, y: 152 },
-        { x: 874, y: 236 },
-        { x: 832, y: 364 },
-        { x: 670, y: 364 },
-        { x: 628, y: 236 }
-      ];
-      axes.forEach((a, i) => {
-        const pos = cPos[i];
-        const g = getScoreGrade(a.value);
-        drawRoundRect(ctx, pos.x - 27, pos.y - 13, 20, 18, 4);
-        ctx.fillStyle = g.bg;
-        ctx.fill();
-        ctx.strokeStyle = g.stroke;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#18130e";
-        ctx.font = "bold 12px Georgia, serif";
-        ctx.fillText(g.letter, pos.x - 17, pos.y);
-
-        ctx.textAlign = "left";
-        ctx.fillStyle = a.value < 50 ? "#ff9e96" : "#fff8e8";
-        ctx.font = "bold 12.5px sans-serif";
-        ctx.fillText(String(a.value), pos.x - 2, pos.y);
-
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#efe4ce";
-        ctx.font = "bold 12.5px sans-serif";
-        ctx.fillText(a.label, pos.x, pos.y + 18);
-      });
-
-      // 右下方：獨立「壓力負荷」三段變色警示條（與 HUD 統一稱呼）
-      const sm = p.stressMeta || getStressMeta(p.stressVal);
-      const sLbl = getStatLabels().stress;
-      drawRoundRect(ctx, 594, 424, 314, 88, 8);
-      ctx.fillStyle = sm.tier === "high" ? "rgba(158, 36, 30, 0.32)" : "rgba(255, 255, 255, 0.05)";
-      ctx.fill();
-      ctx.strokeStyle = sm.color;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#f4ede0";
-      ctx.font = "bold 14px sans-serif";
-      ctx.fillText(`${sLbl}（${sm.fullTag}）`, 608, 449);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = sm.color;
-      ctx.font = "bold 15px sans-serif";
-      ctx.fillText(`${p.stressVal} / 100`, 894, 449);
-
-      drawRoundRect(ctx, 608, 462, 286, 12, 6);
-      ctx.fillStyle = "rgba(255,255,255,0.14)";
-      ctx.fill();
-      const fillW = Math.max(8, Math.round((286 * p.stressVal) / 100));
-      drawRoundRect(ctx, 608, 462, fillW, 12, 6);
-      ctx.fillStyle = sm.color;
-      ctx.fill();
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#bdb3a4";
-      ctx.font = "11.5px sans-serif";
-      ctx.fillText(`※ 越低越穩（上方「${getStatLabels().calm}」＝ 100 − ${sLbl}）`, 608, 497);
-
-      return canvas.toDataURL("image/png");
-    }
-
-    let dataUrl;
-    try {
-      dataUrl = renderCardToDataUrl(true);
-    } catch (_) {
-      dataUrl = renderCardToDataUrl(false);
-    }
-
-    const a = document.createElement("a");
-    a.download = `${CFG.appTitle}_結算卡_${p.playerName}.png`;
-    a.href = dataUrl;
-    a.click();
+    SUMMARY.downloadResultCard({
+      payload: p,
+      cfg: CFG,
+      statLabels: getStatLabels(),
+      avatarEl: $("hud-avatar-img")
+    });
     showReportToast("已下載 PNG 結算印章卡！");
   }
 
@@ -4036,6 +3815,8 @@
         actionSimState = null;
         triageSimState = null;
         tourniquetSimState = null;
+        sequenceBenchState = null;
+        drugManualSimState = null;
         if (ch.id === (activeCase.wheelNodeId || "node6_wheel")) {
           state.drawnEventId = null;
         }
@@ -4057,6 +3838,15 @@
       const card = document.createElement("article");
       card.className = "profile-card";
       card.dataset.profileId = p.id;
+      const unlockedGrowth = Array.isArray(p.growthNotes)
+        ? p.growthNotes.filter((g) => g && g.caseId && loadCodex(g.caseId).clearedTiers.length > 0)
+        : [];
+      const growthHtml = unlockedGrowth.length
+        ? `<div class="profile-growth-list">
+             <span class="profile-growth-title">出勤成長紀錄（隨通關解鎖）</span>
+             ${unlockedGrowth.map((g) => `<span>• ${escapeHtmlBasic(g.note)}</span>`).join("")}
+           </div>`
+        : "";
       card.innerHTML = `
         <div class="profile-portrait ${p.isAvatar ? "is-avatar" : ""}">
           <img alt="${p.name}" />
@@ -4069,6 +3859,7 @@
           <div class="profile-alias">${p.alias}</div>
           <p class="profile-desc"><strong>執勤定位：</strong>${p.duty}</p>
           <p class="profile-desc"><strong>團隊特質：</strong>${p.traits}</p>
+          ${growthHtml}
           <blockquote class="profile-quote">${p.quote}</blockquote>
         </div>
       `;
@@ -4114,7 +3905,16 @@
       methaneReported: true,
       keptVolunteerSafe: true,
       triageRedACorrect: true,
-      tourniquetPerfect: true
+      tourniquetPerfect: true,
+      doorInspected: true,
+      airborneProtected: true,
+      patientMaskedSafe: true,
+      cabinAirflowGood: true,
+      noAnchorEarly: true,
+      o2SwitchedBig: true,
+      drugManualCaught: true,
+      drugBackFlipped: true,
+      twoChallengeDone: true
     });
     state.stats.safety = 85;
     state.stats.control = 70;
@@ -4127,6 +3927,8 @@
     actionSimState = null;
     triageSimState = null;
     tourniquetSimState = null;
+    sequenceBenchState = null;
+    drugManualSimState = null;
     crisisUrgedNodes = {};
     prevStressTier = "mid";
 
@@ -4333,21 +4135,91 @@
     renderNightTalkStep();
   }
 
-  function renderCodexModal(targetCaseId) {
-    if (targetCaseId) codexViewCaseId = targetCaseId;
-    const viewCase = getCaseById(codexViewCaseId || activeCase.id);
-    codexViewCaseId = viewCase.id;
+  function renderCodexModal(targetCaseId, targetPart) {
+    if (targetCaseId) {
+      codexViewCaseId = targetCaseId;
+      codexViewPart = getPartForCaseId(targetCaseId);
+    }
+    if (targetPart) {
+      codexViewPart = targetPart;
+    }
+    const partCases = CASES.filter((c) => getPartForCaseId(c.id) === codexViewPart);
+    let viewCase = getCaseById(codexViewCaseId || activeCase.id);
+    if (partCases.length > 0 && !partCases.some((c) => c.id === viewCase.id)) {
+      viewCase = partCases[0];
+    }
+    codexViewCaseId = partCases.length > 0 ? viewCase.id : "";
+
+    const career = STORAGE.getSeriesCareerSummary(CFG.seriesCatalog, CASES);
+    const stampCellsHtml = career.items
+      .map((item) => {
+        const isCurrent = partCases.length > 0 && item.id === viewCase.id;
+        const cls = [
+          "career-stamp-cell",
+          item.cleared ? "is-cleared" : "",
+          !item.isPlayable ? "is-upcoming" : "",
+          isCurrent ? "is-active-view" : ""
+        ]
+          .filter(Boolean)
+          .join(" ");
+        const sealTxt = item.cleared ? "平安返隊" : item.isPlayable ? `第${item.num}卷` : `第${item.num}卷`;
+        const tagAttr = item.isPlayable ? `data-stamp-case="${item.id}"` : `disabled`;
+        return `<button type="button" class="${cls}" ${tagAttr} title="${escapeHtmlBasic(item.title)}">
+          <span class="career-stamp-seal">${sealTxt}</span>
+          <span class="career-stamp-name">${escapeHtmlBasic(item.shortTitle)}</span>
+        </button>`;
+      })
+      .join("");
+
+    const careerFootText = career.allCleared
+      ? "全十卷皆已平安返隊！全系列終章真結局條件已達成。"
+      : `全系列真結局解鎖條件：卷一～卷十皆達成一次「平安返隊」（目前已完成 ${career.clearedCount}/${career.totalVolumes} 卷，已上線 ${career.playableCount} 卷）。`;
+
+    const careerWallHtml = `
+      <section class="career-stamp-wall" aria-label="全系列十卷生涯印章牆">
+        <div class="career-wall-head">
+          <h4 class="career-wall-title">全系列生涯印章牆（卷一～卷十）</h4>
+          <span class="career-wall-stat">平安返隊 ${career.clearedCount} / ${career.totalVolumes} 卷</span>
+        </div>
+        <div class="career-stamp-grid">${stampCellsHtml}</div>
+        <p class="career-wall-foot">${careerFootText}</p>
+      </section>
+    `;
+
+    const parts = Array.isArray(CFG.seriesParts) && CFG.seriesParts.length
+      ? CFG.seriesParts
+      : [
+          { id: "part1", label: "基礎防線篇", rangeLabel: "卷一～五" },
+          { id: "part2", label: "進階終章篇", rangeLabel: "卷六～十" }
+        ];
+    const partSwitchHtml = `
+      <div class="part-switcher" role="tablist" aria-label="切換圖鑑篇幅">
+        ${parts
+          .map(
+            (pt) => `
+          <button type="button" class="part-tab-btn ${codexViewPart === pt.id ? "is-active" : ""}" data-codex-part="${pt.id}" role="tab" aria-selected="${codexViewPart === pt.id ? "true" : "false"}">
+            <span>${pt.label}</span>
+            <span class="part-tab-range">${pt.rangeLabel}</span>
+          </button>`
+          )
+          .join("")}
+      </div>
+    `;
+
+    const tabsHtml = partCases.length
+      ? partCases
+          .map(
+            (c) =>
+              `<button type="button" class="codex-tab-btn ${c.id === viewCase.id ? "is-active" : ""}" data-codex-case="${c.id}">${c.volumeTag}《${c.shortTitle}》</button>`
+          )
+          .join("")
+      : `<div class="modal-desc" style="margin:4px 0;">進階終章篇（卷六～卷十）將於後續里程碑依序上線；上線後即可於此查閱各卷突發事件、Near-Miss 與復盤圖鑑。</div>`;
 
     const codex = loadCodex(viewCase.id);
     const totalBE = Object.keys(viewCase.badEndings).length;
     const totalEvents = viewCase.wheelEvents.length;
     const canReplayEvents = codex.clearedTiers.length > 0 || Boolean(instructor.unlocked);
     const chCodeMap = { A: "CH-01", B: "CH-02", C: "CH-03", D: "CH-04" };
-
-    const tabsHtml = CASES.map(
-      (c) =>
-        `<button type="button" class="codex-tab-btn ${c.id === viewCase.id ? "is-active" : ""}" data-codex-case="${c.id}">${c.volumeTag}《${c.shortTitle}》</button>`
-    ).join("");
 
     const replayBarHtml = canReplayEvents
       ? `<div class="codex-replay-bar">
@@ -4413,8 +4285,8 @@
       </div>`
       : "";
 
-    $("codex-content").innerHTML = `
-      <div class="codex-vol-tabs" role="tablist" aria-label="選擇檢視卷次圖鑑">${tabsHtml}</div>
+    const detailBodyHtml = partCases.length
+      ? `
       <div class="codex-group">
         <h4>${viewCase.title}｜累計完成：${codex.runs} 次｜${codex.clearedTiers.includes("emt") ? "已通關 警消(EMT)" : "未通關 警消(EMT)"} ／ ${codex.clearedTiers.includes("volunteer") ? "已通關 救護協勤" : "未通關 救護協勤"}</h4>
       </div>
@@ -4435,8 +4307,29 @@
       <div class="codex-group">
         <h4>事故結局（BE）復盤圖鑑（${codex.beIds.length} / ${totalBE}）</h4>
         <div class="codex-grid">${beCards}</div>
-      </div>
+      </div>`
+      : "";
+
+    $("codex-content").innerHTML = `
+      ${careerWallHtml}
+      ${partSwitchHtml}
+      <div class="codex-vol-tabs" role="tablist" aria-label="選擇檢視卷次圖鑑">${tabsHtml}</div>
+      ${detailBodyHtml}
     `;
+
+    $("codex-content").querySelectorAll("[data-stamp-case]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        renderCodexModal(btn.dataset.stampCase);
+      });
+    });
+
+    $("codex-content").querySelectorAll("[data-codex-part]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextPart = btn.dataset.codexPart;
+        const firstInPart = CASES.find((c) => getPartForCaseId(c.id) === nextPart);
+        renderCodexModal(firstInPart ? firstInPart.id : null, nextPart);
+      });
+    });
 
     $("codex-content").querySelectorAll(".codex-tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -4458,7 +4351,14 @@
 
     const resetBtn = $("btn-reset-codex");
     if (resetBtn) {
-      resetBtn.textContent = `清除${viewCase.volumeTag}圖鑑紀錄`;
+      if (partCases.length > 0) {
+        resetBtn.classList.remove("hidden");
+        resetBtn.disabled = false;
+        resetBtn.textContent = `清除${viewCase.volumeTag}圖鑑紀錄`;
+      } else {
+        resetBtn.classList.add("hidden");
+        resetBtn.disabled = true;
+      }
     }
   }
 
@@ -4751,21 +4651,53 @@
       });
     }
 
+    function resumeFromSavedState(saved) {
+      if (!saved || !saved.caseId) return false;
+      const targetCase = CASES.find((c) => c.id === saved.caseId);
+      if (!targetCase) return false;
+      if (saved.nodeId !== "ending_evaluation" && (!targetCase.nodes || !targetCase.nodes[saved.nodeId])) {
+        clearSavedGame(saved.caseId);
+        renderTitleScreen();
+        return false;
+      }
+      selectActiveCase(saved.caseId, true);
+      state = saved;
+      prevPpeSnapshot = Object.assign({}, state.ppe || {});
+      sceneInspectStep = "inspect";
+      o2SimState = null;
+      actionSimState = null;
+      triageSimState = null;
+      tourniquetSimState = null;
+      sequenceBenchState = null;
+      drugManualSimState = null;
+      crisisUrgedNodes = {};
+      prevStressTier = getStressMeta(state.stats ? state.stats.stress : 0).tier;
+      if (AUDIO) {
+        AUDIO.unlock();
+        AUDIO.playSfx("select");
+      }
+      if (state.activeBE && targetCase.badEndings && targetCase.badEndings[state.activeBE]) {
+        triggerBadEnding(state.activeBE);
+        return true;
+      }
+      state.activeBE = null;
+      showScreen("play");
+      renderCurrentNode();
+      return true;
+    }
+
     if ($("btn-title-resume")) {
       $("btn-title-resume").addEventListener("click", () => {
         const cid = $("btn-title-resume").dataset.caseId || activeCase.id;
         const saved = loadSavedGame(cid);
         if (!saved) return;
-        if (AUDIO) AUDIO.playSfx("select");
-        selectActiveCase(saved.caseId, true);
-        state = saved;
-        showScreen("play");
-        renderCurrentNode();
+        resumeFromSavedState(saved);
       });
     }
     if ($("btn-title-volumes")) {
       $("btn-title-volumes").addEventListener("click", () => {
         if (AUDIO) AUDIO.playSfx("select");
+        autoPickLaunchPart();
         renderVolumeListInModal();
         renderLaunchModalContent();
         openModal("modal-launch");
@@ -4799,6 +4731,15 @@
         openModal("modal-audio");
       });
     }
+    if ($("btn-title-drug-manual")) {
+      $("btn-title-drug-manual").addEventListener("click", () => {
+        if (AUDIO) AUDIO.playSfx("select");
+        if (window.EMS_SIMS_V6_10 && window.EMS_SIMS_V6_10.renderDrugManualBrowser) {
+          window.EMS_SIMS_V6_10.renderDrugManualBrowser($("dm-browser-mount"), "red", "red_4_ntg");
+        }
+        openModal("modal-drug-manual");
+      });
+    }
     if ($("btn-title-instructor")) {
       $("btn-title-instructor").addEventListener("click", () => {
         renderInstructorModal();
@@ -4811,6 +4752,7 @@
 
     // 開始新局（關閉出勤抽屜並自動記憶執勤代號）
     $("btn-start-game").addEventListener("click", () => {
+      if ($("btn-start-game").disabled || getPlayableCasesInPart(activeLaunchPart).length === 0) return;
       const roleObj = activeCase.roles.find((r) => r.id === selectedTitleRoleId) || activeCase.roles[0];
       const nameVal = $("input-player-name").value;
       persistPlayerName(nameVal);
@@ -4822,6 +4764,8 @@
       actionSimState = null;
       triageSimState = null;
       tourniquetSimState = null;
+      sequenceBenchState = null;
+      drugManualSimState = null;
       crisisUrgedNodes = {};
       prevStressTier = "low";
       saveGameSnapshot();
@@ -4841,10 +4785,7 @@
       const saved = loadSavedGame(activeCase.id);
       if (!saved) return;
       closeModal("modal-launch");
-      selectActiveCase(saved.caseId, true);
-      state = saved;
-      showScreen("play");
-      renderCurrentNode();
+      resumeFromSavedState(saved);
     });
 
     // 首頁頂部一鍵續玩按鈕
@@ -4854,10 +4795,7 @@
         const cid = quickResumeBtn.dataset.caseId || activeCase.id;
         const saved = loadSavedGame(cid);
         if (!saved) return;
-        selectActiveCase(saved.caseId, true);
-        state = saved;
-        showScreen("play");
-        renderCurrentNode();
+        resumeFromSavedState(saved);
       });
     }
 
@@ -4868,7 +4806,8 @@
       nameInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          $("btn-start-game").click();
+          const startBtn = $("btn-start-game");
+          if (startBtn && !startBtn.disabled) startBtn.click();
         }
       });
     }
@@ -4992,7 +4931,10 @@
     });
 
     $("btn-reset-codex").addEventListener("click", () => {
-      const viewCase = getCaseById(codexViewCaseId || activeCase.id);
+      const partCases = CASES.filter((c) => getPartForCaseId(c.id) === codexViewPart);
+      if (partCases.length === 0) return;
+      const viewCase = partCases.find((c) => c.id === codexViewCaseId) || partCases[0];
+      codexViewCaseId = viewCase.id;
       if ($("confirm-reset-msg")) {
         $("confirm-reset-msg").textContent = `確定要清除【${viewCase.volumeTag}《${viewCase.shortTitle}》】在本機累積的突發事件、事故復盤與 Near-Miss 印章紀錄嗎？清除後無法復原。`;
       }
@@ -5001,9 +4943,14 @@
 
     if ($("btn-confirm-reset-ok")) {
       $("btn-confirm-reset-ok").addEventListener("click", () => {
-        clearCodexForCase(codexViewCaseId || activeCase.id);
+        const partCases = CASES.filter((c) => getPartForCaseId(c.id) === codexViewPart);
+        if (partCases.length === 0 || !codexViewCaseId) {
+          closeModal("modal-confirm-reset");
+          return;
+        }
+        clearCodexForCase(codexViewCaseId);
         closeModal("modal-confirm-reset");
-        renderCodexModal(codexViewCaseId || activeCase.id);
+        renderCodexModal(codexViewCaseId);
         if (!$("screen-title").classList.contains("hidden")) {
           renderTitleScreen();
         }
@@ -5026,6 +4973,7 @@
     document.addEventListener("keydown", (e) => {
       if (document.querySelector(".modal-backdrop:not(.hidden)")) return;
       if ($("screen-play").classList.contains("hidden")) return;
+      if ($("choices-container") && $("choices-container").classList.contains("hidden")) return;
       if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       const curNode = state && activeCase && activeCase.nodes ? activeCase.nodes[state.nodeId] : null;
       if (curNode && curNode.type === "triage_sim" && !state.pendingResponse) return;

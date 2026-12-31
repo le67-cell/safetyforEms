@@ -1,0 +1,709 @@
+/* =========================================================================
+   活著返隊｜All Buddies Come Back Home!
+   《分隊隨身藥物使用手冊》實機核對台與課後常駐查閱樣式（M2 隔離樣式）
+   - 桌機：左現場實景觀察 ＋ 右四色頁籤正反 8 步驟手冊
+   - 手機 390×664：頂部雙頁籤切換 [現場實景觀察]｜[翻開藥物手冊]，零水平溢位
+   ========================================================================= */
+
+.dm-sim-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dm-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(15, 21, 30, 0.9);
+  border: 1px solid rgba(212, 184, 132, 0.3);
+}
+
+.dm-top-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #efe2c8;
+}
+
+.dm-current-proposed {
+  font-size: 0.8rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(164, 54, 44, 0.25);
+  border: 1px solid rgba(226, 118, 102, 0.52);
+  color: #ffd7cf;
+  white-space: nowrap;
+}
+
+/* 三步驟操作流程進度條（純介面操作進度，零答案劇透） */
+.dm-step-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.dm-step-pill {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(18, 24, 34, 0.86);
+  border: 1px solid rgba(212, 184, 132, 0.24);
+  color: #cbbda6;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dm-step-pill.is-done {
+  background: rgba(38, 72, 54, 0.42);
+  border-color: rgba(132, 206, 162, 0.55);
+  color: #e4f7ea;
+}
+
+/* 手機端雙分頁切換（桌機隱藏） */
+.dm-mobile-tabs {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dm-mob-tab-btn {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(212, 184, 132, 0.32);
+  background: rgba(19, 25, 36, 0.88);
+  color: #cfc5b0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dm-mob-tab-btn.is-active {
+  background: rgba(176, 54, 44, 0.28);
+  border-color: rgba(235, 198, 130, 0.78);
+  color: #fff3da;
+}
+
+/* 桌機左右雙欄主舞台 */
+.dm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: 10px;
+  align-items: start;
+}
+
+/* 左欄：實景觀察照片與線索條 */
+.dm-scene-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.dm-photo-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 184, 132, 0.34);
+  background: #0d121a;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dm-photo-frame .photo-sim-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dm-hit-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.dm-scene-hit {
+  position: absolute;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+  touch-action: manipulation;
+}
+
+.dm-scene-hit:hover,
+.dm-scene-hit:focus-visible {
+  border-color: rgba(238, 217, 178, 0.68);
+  background: rgba(238, 217, 178, 0.08);
+  outline: none;
+}
+
+.dm-scene-hit.is-checked {
+  border-color: rgba(164, 202, 178, 0.56);
+  background: rgba(74, 126, 98, 0.08);
+}
+
+.dm-scene-hit.is-last {
+  border-color: #e6c68b;
+  background: rgba(230, 198, 139, 0.14);
+}
+
+.dm-scene-hit.is-inst-hint {
+  border: 1.5px dashed rgba(242, 198, 109, 0.85);
+  background: rgba(242, 198, 109, 0.09);
+}
+
+.dm-hit-badge {
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(16, 25, 34, 0.9);
+  border: 1px solid rgba(176, 206, 186, 0.65);
+  color: #e4f2e8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dm-obs-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(18, 25, 36, 0.88);
+  border: 1px solid rgba(212, 184, 132, 0.28);
+  color: #e6ddc9;
+  font-size: 0.83rem;
+  line-height: 1.46;
+  min-height: 54px;
+}
+
+.dm-obs-box.is-clue {
+  border-color: rgba(235, 192, 114, 0.55);
+  background: rgba(34, 28, 20, 0.9);
+}
+
+/* 右欄：四色頁籤《分隊隨身藥物使用手冊》本體 */
+.dm-book-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 11px;
+  background: linear-gradient(160deg, rgba(28, 33, 44, 0.96), rgba(18, 22, 30, 0.98));
+  border: 1px solid rgba(212, 184, 132, 0.38);
+}
+
+/* 四色頁籤列（紅・心臟 / 藍・創傷 / 黑・心肺停止 / 綠・其他） */
+.dm-color-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.dm-color-tab {
+  padding: 6px 4px;
+  border-radius: 7px 7px 3px 3px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(20, 24, 32, 0.85);
+  color: #d6cec0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  border-top: 3px solid var(--tab-color, #888);
+  transition: transform 0.12s ease, background-color 0.16s ease, color 0.16s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dm-color-tab.is-active {
+  background: color-mix(in srgb, var(--tab-color, #888) 32%, #181e28);
+  border-color: var(--tab-color, #d4b884);
+  color: #fffaf0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* 橫向滑動藥品膠囊列（防綠籤 9 藥折行爆版） */
+.dm-drug-strip {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 2px 1px 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dm-drug-pill {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 184, 132, 0.28);
+  background: rgba(15, 20, 29, 0.86);
+  color: #d6cebe;
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dm-drug-pill.is-active {
+  background: color-mix(in srgb, var(--tab-color, #b73832) 34%, #222836);
+  border-color: #f0d39a;
+  color: #fff8ea;
+}
+
+.dm-drug-pill.is-flipped::after {
+  content: " ✓";
+  color: #9be0b0;
+  font-weight: 700;
+}
+
+/* 宣紙手冊內頁卡（正面 1-4 / 背面 5-8） */
+.dm-card {
+  position: relative;
+  border-radius: 9px;
+  padding: 10px 11px;
+  background: linear-gradient(175deg, #f5eedf 0%, #ece2cd 100%);
+  color: #1f1b16;
+  border: 1.5px solid rgba(118, 92, 54, 0.45);
+  border-left: 5px solid var(--tab-color, #b73832);
+  box-shadow: inset 0 0 18px rgba(120, 92, 52, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 256px;
+  overflow: hidden;
+}
+
+/* 極淡背景「返」印章浮水印（去機關化） */
+.dm-card::before {
+  content: "返";
+  position: absolute;
+  right: 10px;
+  bottom: 24px;
+  font-size: 4.2rem;
+  font-weight: 900;
+  color: rgba(128, 86, 48, 0.06);
+  pointer-events: none;
+  line-height: 1;
+}
+
+.dm-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid rgba(92, 72, 46, 0.24);
+  padding-bottom: 6px;
+}
+
+.dm-drug-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dm-drug-name {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #1d1812;
+  line-height: 1.25;
+}
+
+.dm-drug-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  font-size: 0.78rem;
+  color: #544634;
+  font-weight: 600;
+}
+
+/* 步驟 1：身分權限燈號（T2 / TP / TPS） */
+.dm-role-lamps {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.dm-lamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  border: 1px solid #aba296;
+  background: #d5cfc4;
+  color: #7b7368;
+}
+
+.dm-lamp.is-on {
+  background: var(--tab-color, #b73832);
+  border-color: rgba(0, 0, 0, 0.25);
+  color: #fff;
+}
+
+.dm-side-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(34, 30, 24, 0.1);
+  color: #3a3023;
+}
+
+/* 步驟 2：外觀 SVG ＋ 規格用途 */
+.dm-front-mid {
+  display: grid;
+  grid-template-columns: 106px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.dm-svg-box {
+  background: rgba(255, 252, 245, 0.78);
+  border: 1px solid rgba(112, 92, 62, 0.26);
+  border-radius: 7px;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dm-container-svg {
+  width: 98px;
+  height: 72px;
+  display: block;
+}
+
+.dm-meta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.79rem;
+  line-height: 1.4;
+  color: #2c241b;
+}
+
+.dm-step-tag {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(35, 30, 24, 0.12);
+  color: #2b2319;
+  font-size: 0.71rem;
+  font-weight: 800;
+  margin-right: 4px;
+}
+
+/* 步驟 3：大色塊禁忌症警示區 */
+.dm-contra-box {
+  background: rgba(183, 46, 38, 0.12);
+  border: 1.5px solid rgba(183, 46, 38, 0.65);
+  border-radius: 7px;
+  padding: 6px 8px;
+}
+
+.dm-contra-title {
+  font-size: 0.77rem;
+  font-weight: 800;
+  color: #9e1f19;
+  margin-bottom: 3px;
+}
+
+.dm-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 0.77rem;
+  line-height: 1.4;
+  color: #2b1d1a;
+}
+
+.dm-list li + li {
+  margin-top: 2px;
+}
+
+/* 背面步驟 5–8 區塊 */
+.dm-back-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dm-back-sec {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(255, 252, 244, 0.66);
+  border: 1px solid rgba(112, 92, 62, 0.22);
+  font-size: 0.78rem;
+  line-height: 1.42;
+  color: #241e16;
+}
+
+.dm-back-sec.is-dosage {
+  background: rgba(44, 107, 158, 0.1);
+  border-color: rgba(44, 107, 158, 0.42);
+}
+
+.dm-back-sec strong {
+  color: #19140e;
+}
+
+.dm-role-note {
+  font-size: 0.72rem;
+  color: #5b4d3c;
+  line-height: 1.35;
+}
+
+/* 步驟 4 / 翻頁控制列 */
+.dm-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(92, 72, 46, 0.28);
+}
+
+.dm-flip-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid var(--tab-color, #b73832);
+  background: var(--tab-color, #b73832);
+  color: #fffaf0;
+  font-size: 0.81rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dm-flip-btn.is-back-state {
+  background: #2c3545;
+  border-color: #2c3545;
+}
+
+.dm-flip-btn.is-nudge-flip {
+  box-shadow: 0 0 0 2px #f6d38b, 0 0 14px rgba(246, 211, 139, 0.65);
+}
+
+.dm-disclaimer {
+  font-size: 0.68rem;
+  color: #6b5d4a;
+  line-height: 1.28;
+}
+
+/* 下方行動核定條（放行現行給藥 vs 喊停建議換藥） */
+.dm-decision-bar {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dm-decision-status {
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: rgba(18, 24, 34, 0.88);
+  border: 1px solid rgba(212, 184, 132, 0.28);
+  color: #e6ddc8;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.dm-guide-banner {
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  font-weight: 700;
+}
+
+.dm-guide-banner.is-info {
+  background: rgba(34, 58, 86, 0.92);
+  border: 1px solid rgba(146, 198, 242, 0.65);
+  color: #eef6ff;
+}
+
+.dm-guide-banner.is-warn {
+  background: rgba(108, 46, 28, 0.92);
+  border: 1px solid rgba(244, 186, 122, 0.72);
+  color: #fff3e0;
+}
+
+.dm-decision-btns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.dm-act-btn {
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.35;
+}
+
+.dm-act-btn.is-approve {
+  background: rgba(34, 42, 56, 0.92);
+  border: 1px solid rgba(212, 184, 132, 0.38);
+  color: #ece2cf;
+}
+
+.dm-act-btn.is-approve:hover {
+  border-color: rgba(235, 196, 128, 0.72);
+}
+
+.dm-act-btn.is-intervene {
+  background: linear-gradient(135deg, rgba(164, 42, 34, 0.92), rgba(124, 28, 24, 0.94));
+  border: 1px solid rgba(242, 194, 130, 0.65);
+  color: #fff8eb;
+}
+
+.dm-act-btn.is-intervene.is-guide-mode {
+  background: rgba(36, 56, 82, 0.92);
+  border: 1px dashed rgba(154, 206, 245, 0.72);
+  color: #ebf5ff;
+}
+
+.dm-act-btn.is-intervene.is-confirm-warn {
+  background: linear-gradient(135deg, rgba(142, 74, 24, 0.94), rgba(104, 48, 18, 0.96));
+  border: 1px solid rgba(248, 212, 132, 0.85);
+  color: #fff8e6;
+}
+
+.dm-act-btn.is-hold-only {
+  background: rgba(42, 74, 102, 0.9);
+  border: 1px solid rgba(154, 200, 232, 0.55);
+  color: #f0f7ff;
+}
+
+/* 課後常駐《分隊隨身藥物使用手冊》唯讀查閱彈窗 */
+.dm-modal-box {
+  max-width: 680px;
+}
+
+.dm-modal-intro {
+  margin: 0 0 8px;
+  font-size: 0.84rem;
+  color: #d6cebe;
+  line-height: 1.48;
+}
+
+/* 手機 390×664 單視窗適配 */
+@media (max-width: 780px) {
+  .dm-mobile-tabs {
+    display: grid;
+  }
+
+  .dm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dm-grid[data-mob-pane="scene"] .dm-book-pane {
+    display: none;
+  }
+
+  .dm-grid[data-mob-pane="book"] .dm-scene-pane {
+    display: none;
+  }
+
+  .dm-top-bar {
+    padding: 6px 9px;
+    gap: 5px;
+  }
+
+  .dm-top-title {
+    font-size: 0.82rem;
+  }
+
+  .dm-current-proposed {
+    font-size: 0.72rem;
+  }
+
+  .dm-step-strip {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr) minmax(0, 0.88fr);
+    gap: 4px;
+  }
+
+  .dm-step-pill {
+    font-size: 0.69rem;
+    padding: 4px 4px;
+    text-align: center;
+  }
+
+  .dm-mob-tab-btn {
+    font-size: 0.8rem;
+    padding: 7px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dm-color-tabs {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.34fr) minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .dm-color-tab {
+    font-size: 0.72rem;
+    padding: 6px 2px;
+    letter-spacing: -0.02em;
+  }
+
+  .dm-hit-badge {
+    font-size: 0.64rem;
+    padding: 1px 5px;
+  }
+
+  .dm-front-mid {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+
+  .dm-container-svg {
+    width: 82px;
+    height: 62px;
+  }
+
+  .dm-card {
+    padding: 8px 9px;
+    min-height: 220px;
+  }
+
+  .dm-decision-btns {
+    grid-template-columns: 1fr;
+  }
+
+  .dm-act-btn {
+    padding: 9px 10px;
+    font-size: 0.83rem;
+  }
+}

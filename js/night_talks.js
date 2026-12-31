@@ -719,5 +719,283 @@ window.NIGHT_TALKS = [
         text: "清晨的陽光照在擦得發亮的紅色救護車身上，手裡那杯熱豆漿暖進掌心。\n雨停了，這張值班桌旁，每個人都好好的。"
       }
     ]
+  },
+
+  {
+    id: "nt_06_warm_cups",
+    caseId: "case06_mist_cough",
+    volLabel: "第六卷幕間",
+    title: "等報告的那兩杯溫水",
+    subtitle: "凌晨清消與通報結束後・急診室外微霧長椅",
+    scene: "c3_er_ambulance_bay",
+    summary: "清晨微霧散開前，郝衝剛吞下第一顆預防性投藥坐在急診外長椅發愣；下大夜班換回深色便服外套的林芝薇遞來溫水，說出自己菜鳥第一年的眼淚，老顧也悄悄掏出那本準備帶上車的新小冊子。",
+    speakers: {
+      narrator: { name: "分隊夜話", title: "清晨 06:40・急診室外長椅" },
+      partner: { name: "郝衝", title: "同梯警消 EMT" },
+      nurse: { name: "林芝薇", title: "轄區急診室護理師（下班深色便服）" },
+      senior: { name: "顧安泉（老顧）", title: "資深 EMT-P 帶隊學長" }
+    },
+    steps: [
+      {
+        scene: "c3_er_ambulance_bay",
+        speaker: "narrator",
+        leftChar: null,
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt06_01",
+        text: "清晨六點四十分，急診室外頭的微霧還沒完全散開。\n救護車雙開尾門依然敞著通風，剛吞完第一顆預防性投藥的郝衝坐在走廊長椅上，低頭盯著左手食指那塊白色無菌敷料，少見地一整句話都沒說。"
+      },
+      {
+        scene: "c3_er_ambulance_bay",
+        speaker: "partner",
+        leftChar: "partner_shocked",
+        rightChar: "senior_calm",
+        activeSide: "left",
+        voiceId: "nt06_02",
+        text: "郝衝苦笑了一下，指頭輕輕摩挲著膝蓋。\n「欸，{{playerName}}……平時聽學長說針扎通報我都覺得離自己很遠，真的輪到自己吞下那顆藥、想到還要追蹤等報告，手到現在還是冰的。我剛才是不是超遜啊？」"
+      },
+      {
+        scene: "c3_er_ambulance_bay",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_shocked",
+        activeSide: "left",
+        voiceId: "nt06_03",
+        text: "自動門滑開，剛下大夜班、已經在更衣室換回深色日常便服外套的林芝薇走了出來，把兩杯溫開水塞進你們掌心。\n「哪裡遜了？我進急診第一年抽動脈血被針扎到，躲在更衣室眼淚直接用噴的，等報告那兩週連吃飯都沒味道。」"
+      },
+      {
+        scene: "c3_er_ambulance_bay",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_eager",
+        activeSide: "left",
+        voiceId: "nt06_04",
+        text: "她坐到長椅另一頭，語氣溫柔卻很篤定。\n「會怕一點都不丟臉，郝衝。真的有肩膀的是你剛剛沒硬拗私了、乖乖沖水、乖乖抽血吃藥。對了，三樓那位阿伯已經穩穩收進負壓病房了，來源檢驗結果一出來我馬上幫你們盯進度。」"
+      },
+      {
+        type: "choice",
+        scene: "c3_er_ambulance_bay",
+        speaker: "narrator",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_eager",
+        activeSide: "none",
+        voiceId: "nt06_c1",
+        prompt: "看著掌心那杯微微發燙的溫開水，又看看終於肯抬頭的郝衝，你想對他說——",
+        choices: [
+          {
+            label: "「這段追蹤期我陪你一起盯回診時間，下回清消誰再敢雙手回套針頭，我直接沒收他的飯糰。」",
+            replySteps: [
+              {
+                scene: "c3_er_ambulance_bay",
+                speaker: "partner",
+                leftChar: "c3_nurse_casual",
+                rightChar: "partner_eager",
+                activeSide: "right",
+                voiceId: "nt06_05a1",
+                text: "郝衝終於噗哧笑出來，舉起沒受傷那隻手發誓：「別動我飯糰啦！我發誓以後看到空針直接進黃盒，誰再手賤回套我先唸他十分鐘！」"
+              },
+              {
+                scene: "c3_er_ambulance_bay",
+                speaker: "senior",
+                leftChar: "senior_smile",
+                rightChar: "partner_eager",
+                activeSide: "left",
+                voiceId: "nt06_05a2",
+                text: "老顧靠著牆柱笑出聲：「這句話我幫你記在分隊白板上了，明天交班大家一起監督。」"
+              }
+            ]
+          },
+          {
+            label: "「今天換作是我手一急也可能出事，還好我們在現場互相喊停，沒讓誰自己吞下去。」",
+            replySteps: [
+              {
+                scene: "c3_er_ambulance_bay",
+                speaker: "partner",
+                leftChar: "c3_nurse_casual",
+                rightChar: "partner_eager",
+                activeSide: "right",
+                voiceId: "nt06_05b1",
+                text: "郝衝深深呼了一口氣，眼神重新亮起來：「謝啦 {{playerName}}，有你在旁邊按住我那一下，我現在真的安心多了。」"
+              },
+              {
+                scene: "c3_er_ambulance_bay",
+                speaker: "nurse",
+                leftChar: "c3_nurse_casual",
+                rightChar: "partner_eager",
+                activeSide: "left",
+                voiceId: "nt06_05b2",
+                text: "林芝薇微笑端起溫水碰碰你們的紙杯：「這才叫團隊嘛，一個人的手快，不如兩雙眼睛一起守住防線。」"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        scene: "c3_er_ambulance_bay",
+        speaker: "narrator",
+        leftChar: "senior_calm",
+        rightChar: "partner_eager",
+        activeSide: "none",
+        voiceId: "nt06_06",
+        text: "霧氣漸漸退去，天邊透出淡金色晨光。老顧收好單位通報回執，順手從胸前口袋摸出一本紅藍黑綠四色頁籤、邊角才剛壓平的新小冊子。"
+      },
+      {
+        scene: "c3_er_ambulance_bay",
+        speaker: "senior",
+        leftChar: "senior_smile",
+        rightChar: "partner_eager",
+        activeSide: "left",
+        voiceId: "nt06_07",
+        text: "老顧輕輕拍了拍那本藥物手冊，語氣一如往常沉穩。\n「今天這趟大家算又過了一道看不見的關卡。等下回分隊補完眠、下次上車前，我帶你們翻一翻這本新整理好的隨身藥物手冊——不只感控要防呆，緊急給藥更不能只靠人腦硬記。」"
+      },
+      {
+        scene: "c3_er_ambulance_bay",
+        speaker: "partner",
+        leftChar: "senior_smile",
+        rightChar: "partner_eager",
+        activeSide: "right",
+        voiceId: "nt06_08",
+        text: "郝衝站起來伸了個懶腰，語氣恢復平常的爽朗：「走啦！巷口二十四小時豆漿店這時間飯糰剛起鍋，今天我請客，芝薇妳剛下班也順路帶一杯熱豆漿回家睡覺！」"
+      },
+      {
+        scene: "c3_er_ambulance_bay",
+        speaker: "narrator",
+        leftChar: "c3_nurse_casual",
+        rightChar: "senior_smile",
+        activeSide: "none",
+        voiceId: "nt06_09",
+        text: "晨光落進剛通風完畢的救護車尾門，手裡那杯溫開水早已喝乾，心頭卻暖得踏實。\n門後的風險看不見，但只要彼此肯停下來、肯開口拉住，再暗的霧夜也能走回天亮。"
+      }
+    ]
+  },
+
+  {
+    id: "nt_07_dogeared_manual",
+    caseId: "case07_breath_page",
+    volLabel: "第七卷幕間",
+    title: "翻皺邊角的那本小冊子",
+    subtitle: "午後勤務結束後・黃昏分隊車庫值班桌",
+    scene: "c7_garage_nearmiss_desk",
+    summary: "夕陽照在車庫值班桌上，老顧慢慢壓平那本附有四色頁籤的《分隊隨身藥物使用手冊》捲角，坦然承認老鳥也會被疲憊鎖死；尾段手機亮起石頭學長膝蓋回診的簡訊，悄然揭開十年前往事的序幕。",
+    speakers: {
+      narrator: { name: "分隊夜話", title: "黃昏 17:45・分隊車庫值班桌" },
+      senior: { name: "顧安泉（老顧）", title: "資深 EMT-P 帶隊學長" },
+      nurse: { name: "林芝薇", title: "救護志工（排休深色便服＋反光背心）" },
+      partner: { name: "郝衝", title: "同梯警消 EMT" }
+    },
+    steps: [
+      {
+        scene: "c7_garage_nearmiss_desk",
+        speaker: "narrator",
+        leftChar: null,
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt07_01",
+        text: "傍晚五點四十五分，金橘色夕陽斜斜鋪滿敞開鐵捲門的車庫地面。\n剛送完那張非懲罰幾近錯誤通報表，值班桌上攤著那本紅藍黑綠四色頁籤已經微微翻捲的藥物手冊，旁邊兩杯熱茶還在冒著細煙。"
+      },
+      {
+        scene: "c7_garage_nearmiss_desk",
+        speaker: "senior",
+        leftChar: "senior_smile",
+        rightChar: "c3_nurse_vest",
+        activeSide: "left",
+        voiceId: "nt07_02",
+        text: "老顧用手掌慢慢把捲起來的綠頁籤壓平，難得笑得有點不好意思。\n「說真的，一開始分隊整理這本藥物手冊時，我心裡還偷偷想過『這不就考菜鳥背藥用的嗎，我跑十幾年閉著眼睛都會抽』。結果今天差點栽在自己嘴硬手上。」"
+      },
+      {
+        scene: "c7_garage_nearmiss_desk",
+        speaker: "nurse",
+        leftChar: "senior_smile",
+        rightChar: "c3_nurse_vest",
+        activeSide: "right",
+        voiceId: "nt07_03",
+        text: "穿著深色便服外套配反光背心的林芝薇端來熱茶笑著接話。\n「醫院急診學姊也最怕我們覺得『這支藥我很熟』就不核對！我剛問過院裡，阿伯血壓跟呼吸都穩下來轉進病房了，醫師還說還好你們現場把霧化攔掉。」"
+      },
+      {
+        scene: "c7_garage_nearmiss_desk",
+        speaker: "partner",
+        leftChar: "partner_eager",
+        rightChar: "senior_smile",
+        activeSide: "left",
+        voiceId: "nt07_04",
+        text: "郝衝捧著熱茶探頭過來翻了翻黑頁籤跟綠頁籤，吐了吐舌頭。\n「這本真的神，同款深棕色一毫克瓶子分兩個頁籤寫得一清二楚，不然光憑感覺抽真的會出大事！以後我開車前不只測壓力錶，連這本手冊都要確認有沒有放在急救包最上層！」"
+      },
+      {
+        type: "choice",
+        scene: "c7_garage_nearmiss_desk",
+        speaker: "narrator",
+        leftChar: "senior_calm",
+        rightChar: "c3_nurse_vest",
+        activeSide: "none",
+        voiceId: "nt07_c1",
+        prompt: "看著老顧把那本邊角微皺的藥物手冊推回你手邊，你想對他說——",
+        choices: [
+          {
+            label: "「老顧你肯在大家面前直接簽通報表、還叫我們照規矩喊停，這種學長才讓人真的敢開口。」",
+            replySteps: [
+              {
+                scene: "c7_garage_nearmiss_desk",
+                speaker: "senior",
+                leftChar: "senior_smile",
+                rightChar: "c3_nurse_vest",
+                activeSide: "left",
+                voiceId: "nt07_05a1",
+                text: "老顧爽朗拍了拍你肩膀：「嘴巴這麼會講，下回換你帶新人時也要記得——學弟妹敢對你喊第二次停，才是你教得最成功的時候。」"
+              }
+            ]
+          },
+          {
+            label: "「這本手冊以後每車留一本，不只救新人，今天證明它真的能救老鳥的命。」",
+            replySteps: [
+              {
+                scene: "c7_garage_nearmiss_desk",
+                speaker: "senior",
+                leftChar: "senior_smile",
+                rightChar: "partner_eager",
+                activeSide: "left",
+                voiceId: "nt07_05b1",
+                text: "老顧哈哈大笑點頭：「沒錯！這句話拿去當分隊標語剛剛好——不是考記憶力，是讓大家在累到快斷線的時候還有工具接住自己！」"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        scene: "c7_garage_nearmiss_desk",
+        speaker: "narrator",
+        leftChar: "senior_calm",
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt07_06",
+        text: "正說笑間，值班桌上老顧的手機突然「嗡、嗡」震動了兩下。螢幕跳出一則來自【石守正】的簡訊：「膝蓋積水抽完了，死小子別整天操心，巡車少偷懶。」"
+      },
+      {
+        scene: "c7_garage_nearmiss_desk",
+        speaker: "senior",
+        leftChar: "senior_serious",
+        rightChar: "partner_eager",
+        activeSide: "left",
+        voiceId: "nt07_07",
+        text: "老顧臉上的笑意靜靜收了起來，指腹停在手機螢幕上兩秒，才輕聲回了個「收到，早點休息」。\n他抬頭望向車庫外頭漸暗的晚霞，像是自言自語般吐出一句：「……石頭學長每次下雨天膝蓋就腫，嘴上卻永遠說沒事。」"
+      },
+      {
+        scene: "c7_garage_nearmiss_desk",
+        speaker: "partner",
+        leftChar: "senior_calm",
+        rightChar: "partner_eager",
+        activeSide: "right",
+        voiceId: "nt07_08",
+        text: "郝衝沒聽出那絲沉重，已經抓起車鑰匙準備交接：「老顧別想太多，石頭學長身體硬朗得很！晚點下班我繞去巷口二十四小時豆漿店多帶兩顆熱飯糰給大家補體力！」"
+      },
+      {
+        scene: "c7_garage_nearmiss_desk",
+        speaker: "narrator",
+        leftChar: "senior_calm",
+        rightChar: "c3_nurse_vest",
+        activeSide: "none",
+        voiceId: "nt07_09",
+        text: "天色完全沉了下來，車庫頂燈啪地亮起。\n你把翻皺邊角的藥物手冊小心塞回急救包夾層——總覺得老顧剛剛看著手機螢幕的那道眼神，藏著一段還沒說出口的十年前往事。"
+      }
+    ]
   }
 ];

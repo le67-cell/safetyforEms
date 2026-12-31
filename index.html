@@ -7,6 +7,9 @@
   <title>活著返隊｜All Buddies Come Back Home!</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23b22a24'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23f4ede0' stroke-width='2.5' stroke-opacity='0.7'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='700' text-anchor='middle' fill='%23f4ede0' font-family='serif'%3E返%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/sims_v6_10.css" />
+  <link rel="stylesheet" href="css/drug_manual.css" />
+  <link rel="stylesheet" href="css/finale_ui.css" />
 </head>
 <body>
   <div id="stress-vignette" class="stress-vignette" aria-hidden="true"></div>
@@ -174,6 +177,9 @@
             <button id="btn-title-instructor" class="cine-inst-pill" type="button" title="開啟課堂教官工具（需 PIN 碼）">
               <span>教官模式</span>
             </button>
+            <button id="btn-title-drug-manual" class="cine-inst-pill hidden" type="button" title="開啟《分隊隨身藥物使用手冊》全 18 藥查閱">
+              <span>藥物手冊</span>
+            </button>
             <span id="title-version-tag" class="cine-version-tag">v2.8.0・支援離線自學與課堂投影</span>
           </div>
         </div>
@@ -271,10 +277,10 @@
           <!-- 角色雙立繪層 -->
           <div id="stage-sprites" class="stage-sprites">
             <div id="sprite-left-wrap" class="sprite-slot sprite-left">
-              <img id="sprite-left" src="" alt="" />
+              <img id="sprite-left" alt="" />
             </div>
             <div id="sprite-right-wrap" class="sprite-slot sprite-right">
-              <img id="sprite-right" src="" alt="" />
+              <img id="sprite-right" alt="" />
             </div>
           </div>
 
@@ -853,6 +859,7 @@
         <div class="launch-integrated-body">
           <div class="launch-vol-col">
             <div class="field-label launch-vol-label">選擇演練卷宗（跨卷獨立存檔）</div>
+            <div id="launch-part-switcher" class="part-switcher" role="tablist" aria-label="切換卷宗篇幅"></div>
             <div id="volume-cards" class="volume-cards launch-volume-list" role="list" aria-label="選擇演練卷宗"></div>
           </div>
 
@@ -952,10 +959,10 @@
           <div class="nt-stage-vignette" aria-hidden="true"></div>
           <div class="nt-sprites">
             <div id="nt-sprite-left-wrap" class="nt-sprite-slot nt-sprite-left hidden">
-              <img id="nt-sprite-left" src="" alt="" />
+              <img id="nt-sprite-left" alt="" />
             </div>
             <div id="nt-sprite-right-wrap" class="nt-sprite-slot nt-sprite-right hidden">
-              <img id="nt-sprite-right" src="" alt="" />
+              <img id="nt-sprite-right" alt="" />
             </div>
           </div>
         </div>
@@ -970,19 +977,42 @@
         </div>
       </div>
     </div>
+    <!-- =========================================================
+         彈窗 12：課後常駐《分隊隨身藥物使用手冊》唯讀查閱（通關卷七或教官模式開放）
+         ========================================================= -->
+    <div id="modal-drug-manual" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dm-modal-title">
+      <div class="modal-box ink-panel dm-modal-box">
+        <div class="modal-head">
+          <h3 id="dm-modal-title" class="modal-title-inline">《分隊隨身藥物使用手冊》・全 18 藥課後複習</h3>
+          <button class="close-btn" data-close-modal="modal-drug-manual" type="button" aria-label="關閉">×</button>
+        </div>
+        <p class="dm-modal-intro">四色頁籤（紅・心臟／藍・創傷／黑・心肺停止／綠・其他）搭配正反 8 步驟核對，供通關複習與課堂雙重核對教學使用。</p>
+        <div id="dm-browser-mount"></div>
+        <div class="inst-footer">
+          <button class="primary-btn" data-close-modal="modal-drug-manual" type="button">關閉手冊</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- 免建置原生腳本依序載入（相容 file:// 雙擊離線與靜態網站） -->
+  <!-- 免建置原生腳本依序載入（相容 file:// 雙擊離線與靜態網站，純經典全域腳本） -->
   <script src="js/config.js"></script>
+  <script src="js/drug_manual_data.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/tactical_maps.js"></script>
+  <script src="js/arena25d.js"></script>
+  <script src="js/sim_core.js"></script>
+  <script src="js/sim_vol6_10.js"></script>
+  <script src="js/storage_codex.js"></script>
+  <script src="js/summary_card.js"></script>
   <script src="js/script_case01.js"></script>
   <script src="js/script_case02.js"></script>
   <script src="js/script_case03.js"></script>
   <script src="js/script_case04.js"></script>
   <script src="js/script_case05.js"></script>
+  <script src="js/script_case06.js"></script>
+  <script src="js/script_case07.js"></script>
   <script src="js/night_talks.js"></script>
-  <script src="js/tactical_maps.js"></script>
-  <script src="js/immersion.js"></script>
   <script src="js/engine.js"></script>
 </body>
 </html>

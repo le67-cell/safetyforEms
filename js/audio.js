@@ -755,7 +755,7 @@
       const stepMs =
         trackName === "tension"
           ? 420
-          : trackName === "victory"
+          : trackName === "victory" || trackName === "finale_dawn"
           ? 390
           : trackName === "nighttalk"
           ? 520
@@ -781,7 +781,7 @@
           if (bgmStep % 4 === 0) playSoftDrum(78, 42, now, 0.34, 0.22, bgmGain);
           if (bgmStep % 8 === 6) playSoftDrum(96, 54, now, 0.22, 0.12, bgmGain);
           if (note > 0) playPluck(note, now, 1.05, 0.11, bgmGain, 1250);
-        } else if (trackName === "victory") {
+        } else if (trackName === "victory" || trackName === "finale_dawn") {
           const note = VICTORY_MELODY[bgmStep % VICTORY_MELODY.length];
           if (note > 0) playPluck(note, now, 1.5, 0.15, bgmGain, 2100);
           if (bgmStep % 8 === 0) playPluck(146.83, now, 2.4, 0.13, bgmGain, 850);
@@ -804,7 +804,7 @@
         ? highStressFlag
           ? 760
           : 1050
-        : trackName === "victory"
+        : trackName === "victory" || trackName === "finale_dawn"
         ? 560
         : trackName === "nighttalk"
         ? 820
@@ -874,7 +874,7 @@
         if (bgmStep % 5 === 2) {
           playFilteredNoise(1500, 3.0, now + 0.32, 0.09, 0.024, bgmGain);
         }
-      } else if (trackName === "victory") {
+      } else if (trackName === "victory" || trackName === "finale_dawn") {
         // 清晨平安返隊：明亮舒心 G 大調暖鍵盤＋柔和木吉他撥弦（徹底告別陰沉小調）
         const barIdx = Math.floor(bgmStep / 4) % VICTORY_CHORDS.length;
         const beatInBar = bgmStep % 4;
@@ -1204,7 +1204,7 @@
       savePrefs();
     },
     setTrack: function (trackName) {
-      const valid = ["station", "tension", "victory", "nighttalk", "silence"].includes(trackName) ? trackName : "silence";
+      const valid = ["station", "tension", "victory", "nighttalk", "finale_dawn", "silence"].includes(trackName) ? trackName : "silence";
       const useCustom = shouldUseCustomFile(valid);
       const isAlreadyPlayingThis =
         currentTrack === valid &&

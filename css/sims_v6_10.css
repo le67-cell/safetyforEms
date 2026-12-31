@@ -1,0 +1,382 @@
+/* =========================================================================
+   活著返隊｜All Buddies Come Back Home!
+   進階終章篇（卷六～卷十）專屬隔離樣式
+   - STAGE_FX 閃回／火場濾鏡
+   - M1：renderSequenceBenchSim（實景無編號順序作業台，桌機＋手機 390×664 單視窗）
+   ========================================================================= */
+
+/* STAGE_FX：十年前泛黃回憶閃回（卷八幕一等泛用） */
+.stage-wrap[data-mood="flashback"] .stage-bg {
+  filter: sepia(0.42) contrast(1.06) brightness(0.92) saturate(0.76);
+  transition: filter 0.65s ease;
+}
+
+.stage-wrap[data-mood="flashback"] .stage-vignette {
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(218, 178, 112, 0.05) 35%,
+    rgba(38, 25, 13, 0.68) 100%
+  );
+}
+
+/* STAGE_FX：火場外圍高溫餘燼氛圍（卷八等泛用） */
+.stage-wrap[data-mood="fireground"] .stage-bg {
+  filter: contrast(1.08) saturate(1.12) brightness(0.94);
+  transition: filter 0.55s ease;
+}
+
+.stage-wrap[data-mood="fireground"] .stage-vignette {
+  background: radial-gradient(
+    ellipse at 32% 65%,
+    rgba(255, 128, 48, 0.06) 28%,
+    rgba(26, 12, 8, 0.72) 100%
+  );
+}
+
+body.reduced-motion .stage-wrap[data-mood="flashback"] .stage-bg,
+body.reduced-motion .stage-wrap[data-mood="fireground"] .stage-bg {
+  transition: none;
+}
+
+/* =========================================================================
+   M1：renderSequenceBenchSim（實景無編號順序作業台）
+   ========================================================================= */
+.seq-bench-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seq-bench-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: rgba(15, 20, 29, 0.88);
+  border: 1px solid rgba(212, 184, 132, 0.28);
+  border-radius: 10px;
+}
+
+.seq-bench-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #efe3cc;
+  letter-spacing: 0.03em;
+}
+
+.seq-submit-btn {
+  padding: 7px 14px;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.seq-submit-btn.is-confirm-zero {
+  border-color: rgba(235, 186, 102, 0.75);
+}
+
+.seq-bench-frame {
+  position: relative;
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 184, 132, 0.32);
+  background: #0d121a;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.seq-bench-frame .photo-sim-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.seq-hit-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+/* 零劇透熱區：平時完全透明無邊框，僅在懸停／選中／已完成時呈現中性水墨回饋 */
+.seq-hit {
+  position: absolute;
+  background: transparent;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  touch-action: manipulation;
+}
+
+.seq-hit:hover,
+.seq-hit:focus-visible {
+  border-color: rgba(238, 217, 178, 0.65);
+  background: rgba(238, 217, 178, 0.08);
+  outline: none;
+}
+
+.seq-hit.is-selected {
+  border-color: #e6c68b;
+  background: rgba(230, 198, 139, 0.16);
+  box-shadow: 0 0 0 2px rgba(230, 198, 139, 0.25);
+}
+
+.seq-hit.is-done {
+  border-color: rgba(164, 198, 176, 0.55);
+  background: rgba(88, 136, 108, 0.1);
+}
+
+/* 僅教官開啟「顯示提詞」時才浮現虛線輔助框 */
+.seq-hit.is-inst-hint {
+  border: 1.5px dashed rgba(242, 198, 109, 0.8);
+  background: rgba(242, 198, 109, 0.08);
+}
+
+.seq-hit.pill-bottom {
+  align-items: flex-end;
+}
+
+.seq-hit.pill-above {
+  overflow: visible;
+}
+
+.seq-done-pill {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(18, 28, 36, 0.9);
+  border: 1px solid rgba(176, 206, 186, 0.65);
+  color: #e4f2e8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.seq-done-pill.pill-bottom {
+  margin-top: 0;
+  margin-bottom: 3px;
+}
+
+.seq-done-pill.pill-above {
+  margin-top: -20px;
+}
+
+.seq-done-pill .ui-ico {
+  width: 11px;
+  height: 11px;
+}
+
+/* 下方互動面板 */
+.seq-panel-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seq-obs-strip {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: #e7decb;
+  background: rgba(20, 27, 38, 0.86);
+  border: 1px solid rgba(212, 184, 132, 0.28);
+}
+
+.seq-obs-strip.is-done {
+  border-color: rgba(154, 198, 168, 0.55);
+  background: rgba(22, 34, 32, 0.88);
+}
+
+.seq-action-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(24, 30, 42, 0.94);
+  border: 1px solid rgba(228, 196, 138, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seq-action-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.seq-action-title {
+  font-size: 0.94rem;
+  color: #f3dfb8;
+}
+
+.seq-action-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #d6cebe;
+}
+
+.seq-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.seq-action-btn {
+  padding: 9px 12px !important;
+  font-size: 0.88rem !important;
+}
+
+.seq-action-btn.is-picked {
+  opacity: 0.65;
+}
+
+.seq-queue-box {
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: rgba(14, 19, 28, 0.82);
+  border: 1px solid rgba(212, 184, 132, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.seq-queue-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.seq-queue-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #cbbda0;
+  letter-spacing: 0.04em;
+}
+
+.seq-queue-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.seq-mini-btn {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  min-height: 28px;
+}
+
+.seq-queue-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.seq-queue-empty {
+  font-size: 0.82rem;
+  color: #9e9686;
+}
+
+.seq-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(34, 43, 58, 0.92);
+  border: 1px solid rgba(212, 184, 132, 0.42);
+  color: #f0e4cc;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.seq-step-chip em {
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: rgba(212, 184, 132, 0.24);
+  color: #f6e1b2;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.seq-step-arrow {
+  color: #a99b82;
+  font-size: 0.78rem;
+}
+
+/* 手機 390×664 單視窗精簡排版 */
+@media (max-width: 640px) {
+  .seq-bench-bar {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+
+  .seq-bench-title {
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+
+  .seq-submit-btn {
+    padding: 6px 11px;
+    font-size: 0.8rem;
+    width: 100%;
+  }
+
+  .seq-done-pill {
+    font-size: 0.66rem;
+    padding: 1px 5px;
+  }
+
+  .seq-obs-strip {
+    padding: 7px 9px;
+    font-size: 0.82rem;
+  }
+
+  .seq-action-card {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .seq-action-title {
+    font-size: 0.86rem;
+  }
+
+  .seq-action-desc {
+    font-size: 0.8rem;
+  }
+
+  .seq-action-btn {
+    padding: 8px 10px !important;
+    font-size: 0.82rem !important;
+  }
+
+  .seq-step-chip {
+    font-size: 0.74rem;
+    padding: 2px 7px;
+  }
+}
