@@ -83,6 +83,7 @@
       confirmZero: false
     };
     const roleTier = opts.roleTier || "emt";
+    const isChecklist = cfg.mode === "checklist";
     const hotspots = Array.isArray(cfg.hotspots) ? cfg.hotspots : [];
     const reqStepKeys = Array.isArray(cfg.requiredStepKeys) ? cfg.requiredStepKeys : [];
     const SVG_CHECK = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
@@ -104,17 +105,25 @@
       return reqStepKeys.every((k) => done.has(k));
     }
 
-    function render() {
+    function render(scrollToCard) {
       const steps = Array.isArray(simState.steps) ? simState.steps : [];
       const doneKeys = getCompletedStepKeys();
       const doneHotspotIds = new Set(steps.map((s) => s.hotspotId));
+      const doneGroups = new Set(steps.map((s) => s.sharedGroup).filter(Boolean));
       const reqDoneCount = reqStepKeys.filter((k) => doneKeys.has(k)).length;
       const useAfterImg = Boolean(opts.afterSceneSrc && hasAllRequiredDone() && !steps.some((s) => s.isFatal));
       const activeSrc = useAfterImg ? opts.afterSceneSrc : opts.sceneSrc;
 
+      const countWord = isChecklist ? `已處理 ${steps.length} 項` : `已記錄 ${steps.length} 項處置`;
       const barTitle = opts.showHints
         ? `${cfg.bannerTitle || "實景處置作業台"}（教官提示：關鍵項目 ${reqDoneCount}/${reqStepKeys.length}）`
-        : `${cfg.bannerTitle || "實景處置作業台"}（已記錄 ${steps.length} 項處置）`;
+        : `${cfg.bannerTitle || "實景處置作業台"}（${countWord}）`;
+
+      const howToText =
+        pickRoleText(cfg, "howToLine", "") ||
+        (isChecklist
+          ? "操作方式：點擊圖片上的部位或器材 → 從下方選處置（不限順序）→ 完成後按右上送出"
+          : "操作方式：依你判斷的正確順序點擊圖片中器材 → 下方選步驟 → 完成後按右上送出");
 
       const ctaLabel = simState.confirmZero
         ? "尚未記錄任何處置，再點一次直接送出 →"
@@ -123,17 +132,18 @@
       const hitsHtml = hotspots
         .map((hs) => {
           const isSelected = simState.activeHotspotId === hs.id;
-          const isDone = doneHotspotIds.has(hs.id);
+          const isDone = doneHotspotIds.has(hs.id) || Boolean(hs.sharedGroup && doneGroups.has(hs.sharedGroup));
           const isHintTarget = Boolean(opts.showHints && hs.isKeyObject && !isDone);
           const pillPosCls = hs.pillPos ? ` pill-${hs.pillPos}` : "";
           const badge = isDone
             ? `<span class="seq-done-pill${pillPosCls}" aria-hidden="true">${SVG_CHECK}${escHtml(hs.doneTag || "已處理")}</span>`
-            : "";
+            : `<span class="seq-hover-tip${pillPosCls}" aria-hidden="true">${escHtml(hs.shortTitle || hs.title)}</span>`;
           return `
             <button type="button"
               class="seq-hit ${isSelected ? "is-selected" : ""} ${isDone ? "is-done" : ""}${isHintTarget ? " is-inst-hint" : ""}${pillPosCls}"
               data-seq-hotspot="${escHtml(hs.id)}"
               style="left:${hs.x}%; top:${hs.y}%; width:${hs.w}%; height:${hs.h}%;"
+              title="${escHtml(hs.title)}"
               aria-label="${escHtml(hs.title)}">
               ${badge}
             </button>
@@ -142,13 +152,14 @@
         .join("");
 
       stageEl.innerHTML = `
-        <div class="seq-bench-wrap">
+        <div class="seq-bench-wrap${isChecklist ? " is-checklist-mode" : ""}">
           <div class="seq-bench-bar">
             <span class="seq-bench-title">${escHtml(barTitle)}</span>
             <button type="button" class="primary-btn seq-submit-btn ${simState.confirmZero ? "is-confirm-zero" : ""}" id="btn-seq-submit">
               ${escHtml(ctaLabel)}
             </button>
           </div>
+          <div class="seq-howto-line">${escHtml(howToText)}</div>
           <div class="photo-sim-frame seq-bench-frame" id="seq-photo-frame">
             <img class="photo-sim-img" id="seq-photo-img" src="${escHtml(activeSrc)}" alt="${escHtml(cfg.sceneAlt || "實景作業台")}" draggable="false" />
             <div class="seq-hit-layer">${hitsHtml}</div>
@@ -169,7 +180,7 @@
         if (actions.length > 0) {
           const actBtnsHtml = actions
             .map((act) => {
-              const alreadyPicked = steps.some((s) => s.actionId === act.id);
+              const alreadyPicked = steps.some((s) => s.actionId === act.id || (act.stepKey && s.stepKey === act.stepKey));
               const hintHtml =
                 opts.showHints && act.instructorHint
                   ? `<div class="choice-hint">[教官提詞] ${escHtml(act.instructorHint)}</div>`
@@ -182,7 +193,7 @@
                   <span class="choice-cursor" aria-hidden="true">▸</span>
                   <div class="choice-main">
                     <span>${escHtml(pickRoleText(act, "label", act.label))}</span>
-                    ${alreadyPicked ? `<span class="choice-tag tag-done">已納入</span>` : ""}
+                    ${alreadyPicked ? `<span class="choice-tag tag-done">已完成</span>` : ""}
                   </div>
                   ${hintHtml}
                 </button>
@@ -213,9 +224,24 @@
         }
       }
 
+      const queueTitle = isChecklist
+        ? cfg.queueLabel || "已處理項目（不限先後順序）"
+        : cfg.queueLabel || "目前執行順序";
+
       const queueChipsHtml =
         steps.length === 0
-          ? `<span class="seq-queue-empty">尚未記錄處置步驟（點擊上方實景物件檢視並選擇操作）</span>`
+          ? `<span class="seq-queue-empty">${escHtml(
+              isChecklist
+                ? "尚未處理任何項目（直接點擊上方圖片中的部位或器材即可操作）"
+                : "尚未記錄處置步驟（點擊上方實景物件檢視並選擇操作）"
+            )}</span>`
+          : isChecklist
+          ? steps
+              .map(
+                (st) =>
+                  `<span class="seq-step-chip is-check-chip">${SVG_CHECK}${escHtml(st.shortLabel || st.label)}</span>`
+              )
+              .join("")
           : steps
               .map(
                 (st, idx) =>
@@ -231,10 +257,10 @@
           ${actionCardHtml}
           <div class="seq-queue-box">
             <div class="seq-queue-head">
-              <span class="seq-queue-label">目前執行順序</span>
+              <span class="seq-queue-label">${escHtml(queueTitle)}</span>
               <div class="seq-queue-ctrls">
-                <button type="button" class="ghost-btn seq-mini-btn" id="btn-seq-undo" ${steps.length === 0 ? "disabled" : ""}>退回一步</button>
-                <button type="button" class="ghost-btn seq-mini-btn" id="btn-seq-reset" ${steps.length === 0 ? "disabled" : ""}>重排</button>
+                <button type="button" class="ghost-btn seq-mini-btn" id="btn-seq-undo" ${steps.length === 0 ? "disabled" : ""}>${isChecklist ? "撤銷上項" : "退回一步"}</button>
+                <button type="button" class="ghost-btn seq-mini-btn" id="btn-seq-reset" ${steps.length === 0 ? "disabled" : ""}>${isChecklist ? "清空" : "重排"}</button>
               </div>
             </div>
             <div class="seq-queue-chips" id="seq-queue-chips">${queueChipsHtml}</div>
@@ -251,10 +277,10 @@
           if (!hs) return;
           simState.confirmZero = false;
           simState.activeHotspotId = hs.id;
-          simState.obsNote = `${hs.title}：${pickRoleText(hs, "observeNote", hs.observeNote || "請選擇要執行的操作。")}`;
+          simState.obsNote = `${hs.title}：${pickRoleText(hs, "observeNote", hs.observeNote || "請從下方選擇要執行的操作。")}`;
           simState.obsKind = "neutral";
           playSfx(Array.isArray(hs.actions) && hs.actions.length > 0 ? "select" : "hover");
-          render();
+          render(true);
         });
       });
 
@@ -292,13 +318,18 @@
           if (!Array.isArray(simState.steps)) simState.steps = [];
           if (simState.steps.some((s) => s.actionId === act.id)) return;
 
-          // 若同一物件互斥動作只能選一項（如互斥處置），先替換舊選項
-          if (activeHs.exclusiveAction) {
-            simState.steps = simState.steps.filter((s) => s.hotspotId !== activeHs.id);
+          // 若同一物件或雙向聯動群組（sharedGroup）互斥，先替換舊選項
+          if (activeHs.exclusiveAction || activeHs.sharedGroup) {
+            simState.steps = simState.steps.filter((s) => {
+              if (s.hotspotId === activeHs.id) return false;
+              if (activeHs.sharedGroup && s.sharedGroup === activeHs.sharedGroup) return false;
+              return true;
+            });
           }
 
           simState.steps.push({
             hotspotId: activeHs.id,
+            sharedGroup: activeHs.sharedGroup || null,
             actionId: act.id,
             stepKey: act.stepKey || act.id,
             label: pickRoleText(act, "label", act.label),
@@ -308,11 +339,11 @@
             isTrap: Boolean(act.isTrap),
             trapKey: act.trapKey || null
           });
-          simState.obsNote = pickRoleText(act, "feedback", `已記錄：${act.shortLabel || act.label}。`);
+          simState.obsNote = pickRoleText(act, "feedback", `已完成：${act.shortLabel || act.label}。`);
           simState.obsKind = "done";
           simState.activeHotspotId = null;
           playSfx("select");
-          render();
+          render(false);
         });
       });
 
@@ -323,7 +354,9 @@
           if (!Array.isArray(simState.steps) || simState.steps.length === 0) return;
           simState.confirmZero = false;
           const removed = simState.steps.pop();
-          simState.obsNote = `已退回「${removed.shortLabel || removed.label}」，可重新點擊實景物件調整順序。`;
+          simState.obsNote = isChecklist
+            ? `已撤銷「${removed.shortLabel || removed.label}」，可重新點擊上方部位或器材處置。`
+            : `已退回「${removed.shortLabel || removed.label}」，可重新點擊實景物件調整順序。`;
           simState.obsKind = "neutral";
           playSfx("hover");
           render();
@@ -338,7 +371,9 @@
           simState.confirmZero = false;
           simState.steps = [];
           simState.activeHotspotId = null;
-          simState.obsNote = "已清空作業順序，請重新點擊畫面中的實體器材依序處置。";
+          simState.obsNote = isChecklist
+            ? "已清空已處理項目，請重新點擊圖片中的部位或器材進行處置。"
+            : "已清空作業順序，請重新點擊畫面中的實體器材依序處置。";
           simState.obsKind = "neutral";
           playSfx("hover");
           render();
@@ -367,6 +402,13 @@
             });
           }
         });
+      }
+
+      if (scrollToCard) {
+        const cardEl = choicesEl.querySelector("#seq-action-card");
+        if (cardEl && typeof cardEl.scrollIntoView === "function") {
+          cardEl.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+        }
       }
     }
 
@@ -529,6 +571,7 @@
       obsKind: "neutral",
       confirmApprove: false,
       confirmUnflipped: false,
+      confirmHoldUnflipped: false,
       guideNote: "",
       guideKind: "info",
       wrongSwapAttempts: 0
@@ -551,6 +594,7 @@
     function clearPendingConfirms() {
       simState.confirmApprove = false;
       simState.confirmUnflipped = false;
+      simState.confirmHoldUnflipped = false;
     }
 
     function render() {
@@ -572,12 +616,13 @@
           const hintCls = opts.showHints && hs.isKeyClue && !isChecked ? " is-inst-hint" : "";
           const badge = isChecked
             ? `<span class="dm-hit-badge" aria-hidden="true">${escHtml(hs.doneTag || "已查")}</span>`
-            : "";
+            : `<span class="dm-hover-tip" aria-hidden="true">${escHtml(hs.shortTitle || hs.title)}</span>`;
           return `
             <button type="button"
               class="dm-scene-hit ${isChecked ? "is-checked" : ""} ${isLast ? "is-last" : ""}${hintCls}"
               data-dm-clue="${escHtml(hs.id)}"
               style="left:${hs.x}%; top:${hs.y}%; width:${hs.w}%; height:${hs.h}%;"
+              title="${escHtml(hs.title)}"
               aria-label="${escHtml(hs.title)}">
               ${badge}
             </button>
@@ -596,7 +641,7 @@
       const bookHtml = buildDrugBookHtml(simState, {
         showHints: opts.showHints,
         hintDrugId: cfg.recommendedDrugId,
-        nudgeFlip: Boolean(simState.confirmUnflipped && !curFlipped)
+        nudgeFlip: Boolean((simState.confirmUnflipped || simState.confirmHoldUnflipped) && !curFlipped)
       });
 
       const titleBar = opts.showHints
@@ -606,22 +651,35 @@
       const step1Done = simState.inspectedIds.length >= 1;
       const step2Done = cfg.hideSwapBtn ? true : !isOnProposed;
       const step3Done = curFlipped;
+      const step1Text = cfg.hideSwapBtn
+        ? `① 點左圖查徵象與紀錄（${simState.inspectedIds.length}）`
+        : `① 點左圖查徵象與藥袋（${simState.inspectedIds.length}）`;
       const step2Text = cfg.hideSwapBtn
-        ? `② ${curShortName}`
+        ? `② 看右冊【${curShortName}】禁忌`
         : isOnProposed
-        ? `② 選藥：原準備藥`
-        : `② 選藥：${curShortName}`;
+        ? `② 翻右冊核對／切換對症藥`
+        : `② 已切換：${curShortName}`;
+      const step3Text = step3Done
+        ? `③ 背面 5–8 步已翻 ✓`
+        : `③ 點右下角翻看背面 5–8 步`;
+
+      const dmHowTo =
+        pickRoleText(cfg, "howToLine", "") ||
+        (cfg.hideSwapBtn
+          ? "操作方式：先點左側圖片查病人徵象與點檢板 → 右側看完正反兩面禁忌 → 點最下方決定放行或喊停"
+          : "操作方式：先點左側圖片查徵象與藥袋 → 右側點色籤切換藥品並點右下翻背面 → 點最下方喊停換藥");
 
       stageEl.innerHTML = `
         <div class="dm-sim-wrap">
           <div class="dm-top-bar">
             <span class="dm-top-title">${escHtml(titleBar)}</span>
-            ${cfg.proposedLabel ? `<span class="dm-current-proposed">老顧原本準備：${escHtml(cfg.proposedLabel)}</span>` : ""}
+            ${cfg.proposedLabel ? `<span class="dm-current-proposed">目前準備：${escHtml(cfg.proposedLabel)}</span>` : ""}
           </div>
+          <div class="dm-howto-line">${escHtml(dmHowTo)}</div>
           <div class="dm-step-strip" aria-label="核對操作進度">
-            <span class="dm-step-pill ${step1Done ? "is-done" : ""}">① 徵象 ${simState.inspectedIds.length} 處</span>
+            <span class="dm-step-pill ${step1Done ? "is-done" : ""}">${escHtml(step1Text)}</span>
             <span class="dm-step-pill ${step2Done ? "is-done" : ""}">${escHtml(step2Text)}</span>
-            <span class="dm-step-pill ${step3Done ? "is-done" : ""}">③ ${step3Done ? "背面已翻 ✓" : "背面未翻"}</span>
+            <span class="dm-step-pill ${step3Done ? "is-done" : ""}">${escHtml(step3Text)}</span>
           </div>
           <div class="dm-mobile-tabs" role="tablist" aria-label="手機核對視角切換">
             <button type="button" class="dm-mob-tab-btn ${simState.mobPane === "scene" ? "is-active" : ""}" data-dm-mob="scene">
@@ -693,7 +751,11 @@
             <button type="button" class="dm-act-btn is-approve" id="btn-dm-approve">${escHtml(approveLabel)}</button>
             ${
               cfg.allowHoldOnly
-                ? `<button type="button" class="dm-act-btn is-hold-only" id="btn-dm-hold-only">${escHtml(pickRoleText(cfg, "holdOnlyBtnLabel", "依手冊禁忌喊停本次給藥（不施打）→"))}</button>`
+                ? `<button type="button" class="dm-act-btn is-hold-only${simState.confirmHoldUnflipped ? " is-confirm-warn" : ""}" id="btn-dm-hold-only">${escHtml(
+                    simState.confirmHoldUnflipped
+                      ? "目前尚未翻看背面（步驟 5–8），再點一次仍直接喊停 →"
+                      : pickRoleText(cfg, "holdOnlyBtnLabel", "依手冊禁忌喊停本次給藥（不施打）→")
+                  )}</button>`
                 : ""
             }
             ${
@@ -824,10 +886,24 @@
         });
       }
 
-      // 行動 2（選用）：單純依禁忌喊停不施打（卷八藍籤用）
+      // 行動 2（選用）：單純依禁忌喊停不施打（卷八藍籤用；若設 requireBackFlipForHold 且未翻背，給一次中性二次確認防誤觸）
       const holdOnlyBtn = choicesEl.querySelector("#btn-dm-hold-only");
       if (holdOnlyBtn) {
         holdOnlyBtn.addEventListener("click", () => {
+          const targetDrugId = cfg.proposedDrugId || curDrug.id;
+          const targetFlipped = simState.flippedDrugIds.includes(targetDrugId);
+          if (cfg.requireBackFlipForHold && !targetFlipped && !opts.isInstructor && !simState.confirmHoldUnflipped) {
+            simState.confirmApprove = false;
+            simState.confirmUnflipped = false;
+            simState.confirmHoldUnflipped = true;
+            simState.mobPane = "book";
+            simState.guideKind = "warn";
+            simState.guideNote =
+              "提醒：你目前只看過正面（步驟 1–4），尚未點擊手冊右下角「翻至背面」核對使用時機與注意事項（步驟 5–8）。建議先翻背面完整核對，或再按一次送出鍵直接喊停。";
+            playSfx("hover");
+            render();
+            return;
+          }
           clearPendingConfirms();
           playSfx("select");
           if (typeof opts.onSubmit === "function") {

@@ -7,6 +7,8 @@
 
 .dm-sim-wrap {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -38,6 +40,16 @@
   border: 1px solid rgba(226, 118, 102, 0.52);
   color: #ffd7cf;
   white-space: nowrap;
+}
+
+.dm-howto-line {
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: rgba(24, 32, 44, 0.8);
+  border: 1px solid rgba(212, 184, 132, 0.22);
+  color: #dbd0ba;
+  font-size: 0.79rem;
+  line-height: 1.38;
 }
 
 /* 三步驟操作流程進度條（純介面操作進度，零答案劇透） */
@@ -181,6 +193,26 @@
   pointer-events: none;
 }
 
+.dm-hover-tip {
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(16, 22, 32, 0.88);
+  border: 1px solid rgba(232, 206, 156, 0.68);
+  color: #f4e8ce;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+
+.dm-scene-hit:hover .dm-hover-tip,
+.dm-scene-hit:focus-visible .dm-hover-tip {
+  opacity: 1;
+}
+
 .dm-obs-box {
   padding: 8px 10px;
   border-radius: 8px;
@@ -243,6 +275,8 @@
 .dm-drug-strip {
   display: flex;
   gap: 5px;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   padding: 2px 1px 4px;
   scrollbar-width: thin;

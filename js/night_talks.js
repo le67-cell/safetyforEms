@@ -997,5 +997,135 @@ window.NIGHT_TALKS = [
         text: "天色完全沉了下來，車庫頂燈啪地亮起。\n你把翻皺邊角的藥物手冊小心塞回急救包夾層——總覺得老顧剛剛看著手機螢幕的那道眼神，藏著一段還沒說出口的十年前往事。"
       }
     ]
+  },
+
+  {
+    id: "nt_08_washbay_apology",
+    caseId: "case08_beyond_fireline",
+    volLabel: "第八卷幕間",
+    title: "凌晨水溝旁的那句對不起",
+    subtitle: "火警支援返隊後・凌晨 00:35 分隊車庫清洗區",
+    scene: "station_night",
+    summary: "凌晨清洗區沖淨救護車尾的煙灰，老顧終於卸下十年心防說完當年石頭學長替他扛下鋼梁的秘密；下小夜班換回深色便服外套的林芝薇拎來巷口熱豆漿報喜，而值班室的電話也悄悄鋪下下一趟安靜卻沉重的住宅夜勤。",
+    speakers: {
+      narrator: { name: "分隊夜話", title: "凌晨 00:35・分隊車庫清洗區" },
+      senior: { name: "顧安泉（老顧）", title: "資深 EMT-P 帶隊學長" },
+      nurse: { name: "林芝薇", title: "轄區急診室護理師（下小夜班深色便服）" },
+      partner: { name: "郝衝", title: "同梯警消 EMT" }
+    },
+    steps: [
+      {
+        scene: "station_night",
+        speaker: "narrator",
+        leftChar: null,
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt08_01",
+        text: "凌晨零點三十五分，分隊車庫外頭的夏夜風總算涼了幾分。\n高壓水槍把救護車輪拱與車尾上的黑灰沖進排水溝，空氣裡還飄著一點淡煙味。老顧把水龍頭關上，坐在折疊椅上靜靜擦著泛紅的指節。"
+      },
+      {
+        scene: "station_night",
+        speaker: "senior",
+        leftChar: "senior_serious",
+        rightChar: null,
+        activeSide: "left",
+        voiceId: "nt08_02",
+        text: "老顧看著腳邊濕漉漉的水泥地，聲音比平常輕了許多。\n「剛才救助組把那小子抬出濃煙的時候，我手抖了一下，你應該看到了吧？十年前那場雨夜鐵皮倉儲火警，不聽勸硬往倒塌門下衝的愣頭青就是我。」"
+      },
+      {
+        scene: "station_night",
+        speaker: "senior",
+        leftChar: "senior_calm",
+        rightChar: null,
+        activeSide: "left",
+        voiceId: "nt08_03",
+        text: "他低頭轉了轉手裡那支水壺，語氣慢慢沉下來。\n「石頭學長衝進來把我一把推出去，自己右膝挨了那根鋼梁。他在病房裡笑罵我『死了怎麼領便當』，從沒怪過我半句——可我這十年每次看他下雨天扶著膝蓋走路，心裡那句對不起從來沒講出口過。」"
+      },
+      {
+        type: "choice",
+        scene: "station_night",
+        speaker: "narrator",
+        leftChar: "senior_calm",
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt08_c1",
+        prompt: "看著平常總是扛住全隊、今晚卻難得卸下防備的老顧，你想對他說——",
+        choices: [
+          {
+            label: "「石頭學長把你推出來，就是為了讓你把這套安全底線教給我們——今晚你跟我們一起把弟兄完好接回來了。」",
+            replySteps: [
+              {
+                scene: "station_night",
+                speaker: "senior",
+                leftChar: "senior_smile",
+                rightChar: null,
+                activeSide: "left",
+                voiceId: "nt08_04a1",
+                text: "老顧愣了一秒，眼眶微紅卻笑出了聲：「臭小子，嘴巴怎麼突然這麼會講……嗯，今晚那位弟兄退燒了、腿也保住了，總算沒有讓學長白疼十年。」"
+              }
+            ]
+          },
+          {
+            label: "「手會抖很正常啊老顧，以後遇上會讓你晃神的場面，換我們在旁邊替你盯監視器、翻手冊跟看路。」",
+            replySteps: [
+              {
+                scene: "station_night",
+                speaker: "senior",
+                leftChar: "senior_smile",
+                rightChar: null,
+                activeSide: "left",
+                voiceId: "nt08_04b1",
+                text: "老顧長長吐出一口悶了十年的濁氣，拍了拍你肩膀：「好，這句話我收下了。以前總覺得當學長的不能露怯，今晚才真的懂——有靠得住的搭檔拉住自己，原來這麼踏實。」"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        scene: "station_night",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_eager",
+        activeSide: "left",
+        voiceId: "nt08_05",
+        text: "車庫鐵門外腳步聲輕快傳來——剛下小夜班、在醫院更衣室換回深色日常便服外套的林芝薇，和郝衝一人拎著一大袋巷口二十四小時豆漿店的飯糰跟熱豆漿走了進來！\n「老顧、{{playerName}}！急診那邊剛回報——剛剛那位消防學長核心體溫穩穩降到三十七度二，預防性氣道保護非常順利，右小腿也完全沒事！」"
+      },
+      {
+        scene: "station_night",
+        speaker: "partner",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_eager",
+        activeSide: "right",
+        voiceId: "nt08_06",
+        text: "郝衝把熱騰騰的飯糰塞進大家手裡，一面誇張地比手畫腳：「外傷醫師還特別誇你們把砸凹的頭盔一起帶進紅區，又翻藍籤攔下止痛針——剛剛要不是 {{playerName}} 拉住我，我真的會好心辦壞事！」"
+      },
+      {
+        scene: "station_night",
+        speaker: "senior",
+        leftChar: "senior_smile",
+        rightChar: "c3_nurse_casual",
+        activeSide: "left",
+        voiceId: "nt08_07",
+        text: "老顧端起熱豆漿喝了一大口，嘴角終於回到平常那副冷靜又可靠的弧度。\n「還有剛才出發前那十秒鎖監視器跟安全帶——以後這條寫死在我們車組規矩裡，車輪轉動前只要檯面還有一樣沒鎖，誰都能喊停！」"
+      },
+      {
+        scene: "station_night",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: "senior_calm",
+        activeSide: "left",
+        voiceId: "nt08_08",
+        text: "林芝薇捧著熱豆漿暖手，神色忽然略微正經了幾分。\n「對了學長，我們兒科跟急診這陣子收了好幾件夜間住宅通報——現場沒有煙也沒有火，客廳安靜得要命，可小朋友異常沒哭鬧、大人又急著想簽拒送單……下回輪班遇到那種太安靜的門，大家千萬要多看兩眼。」"
+      },
+      {
+        scene: "station_night",
+        speaker: "narrator",
+        leftChar: "senior_smile",
+        rightChar: "partner_eager",
+        activeSide: "none",
+        voiceId: "nt08_09",
+        text: "暖黃的車庫頂燈映在水溝邊漸乾的水痕上，四杯熱豆漿冒著柔白熱氣。\n火線外的滾燙背影今晚全數平安接回，明天找石頭學長喝豆漿時，老顧心裡那塊壓了十年的石頭，應該也能輕輕放下了。"
+      }
+    ]
   }
 ];

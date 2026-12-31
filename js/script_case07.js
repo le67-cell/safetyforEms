@@ -330,7 +330,7 @@ window.CASE_07 = {
         emt: [
           {
             id: "c7_n1_steady_assess",
-            label: "先維持阿伯端坐給氧、收齊桌邊藥袋並追問慢性病與用藥史，上車完整聽診測血壓再決定用藥",
+            label: "維持端坐給氧，收齊藥袋問病史，上車聽診再給藥",
             stats: { safety: 12, control: 14, team: 10, stress: -4 },
             flags: { noAnchorEarly: true },
             instructorHint: "正解（手冊 p.27, p.226）：急性呼吸困難切忌被家屬單一句『氣喘』定錨，先維持舒適端坐姿、收集用藥史與臨床徵象，完整評估後再核對給藥。",
@@ -345,7 +345,7 @@ window.CASE_07 = {
           },
           {
             id: "c7_n1_follow_asthma",
-            label: "先配合家屬說的氣喘老毛病，邊把阿伯扶上擔架邊提前把支氣管擴張霧化杯拆封裝好省時間",
+            label: "先照家屬說的老毛病，邊上擔架邊拆霧化杯省時間",
             stats: { safety: -6, control: -8, team: 0, stress: 8 },
             flags: { drugShortcut: true },
             mistake: "尚未完成雙肺聽診、血壓量測與病史核對前即受家屬口述『氣喘』影響提前備妥霧化藥具，加深團隊定錨偏誤（手冊 p.27, p.226）。",
@@ -361,7 +361,7 @@ window.CASE_07 = {
           },
           {
             id: "c7_n1_lie_flat",
-            label: "怕阿伯坐著體力不支會往後仰，請他先完全平躺上擔架再推回救護車量血壓",
+            label: "怕阿伯坐著體力撐不住往後仰，先請他平躺上擔架",
             stats: { safety: -8, control: -8, team: -2, stress: 10 },
             flags: { drugShortcut: true },
             mistake: "強迫嚴重端坐呼吸之急性肺水腫／呼吸困難病患完全平躺，會增加回心血量與肺部鬱血導致血氧惡化（手冊 p.85, p.226）。",
@@ -379,7 +379,7 @@ window.CASE_07 = {
         volunteer: [
           {
             id: "c7_n1_vol_steady",
-            label: "提醒學長凳上有淡粉紅泡沫紙巾、先維持阿伯端坐並幫收藥袋問清用藥史，別急著只朝氣喘處理",
+            label: "提醒紙巾有淡粉紅泡沫，維持端坐並幫忙問清藥袋",
             stats: { safety: 12, control: 14, team: 14, stress: -4 },
             flags: { noAnchorEarly: true },
             instructorHint: "正解（手冊 p.27, p.226）：協勤發揮第二雙眼睛提醒粉紅泡沫線索並收齊藥袋問清慢性病史，協助主手打破定錨偏誤。",
@@ -394,7 +394,7 @@ window.CASE_07 = {
           },
           {
             id: "c7_n1_vol_follow",
-            label: "見老顧伸手拿霧化杯就先順手遞上管路跟藥水，想說幫學長省時間早點給阿伯吸到藥",
+            label: "見老顧拿霧化杯就先遞管路跟藥水，幫學長搶時間",
             stats: { safety: -6, control: -8, team: 0, stress: 8 },
             flags: { drugShortcut: true },
             mistake: "未先提醒粉紅泡沫線索與追問藥袋病史即順手遞上霧化耗材，強化團隊『氣喘』定錨慣性（手冊 p.27）。",
@@ -410,7 +410,7 @@ window.CASE_07 = {
           },
           {
             id: "c7_n1_vol_flat",
-            label: "擔心阿伯坐著頭暈跌落擔架，建議先調平擔架床讓阿伯平躺再搬上救護車",
+            label: "擔心阿伯坐著頭暈滑下擔架，建議先放平背板上車",
             stats: { safety: -8, control: -8, team: -2, stress: 10 },
             flags: { drugShortcut: true },
             mistake: "建議讓急性端坐呼吸病患完全平躺，易加劇肺部鬱血與缺氧（手冊 p.85）。",
@@ -445,24 +445,30 @@ window.CASE_07 = {
         volunteer: "上車後老顧授權你先幫他核對這套攜帶式氧氣組：「{{playerName}}，前班點班表勾說滿瓶，你幫我看一眼壓力錶實際剩多少、算一下 15 L/min 夠不夠撐完這八分鐘車程！」\n你拉開拉鍊一看，壓力錶指針竟只剩【400 psi】！直接點擊畫面中各部位完成估算與切換處置！"
       },
       sequenceBench: {
+        mode: "checklist",
         sceneKey: "c7_o2_pressure_bench",
         sceneAlt: "打開的深紅氧氣攜帶袋內綠肩銀身鋁合金攜帶氧瓶、偏低壓力錶與非再吸入面罩近景",
         bannerTitle: "攜帶氧氣鋼瓶實景抓漏台：點擊壓力錶、主閥與面罩執行處置",
+        howToLineByRole: {
+          emt: "操作方式：點擊圖片上的壓力錶、主閥與氧氣面罩 → 從下方選處置（不限順序）→ 完成後按右上送出",
+          volunteer: "操作方式：獲老顧授權，點擊壓力錶、主閥與氧氣面罩 → 下方選處置（不限順序）→ 完成後按右上送出"
+        },
         submitBtnLabel: "完成氧氣供應確認 →",
         defaultNoteByRole: {
-          emt: "點擊畫面中的圓形壓力錶、調壓旋鈕、面罩儲氣袋、鋁瓶或左上角監視器檢視並決定處置步驟。",
-          volunteer: "獲老顧授權協助核對氧氣殘壓！點擊壓力錶、主閥、面罩與鋼瓶決定正確處置順序。"
+          emt: "點擊畫面中的圓形壓力錶、調壓主閥、面罩儲氣袋、鋁瓶或左上角監視器檢視並選擇處置（不限順序）。",
+          volunteer: "獲老顧授權協助核對氧氣殘壓！點擊壓力錶、主閥、面罩與鋼瓶選擇對應處置（不限順序）。"
         },
-        missNote: "請點擊紅袋內的圓形壓力錶、主閥調壓旋鈕、非再吸入面罩儲氣袋或綠肩鋁瓶。",
+        missNote: "請點擊紅袋內的圓形壓力錶、調壓主閥、非再吸入面罩儲氣袋或綠肩鋁瓶。",
         requiredStepKeys: ["calc_short", "switch_big_o2", "prime_nrm"],
         optionalAssistStepKey: "prime_nrm",
         hotspots: [
           {
             id: "hs_gauge",
             title: "攜帶氧瓶圓形壓力錶（讀數 400 psi）",
+            shortTitle: "壓力錶",
             isKeyObject: true,
             exclusiveAction: true,
-            x: 54, y: 24, w: 12, h: 16,
+            x: 56, y: 25, w: 9, h: 14,
             pillPos: "above",
             doneTag: "殘壓換算",
             observeNote: "指針實測僅剩 400 psi（遠低於滿瓶 2000 psi）。依教科書攜帶式小鋼瓶係數 0.18、安全保留殘壓 200 psi 估算高流量 15 L/min 可用時間。",
@@ -471,7 +477,7 @@ window.CASE_07 = {
                 id: "act_calc_2min",
                 stepKey: "calc_short",
                 shortLabel: "算出僅剩約 2.4 分鐘、絕對不夠送醫",
-                label: "換算 (400−200)×0.18÷15 ≈ 2.4 分鐘，立刻示警殘壓嚴重不足撐完八分鐘車程",
+                label: "算出僅剩約 2.4 分鐘，立刻示警殘壓不夠",
                 feedback: "精準換算：(400−200)×0.18÷15 ＝ 2.4 分鐘！撐不到半路就會斷氧，必須立刻改接車載大氧瓶！",
                 instructorHint: "正解（教科書 p.226；手冊 p.226）：攜帶氧瓶係數 0.18、保留殘壓 200 psi，400 psi 開 15 L/min 僅剩 2.4 分鐘。"
               },
@@ -479,7 +485,7 @@ window.CASE_07 = {
                 id: "act_calc_enough",
                 stepKey: "calc_wrong_trap",
                 shortLabel: "估計 400 psi 還能撐十幾分鐘",
-                label: "指針還沒貼到底線，預估 400 psi 應該夠撐十多分鐘直達醫院急診",
+                label: "指針還沒貼紅底，先估計還能撐十多分鐘到院",
                 isTrap: true,
                 trapKey: "bad_o2_math",
                 feedback: "判斷 400 psi 尚足夠支撐這趟短程後送……",
@@ -490,9 +496,10 @@ window.CASE_07 = {
           {
             id: "hs_valve",
             title: "攜帶瓶調壓主閥與車載大瓶切換",
+            shortTitle: "調壓主閥",
             isKeyObject: true,
             exclusiveAction: true,
-            x: 65, y: 26, w: 23, h: 25,
+            x: 65, y: 26, w: 21, h: 24,
             doneTag: "切車載大瓶",
             observeNote: "右手藍手套握在攜帶瓶主閥上；左側車壁正固定著壓力充足的車載大型氧氣鋼瓶（係數 0.68、保留殘壓 500 psi）。",
             actions: [
@@ -500,7 +507,7 @@ window.CASE_07 = {
                 id: "act_switch_big",
                 stepKey: "switch_big_o2",
                 shortLabel: "關見底小瓶，立刻切換車載大氧瓶",
-                label: "關閉殘壓過低的攜帶瓶並貼標待換瓶，立即將氧氣導管改接至左側車載大氧氣鋼瓶",
+                label: "關攜帶瓶貼標待換，立刻改接左側車載大氧瓶",
                 feedback: "已立即改接車載大氧瓶（1800 psi，(1800−500)×0.68÷15 ≈ 58 分鐘），全程高流量供氧無虞！",
                 instructorHint: "正解（教科書 p.226；手冊 p.226）：車載大瓶係數 0.68、保留殘壓 500 psi，確保高流量給氧不中斷。"
               },
@@ -508,7 +515,7 @@ window.CASE_07 = {
                 id: "act_keep_small",
                 stepKey: "keep_small_trap",
                 shortLabel: "把攜帶瓶開低流量省著撐到院",
-                label: "先別拆管路換大瓶，把攜帶瓶流量轉小到 4 L/min 省著用撐到醫院",
+                label: "先不拆管換瓶，把流量調低到 4 L/min 省著用",
                 isTrap: true,
                 trapKey: "under_oxygen",
                 feedback: "將攜帶瓶調低流量試圖延長使用時間……",
@@ -517,11 +524,21 @@ window.CASE_07 = {
             ]
           },
           {
+            id: "hs_cylinder",
+            title: "綠肩銀身鋁合金攜帶鋼瓶本體",
+            shortTitle: "攜帶鋼瓶",
+            isKeyObject: false,
+            x: 42, y: 48, w: 28, h: 38,
+            observeNote: "瓶身無撞凹洩漏聲，但明顯是前班出勤後未更換滿瓶、點班表又只打勾沒實看壓力錶留下的隱患。",
+            actions: []
+          },
+          {
             id: "hs_nrm",
             title: "非再吸入面罩與儲氣袋",
+            shortTitle: "氧氣面罩",
             isKeyObject: true,
             exclusiveAction: true,
-            x: 25, y: 29, w: 27, h: 39,
+            x: 26, y: 31, w: 24, h: 34,
             pillPos: "bottom",
             doneTag: "充飽面罩",
             observeNote: "透明非再吸入面罩連著扁平儲氣袋與白色單向閥，尚未充氣。",
@@ -530,25 +547,18 @@ window.CASE_07 = {
                 id: "act_prime_nrm",
                 stepKey: "prime_nrm",
                 shortLabel: "高流量按壓單向閥充飽儲氣袋",
-                label: "切至 12–15 L/min 高流量，先按壓面罩中央白色單向閥充飽儲氣袋再給阿伯配戴",
+                label: "開 12–15 L/min 壓單向閥充飽儲氣袋再配戴",
                 feedback: "儲氣袋迅速鼓起飽滿，確認阿伯吸氣時袋體不塌陷、血氧開始止跌。",
                 instructorHint: "正解（參考教科書高流量給氧規範）：非再吸入面罩必先開 10–15 L/min 並按壓單向閥充飽儲氣袋。"
               }
             ]
           },
           {
-            id: "hs_cylinder",
-            title: "綠肩銀身鋁合金攜帶鋼瓶本體",
-            isKeyObject: false,
-            x: 34, y: 45, w: 32, h: 41,
-            observeNote: "瓶身無撞凹洩漏聲，但明顯是前班出勤後未更換滿瓶、點班表又只打勾沒實看壓力錶留下的隱患。",
-            actions: []
-          },
-          {
             id: "hs_top_mon",
             title: "車內生理監視器螢幕",
+            shortTitle: "監視器",
             isKeyObject: false,
-            x: 21, y: 0, w: 21, h: 16,
+            x: 20, y: 0, w: 21, h: 15,
             observeNote: "監視器剛貼好感測器，指尖血氧正閃爍著 86% 低血氧警示，須立即建立穩定高流量供氧。",
             actions: []
           }
@@ -700,83 +710,90 @@ window.CASE_07 = {
         initialDrugId: "green_3_salbutamol",
         recommendedDrugId: "red_4_ntg",
         approveBtnLabelByRole: {
-          emt: "核對沒問題，放行老顧上「綠 3-擴張霧化液」→",
-          volunteer: "核對沒問題，回報老顧放行「綠 3-擴張霧化液」→"
+          emt: "核對無誤，放行「綠 3-擴張霧化液」→",
+          volunteer: "核對無誤，回報放行「綠 3-擴張霧化液」→"
         },
         needSwitchBtnLabelByRole: {
-          emt: "已發現原藥禁忌！請先在上方藥物手冊切換替代藥物 →",
-          volunteer: "已發現原藥禁忌！請先在上方藥物手冊切換替代藥物 →"
+          emt: "原藥有禁忌，請先於手冊切替代藥 →",
+          volunteer: "原藥有禁忌，請先於手冊切替代藥 →"
         },
         needSwitchGuideByRole: {
           emt: "你已抓出綠 3 擴張霧化液有禁忌！請先點選上方【紅／藍／黑／綠】色籤找出對應本案症狀的替代藥，並點卡片右下角「翻至背面」核對步驟 5–8，再按下喊停換藥。",
           volunteer: "你已抓出綠 3 擴張霧化液有禁忌！請先點選上方【紅／藍／黑／綠】色籤找出對應本案症狀的替代藥，並翻至背面核對完步驟 5–8，再向老顧提出建議。"
         },
         interveneBtnLabelByRole: {
-          emt: "喊停霧化液！依手冊改建議「{{drugName}}」→",
-          volunteer: "喊停霧化液！向老顧建議改核「{{drugName}}」（由老顧給藥）→"
+          emt: "喊停霧化液，改建議「{{drugName}}」→",
+          volunteer: "喊停霧化液，建議改核「{{drugName}}」→"
         },
         defaultNoteByRole: {
-          emt: "先點擊左側畫面中長輩面容口鼻、胸口聽診、雙下肢、監視器、牆上藥袋與急救包手冊查明真實病因，再翻閱右側藥物手冊核對！",
-          volunteer: "先點左側實景查明長輩徵象、監視器與藥袋病史，再翻閱右側藥物手冊核對正反八步，向老顧提出最安全的提醒！"
+          emt: "先點擊左側畫面中長輩面容口鼻、胸口聽診、雙下肢、監視器、壁掛藥袋與急救包手冊查明真實病因，再翻閱右側藥物手冊核對！",
+          volunteer: "先點左側實景查明長輩徵象、監視器與壁掛藥袋病史，再翻閱右側藥物手冊核對正反八步，向老顧提出最安全的提醒！"
         },
-        missNote: "這個位置沒有臨床線索，試著查看長輩口鼻面容、胸口雙肺、雙下肢、左側監視器、牆上藥袋與急救包上的器材。",
+        missNote: "這個位置沒有臨床線索，試著查看長輩口鼻面容、胸口雙肺、雙下肢、左側監視器、壁掛藥袋與急救包上的器材。",
         hotspots: [
           {
             id: "c7_clue_sputum",
             title: "長輩口鼻與喘息面容",
+            shortTitle: "口鼻面容",
             isKeyClue: true,
-            x: 35, y: 20, w: 14, h: 22,
+            x: 33, y: 18, w: 11, h: 20,
             doneTag: "粉紅泡沫痰",
             note: "發現關鍵徵象！長輩滿頭冷汗、必須端坐才能呼吸，每次咳嗽嘴角都泛出明顯的【粉紅色泡沫痰】！"
           },
           {
             id: "c7_clue_lungs",
             title: "雙肺前胸聽診區",
+            shortTitle: "前胸肺音",
             isKeyClue: true,
-            x: 33, y: 44, w: 15, h: 16,
+            x: 30, y: 39, w: 18, h: 17,
             doneTag: "雙肺濕囉音",
             note: "發現關鍵徵象！聽診器貼上雙側肺底，聽到的不是氣喘高音哮鳴，而是密密麻麻像吹水泡般的【雙肺濕囉音】！"
           },
           {
             id: "c7_clue_legs",
             title: "雙下肢小腿與足背",
+            shortTitle: "雙下肢",
             isKeyClue: true,
-            x: 11, y: 60, w: 26, h: 30,
+            x: 5, y: 60, w: 34, h: 35,
             doneTag: "下肢水腫",
             note: "發現關鍵徵象！掀開褲管輕按小腿前側，留下深深的【雙下肢凹陷性水腫】——高度指向心因性急性肺水腫！"
           },
           {
+            id: "c7_clue_cab_o2",
+            title: "左側壁面車載氧氣流量錶",
+            shortTitle: "車載氧氣",
+            isKeyClue: false,
+            x: 1, y: 12, w: 8, h: 27,
+            doneTag: "車載純氧",
+            note: "車載大型氧氣鋼瓶供壓穩定，隨時可配合非再吸入面罩提供高流量純氧。"
+          },
+          {
             id: "c7_clue_monitor",
             title: "左側檯面生理監視器",
+            shortTitle: "監視器",
             isKeyClue: true,
-            x: 8, y: 31, w: 18, h: 22,
+            x: 9, y: 26, w: 15, h: 23,
             doneTag: "BP 188 / HR 96",
             note: "生命徵象實測：血壓飆高達【188/106 mmHg】、脈搏【96 次／分】（未低於 50 也未破百）、血氧【86%】，呈現高血壓型急性肺水腫典型表徵！"
           },
           {
             id: "c7_clue_medbag",
-            title: "左上壁櫃病患藥單與問史",
+            title: "壁面掛鉤病患藥袋與問史",
+            shortTitle: "病患藥袋",
             isKeyClue: true,
-            x: 4, y: 6, w: 19, h: 19,
+            x: 24, y: 18, w: 7, h: 18,
             doneTag: "用藥與禁忌史",
             note: "檢視藥袋並追問家屬確認：長年高血壓與心房顫動固定服【抗凝血劑】；【48 小時內絕無服用壯陽藥、無藥物過敏、無右心衰竭病史、在家尚未自服任何舌下錠】！"
           },
           {
             id: "c7_clue_manual",
             title: "急救包上霧化器、車載藥盒與藥物手冊",
+            shortTitle: "霧化與手冊",
             isKeyClue: false,
             opensBookOnMobile: true,
-            x: 54, y: 68, w: 27, h: 25,
+            x: 52, y: 64, w: 34, h: 30,
             doneTag: "效期 2 個月內",
             note: "急救包上正放著老顧拆開的霧化器與藥物手冊；車載藥盒內棕色玻璃小瓶舌下錠標註【2 個月前開瓶（未逾 6 個月保存效期）】！"
-          },
-          {
-            id: "c7_clue_cab_o2",
-            title: "左側壁面車載氧氣流量錶",
-            isKeyClue: false,
-            x: 1, y: 5, w: 10, h: 33,
-            doneTag: "車載純氧",
-            note: "車載大型氧氣鋼瓶供壓穩定，隨時可配合非再吸入面罩提供高流量純氧。"
           }
         ],
         checkWrongSwap: function (res) {
@@ -1131,7 +1148,7 @@ window.CASE_07 = {
       choices: [
         {
           id: "c7_evA_good",
-          label: "立刻攔下並翻紅籤一號說明：阿伯長期服抗凝血劑屬阿斯匹靈明確禁忌，先做 12 導程交急診評估",
+          label: "立刻攔下說明吃抗凝血劑屬禁忌，先貼 12 導程",
           stats: { safety: 12, control: 12, team: 8, stress: -4 },
           instructorHint: "正解（藥物手冊紅籤 #1 p.3；手冊 p.94）：服用抗凝血劑、凝血缺陷或疑主動脈剝離皆為阿斯匹靈禁忌症，嚴禁讓病患吞服。",
           response: {
@@ -1145,7 +1162,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_evA_give_it",
-          label: "想到手冊紅籤確實寫胸痛咬碎三顆阿斯匹靈，順手讓阿伯先咬碎吞下去保護心臟",
+          label: "想到紅籤寫胸痛可嚼三顆，先讓阿伯咬碎護心臟",
           stats: { safety: -14, control: -12, team: -4, stress: 12 },
           flags: { drugShortcut: true },
           mistake: "漏看紅籤 #1 阿斯匹靈『正在服用抗凝血劑不得給藥』禁忌症，險讓心房顫動病患面臨嚴重出血風險（手冊 p.94；藥物手冊 p.3）。",
@@ -1161,7 +1178,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_evA_half_dose",
-          label: "折衷只讓阿伯先吞一顆 100 毫克別吃滿三顆，既能安撫家屬又降低出血風險",
+          label: "折衷先吞一顆 100 毫克安撫家屬，減少出血顧慮",
           stats: { safety: -10, control: -10, team: -2, stress: 10 },
           flags: { drugShortcut: true },
           mistake: "面對明確禁忌症不可自行減量折衷給藥，凡符合紅框禁忌即一律不得給予（藥物手冊 p.3）。",
@@ -1193,7 +1210,7 @@ window.CASE_07 = {
       choices: [
         {
           id: "c7_evB_good",
-          label: "立刻喝止！亮出【綠籤五號】指出同款深棕安瓿在過敏性休克必採「大腿肌肉注射半支 0.5 毫克」",
+          label: "立刻喊停翻綠籤五號：過敏休克大腿肌注半支",
           stats: { safety: 14, control: 14, team: 10, stress: -4 },
           instructorHint: "正解（藥物手冊綠籤 #5 p.16 vs 黑籤 #1 p.10；手冊 p.89）：兩者外觀完全相同，過敏性休克為 IM 0.5 mg（半支），黑籤 OHCA 才為 IV 1 mg（整支）。",
           response: {
@@ -1207,7 +1224,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_evB_iv_full_be",
-          label: "看血壓已掉到 76 休克太危急，確認安瓿外觀無誤便回喊「對，快從靜脈推整支 1 毫克拉血壓！」",
+          label: "看血壓 76 太危急，確認同支深棕瓶快靜脈推整支",
           stats: { safety: -60, control: -25, stress: 24 },
           triggerBE: "c7_be3_wrong_brown_amp",
           mistake: "混淆同一深棕色 1 mg 腎上腺素安瓿在【黑籤 #1 心肺停止（IV 1 mg）】與【綠籤 #5 過敏性休克（IM 0.5 mg）】的致命途徑差異（手冊 p.89；藥物手冊 p.10, 16）。",
@@ -1215,7 +1232,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_evB_im_full",
-          label: "改提醒走肌肉注射別走靜脈，但想說休克血壓這麼低乾脆把整支 1 毫克一次全打完比較夠力",
+          label: "改提醒走大腿肌肉注射，血壓太低乾脆打滿整支",
           stats: { safety: -10, control: -10, team: -2, stress: 10 },
           flags: { drugShortcut: true },
           mistake: "成人過敏性休克腎上腺素肌肉注射單次劑量為半支 0.5 mg（非整支 1 mg），五分鐘未改善才可再重複一次（藥物手冊綠籤 #5 p.16）。",
@@ -1247,7 +1264,7 @@ window.CASE_07 = {
       choices: [
         {
           id: "c7_evC_good",
-          label: "先幫她測指尖血糖排除低血糖偽中風！若低於 60 依【綠籤一號】備妥 50% 高濃度葡萄糖交醫護處理",
+          label: "先測指尖血糖排除偽中風，過低再依綠籤一號處置",
           stats: { safety: 12, control: 12, team: 8, stress: -2 },
           instructorHint: "正解（教科書 p.239–240；藥物手冊綠籤 #1 p.12）：低血糖常偽裝成單側嘴角歪斜或意識模糊，遇疑似中風必先測血糖（<60 mg/dL 或 low 依綠籤 #1 給予 D50W 2 支 40 mL）。",
           response: {
@@ -1261,7 +1278,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_evC_feed_juice",
-          label: "懷疑她餓昏了，立刻拿手邊含糖飲料直接往已經嗜睡答非所問的老太太嘴裡灌幾口補糖",
+          label: "懷疑她餓昏了，先拿含糖飲料給老太太喝幾口補糖",
           stats: { safety: -12, control: -10, team: -2, stress: 10 },
           flags: { drugShortcut: true },
           mistake: "對意識模糊／嗜睡無法保護氣道之低血糖患者強行口服灌糖水，極易引發嗆咳與吸入性肺炎；應改以靜脈給予高濃度葡萄糖（教科書 p.239–240；藥物手冊 p.12）。",
@@ -1277,7 +1294,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_evC_skip_bg",
-          label: "認定嘴角歪斜就是典型中風，省去驗血糖直接口頭通報中風團隊趕快做腦部掃描",
+          label: "嘴角歪斜像典型中風，直接通報中風團隊趕做掃描",
           stats: { safety: -8, control: -10, team: -2, stress: 8 },
           flags: { drugShortcut: true },
           mistake: "評估疑似腦中風卻漏測指尖血糖，延誤辨識可逆性急性低血糖（教科書 p.239–240）。",
@@ -1309,7 +1326,7 @@ window.CASE_07 = {
       choices: [
         {
           id: "c7_evD_good",
-          label: "立即回傳 12 導程給區域責任醫院啟動心導管團隊，跳過無導管能力的滿床小院直奔適當醫院",
+          label: "先傳 12 導程直奔有心導管室的區域責任醫院",
           stats: { safety: 12, control: 12, team: 10, stress: -2 },
           instructorHint: "正解（教科書 p.230–231；呼應藥物手冊紅籤 #3）：12 導程疑急性心肌梗塞時，應提前回傳並直奔具備心導管能力之責任醫院（目標進門到打通 <90 分鐘），避免無效轉院拖延。",
           response: {
@@ -1323,7 +1340,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_evD_nearest_small",
-          label: "反正車程差五分鐘，先就近丟進最近的社區醫院急診讓醫師看一眼，有需要再請醫院派車轉診",
+          label: "車程近五分鐘，先送最近社區醫院有需要再轉診",
           stats: { safety: -8, control: -10, team: -4, stress: 10 },
           flags: { drugShortcut: true },
           mistake: "明知 12 導程疑急性心肌梗塞且最近醫院滿床又無心導管能力，仍堅持就近送醫致二次轉診延誤黃金打通時間（教科書 p.230–231）。",
@@ -1339,7 +1356,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_evD_self_ticagrelor",
-          label: "沒等線上醫療指導醫師判讀波形，看到 12 導程異常就直接先拿紅籤三號替格瑞洛給阿伯吞下去",
+          label: "看波形異常先拿紅籤三號替格瑞洛，搶先讓阿伯吞",
           stats: { safety: -12, control: -12, team: -4, stress: 12 },
           flags: { drugShortcut: true },
           mistake: "紅籤 #3 Ticagrelor 須經醫療指導醫師線上確認 12 導程且病患正服用抗凝血劑屬禁忌症，嚴禁未獲醫導且未核禁忌擅自給藥（藥物手冊 p.5）。",
@@ -1455,7 +1472,7 @@ window.CASE_07 = {
       choices: [
         {
           id: "c7_n7_report_just",
-          label: "支持老顧一起如實填報非懲罰幾近錯誤表，用復盤三問把『實測氧瓶＋翻冊雙核』寫進全隊防呆制度",
+          label: "和老顧一起填非懲罰幾近錯誤表，用三問補全隊防呆",
           stats: { safety: 14, control: 12, team: 16, stress: -10 },
           ppeOn: ["nearmiss_just"],
           flags: { nearmissReported: true },
@@ -1472,7 +1489,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_n7_cover_up_be",
-          label: "念在老顧平時照顧後輩的情面，既然藥沒真的上臉就當沒發生過，私下提醒就好不交通報表",
+          label: "念在學長平時照顧且沒打下去，私下提醒就不寫表",
           stats: { safety: -50, control: -25, stress: 20 },
           triggerBE: "c7_be4_silent_coverup",
           mistake: "顧及人情隱匿幾近錯誤未做非懲罰通報，導致前班漏測氧瓶與給藥定錨的系統盲點持續存在（手冊 p.96–99）。",
@@ -1480,7 +1497,7 @@ window.CASE_07 = {
         },
         {
           id: "c7_n7_blame_person",
-          label: "主張寫一份個人疏失懲處簽呈追究前班交班與老顧差點拿錯藥的責任，以儆效尤",
+          label: "提議寫懲處簽呈追究前班漏檢與老顧失誤以儆效尤",
           stats: { safety: 0, control: 2, team: -14, stress: 10 },
           ppeOn: ["nearmiss_just"],
           ppeNote: { nearmiss_just: "完成通報但偏向追究個人懲處，老顧重申公正文化系統改善原則" },

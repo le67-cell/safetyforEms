@@ -2587,6 +2587,7 @@
           "",
         confirmApprove: false,
         confirmUnflipped: false,
+        confirmHoldUnflipped: false,
         guideNote: "",
         guideKind: "info",
         wrongSwapAttempts: 0

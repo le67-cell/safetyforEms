@@ -8,7 +8,7 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "3.2.0-m2",
+  version: "3.3.0-m3",
   handbookEdition: "2026 年 7 月初版",
   crisisTimerSeconds: 15,
   highStressCrisisTimerSeconds: 10,
@@ -86,7 +86,9 @@ window.GAME_CONFIG = {
       c6_elder_cough: "assets/characters/c6_elder_cough.png",
       c6_relative_anxious: "assets/characters/c6_relative_anxious.png",
       c7_elder_dyspnea: "assets/characters/c7_elder_dyspnea.png",
-      c7_family_urgent: "assets/characters/c7_family_urgent.png"
+      c7_family_urgent: "assets/characters/c7_family_urgent.png",
+      c8_injured_ff: "assets/characters/c8_injured_ff.png",
+      c8_rescue_liaison: "assets/characters/c8_rescue_liaison.png"
     },
     scenes: {
       title_key_visual: "assets/scenes/title_key_visual.jpg",
@@ -138,7 +140,14 @@ window.GAME_CONFIG = {
       c7_o2_pressure_bench: "assets/scenes/c7_o2_pressure_bench.jpg",
       c7_cabin_drug_before: "assets/scenes/c7_cabin_drug_before.jpg",
       c7_cabin_drug_after: "assets/scenes/c7_cabin_drug_after.jpg",
-      c7_garage_nearmiss_desk: "assets/scenes/c7_garage_nearmiss_desk.jpg"
+      c7_garage_nearmiss_desk: "assets/scenes/c7_garage_nearmiss_desk.jpg",
+      c8_flashback_steel_beam: "assets/scenes/c8_flashback_steel_beam.jpg",
+      c8_factory_fire_night: "assets/scenes/c8_factory_fire_night.jpg",
+      c8_coldzone_cutaway: "assets/scenes/c8_coldzone_cutaway.jpg",
+      c8_ff_cool_before: "assets/scenes/c8_ff_cool_before.jpg",
+      c8_ff_cool_after: "assets/scenes/c8_ff_cool_after.jpg",
+      c8_cabin_unsecured: "assets/scenes/c8_cabin_unsecured.jpg",
+      c8_cabin_zero_proj: "assets/scenes/c8_cabin_zero_proj.jpg"
     },
     endings: {
       be1_hotzone: "assets/endings/be1_hotzone.jpg",
@@ -181,7 +190,12 @@ window.GAME_CONFIG = {
       c7_be2_unflipped_ntg: "assets/endings/c7_be2_unflipped_ntg.jpg",
       c7_be3_wrong_brown_amp: "assets/endings/c7_be3_wrong_brown_amp.jpg",
       c7_be4_silent_coverup: "assets/endings/c7_be4_silent_coverup.jpg",
-      c7_end_manual_dusk: "assets/endings/c7_end_manual_dusk.jpg"
+      c7_end_manual_dusk: "assets/endings/c7_end_manual_dusk.jpg",
+      c8_be1_blind_redlight: "assets/endings/c8_be1_blind_redlight.jpg",
+      c8_be2_trapped_heat: "assets/endings/c8_be2_trapped_heat.jpg",
+      c8_be3_silent_airway: "assets/endings/c8_be3_silent_airway.jpg",
+      c8_be4_flying_monitor: "assets/endings/c8_be4_flying_monitor.jpg",
+      c8_end_honest_night: "assets/endings/c8_end_honest_night.jpg"
     },
     sprites25d: {
       idle: "assets/sprites/emt_sp_idle.png",
@@ -350,7 +364,8 @@ window.GAME_CONFIG = {
       growthNotes: [
         { caseId: "case05_market_mci", note: "於雨暮市場守住紅 A 與冷區防線，記住石頭學長那句「勇猛是一時的，安全才是全部」。" },
         { caseId: "case06_mist_cough", note: "凌晨霧夜在門檻外守住感控防線與後艙氣流，急診外果斷拉住郝衝避免針扎私了。" },
-        { caseId: "case07_breath_page", note: "憑藥物手冊與兩次挑戰攔下老顧的定錨錯藥，真正與資深學長平起平坐守住病人安全。" }
+        { caseId: "case07_breath_page", note: "憑藥物手冊與兩次挑戰攔下老顧的定錨錯藥，真正與資深學長平起平坐守住病人安全。" },
+        { caseId: "case08_beyond_fireline", note: "在火場上風冷區急脫重裝降溫、依藍籤攔停禁忌止痛針並鎖死後艙零拋射物，穩穩接住負傷消防同袍。" }
       ]
     },
     {
@@ -364,7 +379,8 @@ window.GAME_CONFIG = {
       traits: "語氣帶點冷幽默、表面看似隨和，實際上緊盯每個安全細節；鼓勵後輩與協勤隨時開口提醒盲點。",
       quote: "「點班表不要只打勾，要真的測試過。活著返隊永遠比搶快重要。」",
       growthNotes: [
-        { caseId: "case07_breath_page", note: "在後輩喊出第二次停時坦然認錯並帶頭簽下非懲罰幾近錯誤通報，將藥物手冊定為全隊防呆標準。" }
+        { caseId: "case07_breath_page", note: "在後輩喊出第二次停時坦然認錯並帶頭簽下非懲罰幾近錯誤通報，將藥物手冊定為全隊防呆標準。" },
+        { caseId: "case08_beyond_fireline", note: "火場外圍救援負傷同袍後，於凌晨清洗區首度卸下十年前被石頭學長推開的心結，坦誠接納團隊守望。" }
       ]
     },
     {
@@ -416,7 +432,10 @@ window.GAME_CONFIG = {
       isAvatar: false,
       duty: "顧安泉剛下分隊時的帶隊學長；昔日衝鋒陷陣留下終身膝腰舊傷而拄手杖退休，常提著熱豆漿與飯糰繞回分隊抽檢裝備、提醒後輩守住安全紅線。",
       traits: "脾氣跟石頭一樣硬、嘴巴極壞不留情面，實際上比誰都怕年輕弟兄走他的老路；罵完轉身默默塞熱豆漿給大家暖手。",
-      quote: "「看清楚我這條腿——勇猛是一時的，安全才是全部。東西吃完，平安下班！」"
+      quote: "「看清楚我這條腿——勇猛是一時的，安全才是全部。東西吃完，平安下班！」",
+      growthNotes: [
+        { caseId: "case08_beyond_fireline", note: "十年前雨夜鐵皮倉儲火場推開年輕老顧、硬扛崩落鋼梁的真相揭曉——他把那句安全紅線交棒給了整個分隊。" }
+      ]
     }
   ],
 
@@ -450,7 +469,19 @@ window.GAME_CONFIG = {
     c5_be1_hotzone_shock: "「聽到呼救就往垂落電線跟歪斜鋼架底下衝，石頭學長當年那條腿就是這樣賠進去的——先停三秒排危害，人活著才救得到人。」",
     c5_be2_black_tag_ohca: "「十幾個人受傷、支援車三分鐘就到，這是多重傷病患不是系統崩潰——沒明顯死亡徵象的 OHCA 是紅 A 要立刻救，絕不能亂掛黑牌。」",
     c5_be3_bleed_shock: "「止血帶一定要避開關節放在傷口近心端 5 到 8 公分、束帶穿日字環拉緊先不入槽、旋桿旋緊先入 C 型固定槽再摸遠端脈搏、收整橫向魔鬼氈寫時間，雨天順手蓋毛毯防失溫，少一步都可能讓病人休克。」",
-    c5_be4_gridlock_chaos: "「第一台車只顧埋頭救人卻沒開無線電報全局跟設單向動線，後面五台支援車卡死在巷口，全場一起賠進去。」"
+    c5_be4_gridlock_chaos: "「第一台車只顧埋頭救人卻沒開無線電報全局跟設單向動線，後面五台支援車卡死在巷口，全場一起賠進去。」",
+    c6_be1_door_droplet: "「家屬一急著招手，腳步最容易不自覺跨過門檻——先在門外通風處停三十秒問清接觸史、做好高階防護密合測試，全組才不會一起倒。」",
+    c6_be2_hand_residue: "「穿防護裝大家都很謹慎，最容易中招的是脫裝備那兩分鐘。最髒的先脫、罩住臉的最後才拿，每脫一層就洗手。」",
+    c6_be3_chlorine_fume: "「漂白水混到酒精或酸性清潔劑會直接放毒氣、拿噴瓶往車廂噴全吸進肺裡——開門通風用抹布沾濕擦才安全。」",
+    c6_be4_squeeze_needle: "「被針扎一點都不丟臉，丟臉的是硬擠傷口又想貼塊紗布私了。流動清水加肥皂沖洗、當場依法通報把握黃金投藥窗口，誰都不必自己硬扛。」",
+    c7_be1_unstopped_neb: "「連跑多趟疲勞時連老鳥都會被家屬一句氣喘鎖死——看到粉紅泡沫痰跟手冊紅框禁忌，不管對面幾年資歷都要敢喊第二次停。」",
+    c7_be2_unflipped_ntg: "「翻對紅頁籤只贏一半，真正會咬人的細節全在背面——自服顆數上限跟開瓶六個月效期，沒翻過頁絕對不算對完藥。」",
+    c7_be3_wrong_brown_amp: "「長得一模一樣的深棕色一毫克安瓿最容易拿錯：沒心跳黑籤走靜脈整支，有脈搏過敏休克綠籤一定是大腿肌肉打半支。」",
+    c7_be4_silent_coverup: "「替學長留面子把幾近錯誤吞下來，系統的洞就還在那裡等下一班踩。寫進非懲罰通報表，才能保護整個分隊。」",
+    c8_be1_blind_redlight: "「前面水箱車過了紅燈不代表路口自動為你淨空——民眾不知道後面還有第二台車，車組跟車一樣要逐段停煞、按鳴喇叭。」",
+    c8_be2_trapped_heat: "「防火衣原本是隔熱用的，弟兄核心體溫破四十度還不先脫重裝大量濡濕搧風，只塞兩包冰袋就上車等於把人悶在裡面。」",
+    c8_be3_silent_airway: "「看自己弟兄喊痛誰都心軟，但昏迷指數掉到十三分、頭盔凹了還帶吸入喘鳴——翻完藍籤禁忌該停就停，別讓止痛針關掉他的呼吸。」",
+    c8_be4_flying_monitor: "「手冊裡監視器急煞砸斷同仁鎖骨不是編出來的故事——越十萬火急，開車前把監視器鎖死、雜物收清、安全帶扣上那十秒越不能省。」"
   },
 
   /**
@@ -506,7 +537,10 @@ window.GAME_CONFIG = {
       "nt07_01": "assets/audio/voice/nt07_01.m4a",
       "nt07_c1": "assets/audio/voice/nt07_c1.m4a",
       "nt07_06": "assets/audio/voice/nt07_06.m4a",
-      "nt07_09": "assets/audio/voice/nt07_09.m4a"
+      "nt07_09": "assets/audio/voice/nt07_09.m4a",
+      "nt08_01": "assets/audio/voice/nt08_01.m4a",
+      "nt08_c1": "assets/audio/voice/nt08_c1.m4a",
+      "nt08_09": "assets/audio/voice/nt08_09.m4a"
     }
   },
 
