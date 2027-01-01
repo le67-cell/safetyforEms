@@ -1286,5 +1286,162 @@ window.NIGHT_TALKS = [
         text: "送林芝薇撐傘走進細雨後，你轉頭望向值班室玻璃窗——原本以為上一趟火場說出十年前的往事後老顧已經放下，但昨晚那張安靜到沒哭聲的小臉，顯然又把更深一層的舊傷勾了出來。\n窗內，老顧正獨自盯著那顆冷掉未拆的飯糰出神，手邊大夜班排班表上，明天凌晨還緊接著下一輪跨夜勤務……"
       }
     ]
+  },
+  {
+    id: "nt_10_dawn_promise",
+    caseId: "case10_before_dawn",
+    volLabel: "第十卷幕間",
+    title: "破曉的豆漿與不缺席的約定",
+    subtitle: "清晨 06:00・老顧與石頭學長面對面和解，以及那頓終於兌現的早餐",
+    scene: "station_dawn",
+    summary: "破曉朝陽鋪滿分隊車庫，老顧預約完保密心理諮商後與石頭學長十年來首度舉杯釋懷；郝衝拍胸脯誓言承接安全底線，而舊銀哨與大夜後的早餐約定也在晨光中溫暖兌現。",
+    speakers: {
+      narrator: { name: "分隊夜話", title: "破曉車庫・十卷終章幕間" },
+      senior: { name: "顧安泉（老顧）", title: "資深 EMT-P 帶隊學長" },
+      stone: { name: "石守正（石頭學長）", title: "帶傷退休老前輩" },
+      partner: { name: "郝衝", title: "同梯警消 EMT" },
+      nurse: { name: "林芝薇", title: "急診護理師／救護志工（下班便服）" }
+    },
+    steps: [
+      {
+        scene: "c10_end_dawn_soymilk",
+        speaker: "narrator",
+        leftChar: null,
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt10_01",
+        text: "清晨六點整，金橘色的朝陽完全鋪滿敞開鐵捲門的分隊車庫。\n值班桌中央冒著白煙的，是石頭學長從巷口二十四小時豆漿店提來的六杯熱豆漿跟熱騰騰的飯糰；一旁靜靜躺著那本翻皺邊角的四色隨身手冊，和那只掛繩微舊的銀哨。"
+      },
+      {
+        scene: "c10_end_dawn_soymilk",
+        speaker: "stone",
+        leftChar: "c5_stone_warm",
+        rightChar: "senior_smile",
+        activeSide: "left",
+        voiceId: "nt10_02",
+        text: "石頭學長用單拐輕輕點了兩下地磚，嘴上還是那副欠揍語氣，眼底卻全是藏不住的驕傲：「顧安泉，你剛剛預約完保密心理諮商還挺俐落的嘛——早說過求助不是軟弱，拖了十年才肯承認自己也會累，真是跟石頭一樣硬！」"
+      },
+      {
+        scene: "c10_end_dawn_soymilk",
+        speaker: "senior",
+        leftChar: "c5_stone_warm",
+        rightChar: "senior_smile",
+        activeSide: "right",
+        voiceId: "nt10_03",
+        text: "老顧難得沒回嘴，笑著端起熱豆漿朝石頭學長輕碰了一下杯緣：「……對不起，學長。這十年我一直以為不准喊累、不准出錯，才對得起你當年推開我那一下，也才對得起以前沒回來的弟兄。今天才懂，能讓後輩接住自己，這支隊伍才算真的站穩了。」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "partner",
+        leftChar: "partner_eager",
+        rightChar: "senior_smile",
+        activeSide: "left",
+        voiceId: "nt10_04",
+        text: "郝衝用力吸了口熱豆漿，拍拍胸口眼神亮得像清晨陽光：「老顧、石頭學長，你們放心啦！以後新進來的學弟，我跟 {{playerName}} 負責帶他們背『不要只打勾，要真的測過』——輪到我開車的時候，我一定也逐段停煞絕不亂衝！」"
+      },
+      {
+        scene: "station_dawn",
+        speaker: "stone",
+        leftChar: "c5_stone_warm",
+        rightChar: "partner_eager",
+        activeSide: "left",
+        voiceId: "nt10_05",
+        text: "石頭學長哈哈大笑，指了指桌上那只銀哨看向你：「聽到沒 {{playerName}}？這傢伙以前踩油門比誰都急，現在連逐段停煞都會自己背了！那只舊銀哨留在你跟這張值班桌旁，以後換你們吹響提醒大家——勇猛是一時的，全部弟兄平安回家才是全部！」"
+      },
+      {
+        type: "choice",
+        scene: "station_dawn",
+        speaker: "narrator",
+        leftChar: "senior_smile",
+        rightChar: "c5_stone_warm",
+        activeSide: "none",
+        voiceId: "nt10_c1",
+        prompt: "晨光照在桌上那只舊銀哨與熱豆漿上，看著身旁笑成一團的夥伴們，你想說一句——",
+        choices: [
+          {
+            label: "「這只銀哨跟這張桌子我們接住了——以後不管再晚出勤，一個人都不能少。」",
+            replySteps: [
+              {
+                scene: "station_dawn",
+                speaker: "senior",
+                leftChar: "senior_smile",
+                rightChar: "c5_stone_warm",
+                activeSide: "left",
+                voiceId: "nt10_06a1",
+                text: "老顧笑著把四色手冊輕推到你手邊：「有你這句話，我明天排休終於能安心關掉群組通知睡個好覺了。」"
+              }
+            ]
+          },
+          {
+            label: "「老顧記得下禮拜諮商完要來報平安——我們隨時都在，飯糰永遠留你一份。」",
+            replySteps: [
+              {
+                scene: "station_dawn",
+                speaker: "senior",
+                leftChar: "senior_smile",
+                rightChar: "c5_stone_warm",
+                activeSide: "left",
+                voiceId: "nt10_06b1",
+                text: "老顧眼眶微暖卻爽快點頭：「一言為定！下禮拜我買整桌熱豆漿回來請你們，誰都不准缺席！」"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        whenStoryChoice: { key: "zhiweiBond", equals: "breakfast_promise" },
+        scene: "epilogue_zhiwei_breakfast",
+        musicTrack: "finale_dawn",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: null,
+        activeSide: "left",
+        voiceId: "nt10_07a",
+        text: "——隔日排休清晨，巷口那間沒有警鳴也沒無線電的傳統早餐店窗邊。\n換回深色日常便服外套的林芝薇把剛煎好冒著熱氣的蛋餅推向你，笑眼彎成月牙：「抓到了喔 {{playerName}} 學長——這波大夜真的全數平安撐完了！今天手機翻面扣著，不准看班表、不准吃冷飯糰，我們好好把這頓早餐吃完吧！」"
+      },
+      {
+        whenStoryChoice: { key: "zhiweiBond", equals: "breakfast_promise" },
+        scene: "epilogue_zhiwei_breakfast",
+        musicTrack: "finale_dawn",
+        speaker: "narrator",
+        leftChar: null,
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt10_08a2",
+        text: "窗外晨風清朗，桌上兩杯溫熱豆漿與熱騰騰的蛋餅沒有被任何警鈴打斷——繞過無數雨夜與火線，能好好坐在彼此對面吃一頓安穩早餐，就是「活著返隊」最溫柔的答案。"
+      },
+      {
+        whenStoryChoice: { key: "zhiweiBond", notEquals: "breakfast_promise" },
+        scene: "station_dawn",
+        musicTrack: "finale_dawn",
+        speaker: "nurse",
+        leftChar: "c3_nurse_casual",
+        rightChar: "partner_eager",
+        activeSide: "left",
+        voiceId: "nt10_07b",
+        text: "剛換下志工反光背心、身穿深色日常便服外套的林芝薇笑著端起熱豆漿朝眾人舉杯：「這波大夜全數安全下莊啦！{{playerName}} 學長別忘了上次說好要請全組吃早餐喔——老顧、石頭學長、郝衝，還得拉上剛收隊的高剛，今天誰都不准先溜！」"
+      },
+      {
+        whenStoryChoice: { key: "zhiweiBond", notEquals: "breakfast_promise" },
+        scene: "station_dawn",
+        musicTrack: "finale_dawn",
+        speaker: "narrator",
+        leftChar: null,
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt10_08b2",
+        text: "六只素面紙杯在晨光裡輕輕碰響——不管急診還是街頭、暖區還是冷區，這條用彼此生命與信任築起來的安全防線，永遠少不了任何一個人。"
+      },
+      {
+        scene: "station_dawn",
+        musicTrack: "finale_dawn",
+        speaker: "narrator",
+        leftChar: null,
+        rightChar: null,
+        activeSide: "none",
+        voiceId: "nt10_09",
+        text: "清晨的陽光照亮擦得發亮的紅色車身。從第一次踏上深夜四樓的菜鳥，到此刻能穩穩拉住學長、接住同袍的支柱——你低頭喝下最後一口溫熱豆漿，在心裡默念那句永遠不變的約定：\nAll Buddies Come Back Home！全部弟兄，平安回家。"
+      }
+    ]
   }
 ];

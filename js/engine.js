@@ -284,6 +284,10 @@
   let sequenceBenchState = null;
   let drugManualSimState = null;
   let formAuditState = null;
+  let pedsPatState = null;
+  let drivingHazardState = null;
+  let tactical25dState = null;
+  let breathingCalmState = null;
 
   const instructor = {
     unlocked: false,
@@ -319,7 +323,9 @@
       return;
     }
     const baseMap = CFG.assetSlots[slotType] || {};
-    const primary = baseMap[slotKey];
+    const primary =
+      baseMap[slotKey] ||
+      (slotType === "scenes" && CFG.assetSlots.endings ? CFG.assetSlots.endings[slotKey] : "");
     if (!primary) return;
 
     const stem = primary.replace(/\.(png|webp|jpg|jpeg)$/i, "");
@@ -737,8 +743,12 @@
     if (name !== "summary") {
       clearAssetSlot($("summary-cg-img"));
     }
+    if (name !== "play" && window.EMS_SIMS_V6_10 && typeof window.EMS_SIMS_V6_10.clearTimers === "function") {
+      window.EMS_SIMS_V6_10.clearTimers();
+    }
     const inGame = name !== "title";
     document.body.classList.toggle("is-playing", name === "play");
+    document.body.classList.toggle("is-summary", name === "summary");
     $("btn-home").classList.toggle("hidden", !inGame);
     if ($("m-btn-home")) $("m-btn-home").classList.toggle("hidden", !inGame);
     if ($("btn-backlog")) $("btn-backlog").classList.toggle("hidden", name !== "play");
@@ -785,7 +795,7 @@
     if (calmList.includes(nodeId)) {
       AUDIO.setTrack("station");
     } else if (nodeId === "ending_evaluation") {
-      AUDIO.setTrack("victory");
+      AUDIO.setTrack(activeCase.victoryMusicTrack || "victory");
     } else {
       AUDIO.setTrack("tension");
     }
@@ -1490,6 +1500,10 @@
     sequenceBenchState = null;
     drugManualSimState = null;
     formAuditState = null;
+    pedsPatState = null;
+    drivingHazardState = null;
+    tactical25dState = null;
+    breathingCalmState = null;
     state.pendingResponse = null;
     state.activeBE = null;
     state.isEnded = false;
@@ -1570,7 +1584,11 @@
       mode === "tourniquet_sim" ||
       mode === "sequence_bench" ||
       mode === "drug_manual_sim" ||
-      mode === "form_audit";
+      mode === "form_audit" ||
+      mode === "peds_pat" ||
+      mode === "driving_hazard" ||
+      mode === "tactical_25d" ||
+      mode === "breathing_calm";
     stageWrap.classList.toggle("has-overlay", isOverlay);
     playScreen.classList.toggle("is-tactical-layout", mode === "tactical");
     playScreen.classList.toggle("is-wheel-layout", mode === "wheel");
@@ -1584,7 +1602,11 @@
         mode === "tourniquet_sim" ||
         mode === "sequence_bench" ||
         mode === "drug_manual_sim" ||
-        mode === "form_audit"
+        mode === "form_audit" ||
+        mode === "peds_pat" ||
+        mode === "driving_hazard" ||
+        mode === "tactical_25d" ||
+        mode === "breathing_calm"
     );
 
     if (window.STAGE_FX) {
@@ -1647,7 +1669,11 @@
       mode === "tourniquet_sim" ||
       mode === "sequence_bench" ||
       mode === "drug_manual_sim" ||
-      mode === "form_audit"
+      mode === "form_audit" ||
+      mode === "peds_pat" ||
+      mode === "driving_hazard" ||
+      mode === "tactical_25d" ||
+      mode === "breathing_calm"
     ) {
       spritesEl.classList.add("hidden");
       if (instEl) instEl.classList.remove("hidden");
@@ -1691,11 +1717,20 @@
       window.EMS_INSTRUMENTS.clearTimers();
       window.EMS_INSTRUMENTS.unmountLiveCoDetector($("stage-detector-dock"));
     }
+    if (window.ARENA_25D && typeof window.ARENA_25D.clearTimers === "function") {
+      window.ARENA_25D.clearTimers();
+    }
+    if (window.EMS_SIMS_V6_10 && typeof window.EMS_SIMS_V6_10.clearTimers === "function") {
+      window.EMS_SIMS_V6_10.clearTimers();
+    }
 
     // 1) 若正在顯示上一個選擇的「即時回應對話」
     if (state.pendingResponse) {
       stopCrisisTimer(true);
       const resp = state.pendingResponse;
+      if (resp.musicTrack && AUDIO) {
+        AUDIO.setTrack(resp.musicTrack);
+      }
       renderStage(
         resp.scene || node.scene,
         resp.leftChar !== undefined ? resp.leftChar : node.leftChar,
@@ -1743,6 +1778,10 @@
           sequenceBenchState = null;
           drugManualSimState = null;
           formAuditState = null;
+          pedsPatState = null;
+          drivingHazardState = null;
+          tactical25dState = null;
+          breathingCalmState = null;
           saveGameSnapshot();
           renderCurrentNode();
         }
@@ -1771,6 +1810,14 @@
         ? "drug_manual_sim"
         : node.type === "form_audit"
         ? "form_audit"
+        : node.type === "peds_pat"
+        ? "peds_pat"
+        : node.type === "driving_hazard"
+        ? "driving_hazard"
+        : node.type === "tactical_25d"
+        ? "tactical_25d"
+        : node.type === "breathing_calm"
+        ? "breathing_calm"
         : node.type === "wheel"
         ? "wheel"
         : node.type === "isbar_order"
@@ -1855,6 +1902,30 @@
     // --- 節點類型：電子救護紀錄表公文書防呆審核台（卷九專用） ---
     if (node.type === "form_audit" && window.EMS_SIMS_V6_10 && window.EMS_SIMS_V6_10.renderFormAuditSim) {
       renderFormAuditNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：小兒 30–60 秒不接觸評估三角（PAT）＋表 9-3 初步臆斷台（卷九專用） ---
+    if (node.type === "peds_pat" && window.EMS_SIMS_V6_10 && window.EMS_SIMS_V6_10.renderPedsPatSim) {
+      renderPedsPatNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：台灣左駕副駕駛防禦駕駛實景台（卷十幕一） ---
+    if (node.type === "driving_hazard" && window.EMS_SIMS_V6_10 && window.EMS_SIMS_V6_10.renderDrivingHazardSim) {
+      renderDrivingHazardNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：跨機關 2.5D 戰術活地圖（卷十幕二：暖區滾動 T 字／冷區接駁雙線） ---
+    if (node.type === "tactical_25d" && window.ARENA_25D && window.ARENA_25D.renderTactical25DSim) {
+      renderTactical25DNode(node, choicesEl);
+      return;
+    }
+
+    // --- 節點類型：4-4-4-4 戰術呼吸陪伴與 REACT 心理止血帶（卷十幕三） ---
+    if (node.type === "breathing_calm" && window.EMS_SIMS_V6_10 && window.EMS_SIMS_V6_10.renderBreathingCalmOverlay) {
+      renderBreathingCalmNode(node, choicesEl);
       return;
     }
 
@@ -2690,6 +2761,239 @@
   }
 
   // -------------------------------------------------------------------------
+  // 小兒 30–60 秒不接觸評估三角（PAT）＋表 9-3 初步臆斷台（卷九專用）
+  // -------------------------------------------------------------------------
+  function renderPedsPatNode(node, choicesEl) {
+    const cfg = node.pedsPat;
+    if (!cfg) return;
+    if (!pedsPatState || pedsPatState.nodeId !== state.nodeId) {
+      pedsPatState = {
+        nodeId: state.nodeId,
+        inspectedIds: [],
+        activeHotspotId: null,
+        obsNote:
+          (cfg.defaultNoteByRole && cfg.defaultNoteByRole[state.roleTier]) ||
+          cfg.defaultNote ||
+          "",
+        pat: { A: null, B: null, C: null },
+        discrepancyFlag: false,
+        selectedDiagId: null,
+        confirmIncomplete: false,
+        elapsedSec: 0,
+        overTime: false,
+        _diagOrder: null
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const resolveScene = (k) => (k ? scenesMap[k] || `assets/scenes/${k}.jpg` : "");
+
+    window.EMS_SIMS_V6_10.renderPedsPatSim($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: pedsPatState,
+      roleTier: state.roleTier,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      disableTimer: Boolean(instructor.disableCrisisTimer),
+      sceneSrc: resolveScene(cfg.sceneKey || node.scene),
+      onSubmit: (res) => {
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+        let outcomeKey = "partial_ok";
+        if (typeof cfg.evaluate === "function") {
+          outcomeKey = cfg.evaluate(res, {
+            team: (state.stats && state.stats.team) || 0,
+            roleTier: state.roleTier,
+            flags: state.flags || {}
+          });
+        }
+        let chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial_ok || roleOutcomes.perfect;
+        pedsPatState = null;
+        if (chosen) {
+          if (res && res.overTime && !chosen.triggerBE) {
+            const pacingNote = `小兒評估三角不接觸觀察本次耗時 ${res.elapsedSec} 秒（超過 60 秒建議節奏），下趟可加快 30–60 秒快篩（教科書 p.296）。`;
+            chosen = Object.assign({}, chosen, {
+              mistake: chosen.mistake ? `${chosen.mistake} ${pacingNote}` : pacingNote
+            });
+          }
+          handleChoice(node, chosen);
+        }
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 台灣左駕副駕駛防禦駕駛協防實景台（卷十幕一）
+  // -------------------------------------------------------------------------
+  function renderDrivingHazardNode(node, choicesEl) {
+    const cfg = node.drivingHazard;
+    if (!cfg) return;
+    if (!drivingHazardState || drivingHazardState.nodeId !== state.nodeId) {
+      drivingHazardState = {
+        nodeId: state.nodeId,
+        steps: [],
+        activeHotspotId: null,
+        obsKind: "neutral",
+        obsNote:
+          (cfg.defaultNoteByRole && cfg.defaultNoteByRole[state.roleTier]) ||
+          cfg.defaultNote ||
+          "",
+        confirmZero: false,
+        _actionOrders: {}
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const resolveScene = (k) => (k ? scenesMap[k] || `assets/scenes/${k}.jpg` : "");
+
+    window.EMS_SIMS_V6_10.renderDrivingHazardSim($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: drivingHazardState,
+      roleTier: state.roleTier,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      sceneSrc: resolveScene(cfg.sceneKey || node.scene),
+      onSubmit: (res) => {
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+        let outcomeKey = "partial";
+        if (typeof cfg.evaluate === "function") {
+          outcomeKey = cfg.evaluate(res, {
+            team: (state.stats && state.stats.team) || 0,
+            roleTier: state.roleTier,
+            flags: state.flags || {}
+          });
+        }
+        const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
+        drivingHazardState = null;
+        if (chosen) {
+          handleChoice(node, chosen);
+        }
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 跨機關 2.5D 戰術活地圖（卷十幕二：暖區滾動 T 字隊形 ／ 冷區接駁指揮點）
+  // -------------------------------------------------------------------------
+  function renderTactical25DNode(node, choicesEl) {
+    const cfg =
+      (node.tactical25dByRole && (node.tactical25dByRole[state.roleTier] || node.tactical25dByRole.emt)) ||
+      node.tactical25d;
+    if (!cfg) return;
+    if (!tactical25dState || tactical25dState.nodeId !== state.nodeId || tactical25dState.roleTier !== state.roleTier) {
+      tactical25dState = {
+        nodeId: state.nodeId,
+        roleTier: state.roleTier,
+        steps: [],
+        doneTargets: {},
+        actionOrders: {},
+        selectedTargetId: null,
+        confirmZero: false,
+        obsKind: "neutral",
+        obsNote:
+          (cfg.defaultNoteByRole && cfg.defaultNoteByRole[state.roleTier]) ||
+          cfg.defaultNote ||
+          ""
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const resolveScene = (k) => (k ? scenesMap[k] || `assets/scenes/${k}.jpg` : "");
+    const charMap = (CFG.assetSlots && CFG.assetSlots.characters) || {};
+
+    window.ARENA_25D.renderTactical25DSim($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: tactical25dState,
+      roleTier: state.roleTier,
+      playerName: (state && state.playerName) || CFG.defaultPlayerName,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      sceneSrc: resolveScene(cfg.sceneKey || node.scene),
+      spriteSets: CFG.assetSlots && CFG.assetSlots.spriteSets,
+      sprites25d: CFG.assetSlots && CFG.assetSlots.sprites25d,
+      sprites25dReady: CFG.assetSlots && CFG.assetSlots.sprites25dReady,
+      sprites25dSheet: CFG.assetSlots && CFG.assetSlots.sprites25dSheet,
+      sprites25dSheetReady: CFG.assetSlots && CFG.assetSlots.sprites25dSheetReady,
+      sprites25dMeta: CFG.assetSlots && CFG.assetSlots.sprites25dMeta,
+      sprites: {
+        playerFallback: charMap.player_avatar || "assets/characters/player_avatar.png",
+        seniorFallback: charMap.senior_calm || "assets/characters/senior_calm.png"
+      },
+      onSubmit: (res) => {
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+        let outcomeKey = "partial";
+        if (typeof cfg.evaluate === "function") {
+          outcomeKey = cfg.evaluate(res, {
+            team: (state.stats && state.stats.team) || 0,
+            roleTier: state.roleTier,
+            flags: state.flags || {}
+          });
+        }
+        const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
+        tactical25dState = null;
+        if (chosen) {
+          handleChoice(node, chosen);
+        }
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 4-4-4-4 戰術呼吸陪伴與 REACT 心理止血帶（卷十幕三）
+  // -------------------------------------------------------------------------
+  function renderBreathingCalmNode(node, choicesEl) {
+    const cfg = node.breathingCalm;
+    if (!cfg) return;
+    if (!breathingCalmState || breathingCalmState.nodeId !== state.nodeId) {
+      breathingCalmState = {
+        nodeId: state.nodeId,
+        phase: "ready",
+        completedRounds: 0,
+        breathStepIdx: 0,
+        breathSecLeft: 4,
+        pickedStep1: null,
+        pickedStep2: null,
+        obsNote: "",
+        _choiceOrders: {}
+      };
+    }
+
+    const scenesMap = (CFG.assetSlots && CFG.assetSlots.scenes) || {};
+    const charMap = (CFG.assetSlots && CFG.assetSlots.characters) || {};
+    const resolveScene = (k) => (k ? scenesMap[k] || `assets/scenes/${k}.jpg` : "");
+    const portraitKey = cfg.portraitKey || node.leftChar || "c10_senior_exhausted";
+
+    window.EMS_SIMS_V6_10.renderBreathingCalmOverlay($("stage-instrument"), choicesEl, {
+      node: node,
+      config: cfg,
+      simState: breathingCalmState,
+      roleTier: state.roleTier,
+      showHints: instructor.showHints,
+      isInstructor: instructor.unlocked,
+      sceneSrc: resolveScene(cfg.sceneKey || node.scene),
+      portraitSrc: charMap[portraitKey] || `assets/characters/${portraitKey}.png`,
+      onSubmit: (res) => {
+        const roleOutcomes = (cfg.outcomes && (cfg.outcomes[state.roleTier] || cfg.outcomes.emt)) || {};
+        let outcomeKey = "perfect";
+        if (typeof cfg.evaluate === "function") {
+          outcomeKey = cfg.evaluate(res, {
+            team: (state.stats && state.stats.team) || 0,
+            roleTier: state.roleTier,
+            flags: state.flags || {}
+          });
+        }
+        const chosen = roleOutcomes[outcomeKey] || roleOutcomes.partial || roleOutcomes.perfect;
+        breathingCalmState = null;
+        if (chosen) {
+          handleChoice(node, chosen);
+        }
+      }
+    });
+  }
+
+  // -------------------------------------------------------------------------
   // ISBAR 依序組句交班（逐段點選湊成完整回報，符合正確順序即答對）
   // -------------------------------------------------------------------------
   function renderIsbarOrderNode(node, choicesEl) {
@@ -2852,6 +3156,8 @@
     state.pendingResponse = {
       speaker: resp.speaker || "doctor",
       scene: resp.scene || node.scene,
+      stageMood: resp.stageMood,
+      musicTrack: resp.musicTrack,
       leftChar: resp.leftChar !== undefined ? resp.leftChar : node.leftChar,
       rightChar: resp.rightChar !== undefined ? resp.rightChar : node.rightChar,
       activeSide: resp.activeSide || "right",
@@ -3106,6 +3412,8 @@
       state.pendingResponse = {
         speaker: ch.response.speaker,
         scene: ch.response.scene,
+        stageMood: ch.response.stageMood,
+        musicTrack: ch.response.musicTrack,
         leftChar: ch.response.leftChar,
         rightChar: ch.response.rightChar,
         activeSide: ch.response.activeSide,
@@ -3616,12 +3924,48 @@
       misEl.innerHTML = state.mistakes.map((m) => `<li>${m}</li>`).join("");
     }
 
+    // 動態控制「教官 Google 表單」與「前往下一卷／返回首頁」導覽按鈕
+    const gfCfg = CFG.googleForm;
+    const gformReady = Boolean(gfCfg && gfCfg.enabled && gfCfg.formUrl);
+    if ($("btn-submit-gform")) {
+      $("btn-submit-gform").classList.toggle("hidden", !gformReady);
+    }
+
+    const curCaseIdx = CASES.findIndex((c) => c.id === activeCase.id);
+    const nextCaseObj = curCaseIdx >= 0 && curCaseIdx + 1 < CASES.length ? CASES[curCaseIdx + 1] : null;
+    const nextBtnTop = $("btn-summary-next-top");
+    const nextBtnBot = $("btn-summary-next");
+    const nextLblTop = $("summary-next-top-label");
+    const nextLblBot = $("summary-next-label");
+    const homeBtnTopSpan = $("btn-summary-home-top") && $("btn-summary-home-top").querySelector("span");
+    const homeBtnBotSpan = $("btn-replay-home") && $("btn-replay-home").querySelector("span");
+    if (nextCaseObj) {
+      const nextText = `前往下一卷：${nextCaseObj.volumeTag}《${nextCaseObj.shortTitle || nextCaseObj.title}》→`;
+      if (nextBtnTop) {
+        nextBtnTop.classList.remove("hidden");
+        nextBtnTop.dataset.nextCaseId = nextCaseObj.id;
+      }
+      if (nextBtnBot) {
+        nextBtnBot.classList.remove("hidden");
+        nextBtnBot.dataset.nextCaseId = nextCaseObj.id;
+      }
+      if (nextLblTop) nextLblTop.textContent = nextText;
+      if (nextLblBot) nextLblBot.textContent = nextText;
+      if (homeBtnTopSpan) homeBtnTopSpan.textContent = "返回首頁選卷";
+      if (homeBtnBotSpan) homeBtnBotSpan.textContent = "返回首頁選卷";
+    } else {
+      if (nextBtnTop) nextBtnTop.classList.add("hidden");
+      if (nextBtnBot) nextBtnBot.classList.add("hidden");
+      if (homeBtnTopSpan) homeBtnTopSpan.textContent = "重溫全系列・返回首頁選卷";
+      if (homeBtnBotSpan) homeBtnBotSpan.textContent = "重溫全系列・返回首頁選卷";
+    }
+
     $("report-toast").classList.add("hidden");
     showScreen("summary");
 
     // 結算稱號蓋印與氛圍配樂
     if (AUDIO) {
-      AUDIO.setTrack(endedViaBE ? "silence" : "victory");
+      AUDIO.setTrack(endedViaBE ? "silence" : activeCase.victoryMusicTrack || "victory");
       AUDIO.playSfx("stamp");
     }
     const sumSeal = $("summary-seal");
@@ -3657,13 +4001,22 @@
         ? "一次通關（0 次回溯）"
         : `回溯修正通關（共回溯 ${rw} 次）`;
     const passModeShort = endedViaBE ? `事故中止・回溯${rw}次` : rw === 0 ? "一次通關" : `回溯${rw}次`;
+    const clearedVols = CASES.filter((c) => {
+      const cx = loadCodex(c.id);
+      return Array.isArray(cx.clearedTiers) && cx.clearedTiers.length > 0;
+    }).length;
+    const shareUrl = CFG.shareUrl || "https://le67-cell.github.io/safetyforEms/";
     return {
       playerName: state.playerName,
       roleLabel: state.roleLabel,
       volumeTitle: activeCase.title,
+      volumeTag: activeCase.volumeTag || "",
+      volumeShortTitle: activeCase.shortTitle || activeCase.title,
       eventTitle: evObj ? evObj.title : "尚未進入突發轉盤",
       caseAndEvent: `${activeCase.title}｜${evObj ? evObj.title : "未至轉盤"}`,
       endingTitle: rank.title,
+      sealText: rank.seal || (endedViaBE ? "演練\n復盤" : "平安\n返隊"),
+      seniorComment: interpolate(rank.comment || ""),
       rewindCount: rw,
       passModeText: passModeText,
       passModeShort: passModeShort,
@@ -3675,7 +4028,10 @@
       axes: axes,
       stressVal: state.stats.stress,
       stressMeta: sm,
-      endedViaBE: endedViaBE
+      endedViaBE: endedViaBE,
+      clearedVolumes: clearedVols,
+      totalVolumes: CASES.length,
+      shareUrl: shareUrl
     };
   }
 
@@ -3748,15 +4104,205 @@
     }
   }
 
-  function downloadResultCard() {
+  function copyPlainText(text, onOk, onFail) {
+    const fallbackCopy = () => {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        if (onOk) onOk();
+      } catch (_) {
+        if (onFail) onFail();
+      }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => {
+          if (onOk) onOk();
+        },
+        fallbackCopy
+      );
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  function buildSocialShareCopy(p) {
+    const grades = (p.axes || [])
+      .map((a) => `${a.label}${getScoreGrade(a.value).letter}`)
+      .join("・");
+    const prog =
+      p.clearedVolumes >= p.totalVolumes
+        ? `全 ${p.totalVolumes} 卷通關達成！`
+        : `目前進度 ${p.clearedVolumes}/${p.totalVolumes} 卷`;
+    const hashtags = CFG.shareHashtags || "#活著返隊 #救護安全 #消防救護";
+    return [
+      `我在《${CFG.appTitle}｜${CFG.appSubtitleEn}》完成【${p.volumeTitle}】！`,
+      `稱號：「${p.endingTitle}」（${p.passModeShort}｜${prog}）`,
+      `五維救護安全雷達：${grades}`,
+      `台灣 119 救護安全實務互動演練，免費開網頁就能玩：${p.shareUrl}`,
+      hashtags
+    ].join("\n");
+  }
+
+  let latestShareCardResult = null;
+
+  function showShareToast(msg) {
+    const el = $("share-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function buildCurrentShareCard() {
     const p = buildReportPayload();
-    SUMMARY.downloadResultCard({
+    const res = SUMMARY.buildShareCardResult({
       payload: p,
       cfg: CFG,
       statLabels: getStatLabels(),
-      avatarEl: $("hud-avatar-img")
+      cgEl: $("summary-cg-img")
     });
-    showReportToast("已下載 PNG 結算印章卡！");
+    latestShareCardResult = { payload: p, card: res };
+    return latestShareCardResult;
+  }
+
+  function openSocialShareModal() {
+    const built = buildCurrentShareCard();
+    const p = built.payload;
+    const card = built.card;
+    const prevImg = $("share-card-preview");
+    if (prevImg) prevImg.src = card.dataUrl;
+    const localNote = $("share-local-note");
+    if (localNote) localNote.classList.toggle("hidden", !card.usedFallback);
+
+    const postText = buildSocialShareCopy(p);
+    const postTa = $("share-post-text");
+    if (postTa) postTa.value = postText;
+
+    const encUrl = encodeURIComponent(p.shareUrl);
+    const encQuote = encodeURIComponent(postText);
+    if ($("btn-share-fb")) {
+      $("btn-share-fb").href = `https://www.facebook.com/sharer/sharer.php?u=${encUrl}&quote=${encQuote}`;
+    }
+    if ($("btn-share-line")) {
+      $("btn-share-line").href = `https://social-plugins.line.me/lineit/share?url=${encUrl}&text=${encQuote}`;
+    }
+    if ($("share-toast")) $("share-toast").classList.add("hidden");
+    openModal("modal-share");
+  }
+
+  function openScreenshotPoster() {
+    const p = buildReportPayload();
+    closeModal("modal-share");
+    const progEl = $("poster-progress");
+    if (progEl) {
+      progEl.textContent =
+        p.clearedVolumes >= p.totalVolumes
+          ? `全 ${p.totalVolumes} 卷通關達成`
+          : `已完成 ${p.clearedVolumes} / ${p.totalVolumes} 卷`;
+    }
+    const posterCg = $("poster-cg-img");
+    const sumCg = $("summary-cg-img");
+    if (posterCg && sumCg) {
+      posterCg.src = sumCg.currentSrc || sumCg.src || "";
+    }
+    if ($("poster-seal")) {
+      $("poster-seal").innerHTML = String(p.sealText || "平安\n返隊").replace(/\n/g, "<br />");
+    }
+    if ($("poster-rank")) $("poster-rank").textContent = p.endingTitle;
+    if ($("poster-meta")) {
+      $("poster-meta").textContent = `${p.volumeTitle}｜代號：${p.playerName}｜${p.roleLabel}｜${p.passModeShort}`;
+    }
+    if ($("poster-quote")) {
+      const qTxt = String(p.seniorComment || "").trim();
+      $("poster-quote").textContent = qTxt.startsWith("老顧") ? qTxt : `老顧評語：${qTxt}`;
+    }
+    if ($("poster-radar")) {
+      $("poster-radar").innerHTML = renderSummaryRadarSvg(p.axes, p.endedViaBE);
+    }
+    if ($("poster-qr-img") && SUMMARY.renderQrDataUrl) {
+      $("poster-qr-img").src = SUMMARY.renderQrDataUrl(p.shareUrl, 196);
+    }
+    if ($("poster-qr-url")) {
+      $("poster-qr-url").textContent = p.shareUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+    }
+    if ($("modal-screenshot-poster")) {
+      $("modal-screenshot-poster").classList.remove("hidden");
+    }
+  }
+
+  function closeScreenshotPoster() {
+    if ($("modal-screenshot-poster")) {
+      $("modal-screenshot-poster").classList.add("hidden");
+    }
+  }
+
+  function triggerNativeShare() {
+    const built = latestShareCardResult || buildCurrentShareCard();
+    const p = built.payload;
+    const text = ($("share-post-text") && $("share-post-text").value) || buildSocialShareCopy(p);
+    const filename = `${CFG.appTitle || "活著返隊"}_分享戰績卡_${p.playerName || "學員"}.png`;
+    const file = SUMMARY.dataUrlToFile ? SUMMARY.dataUrlToFile(built.card.dataUrl, filename) : null;
+
+    if (navigator.share) {
+      const shareDataWithFile = file ? { files: [file], title: `${CFG.appTitle}｜${p.volumeTitle}`, text: text } : null;
+      const canShareFiles = Boolean(shareDataWithFile && navigator.canShare && navigator.canShare({ files: [file] }));
+      const payloadToShare = canShareFiles
+        ? shareDataWithFile
+        : { title: `${CFG.appTitle}｜${p.volumeTitle}`, text: text, url: p.shareUrl };
+      navigator
+        .share(payloadToShare)
+        .then(() => showShareToast("已呼叫系統分享面板！"))
+        .catch((err) => {
+          if (err && err.name === "AbortError") return;
+          downloadResultCard();
+          copyPlainText(text, () => showShareToast("已下載分享圖卡並複製貼文文案，可直接貼上 FB／LINE！"));
+        });
+      return;
+    }
+
+    downloadResultCard();
+    copyPlainText(
+      text,
+      () => showShareToast("電腦瀏覽器已自動下載 1200×630 圖卡並複製貼文文案，直接貼上 FB／LINE 即可！"),
+      () => showShareToast("已下載 1200×630 分享圖卡，可搭配上方文案貼至 FB／LINE！")
+    );
+  }
+
+  function goToNextVolume(nextCaseId) {
+    if (!nextCaseId) {
+      renderTitleScreen();
+      showScreen("title");
+      return;
+    }
+    selectActiveCase(nextCaseId, true);
+    activeLaunchPart = getPartForCaseId(nextCaseId);
+    renderTitleScreen();
+    showScreen("title");
+    renderVolumeListInModal();
+    renderLaunchModalContent();
+    openModal("modal-launch");
+    if (AUDIO) AUDIO.playSfx("select");
+  }
+
+  function downloadResultCard() {
+    const p = buildReportPayload();
+    const res = SUMMARY.downloadResultCard({
+      payload: p,
+      cfg: CFG,
+      statLabels: getStatLabels(),
+      cgEl: $("summary-cg-img")
+    });
+    const note = res && res.usedFallback
+      ? "已下載 1200×630 分享圖卡（離線精簡版）；若要含實景插圖可改用「乾淨全螢幕截圖模式」！"
+      : "已下載 1200×630 高畫質社群分享圖卡（PNG）！";
+    showReportToast(note);
+    showShareToast(note);
   }
 
   function showReportToast(msg) {
@@ -3884,6 +4430,10 @@
         sequenceBenchState = null;
         drugManualSimState = null;
         formAuditState = null;
+        pedsPatState = null;
+        drivingHazardState = null;
+        tactical25dState = null;
+        breathingCalmState = null;
         if (ch.id === (activeCase.wheelNodeId || "node6_wheel")) {
           state.drawnEventId = null;
         }
@@ -3997,6 +4547,10 @@
     sequenceBenchState = null;
     drugManualSimState = null;
     formAuditState = null;
+    pedsPatState = null;
+    drivingHazardState = null;
+    tactical25dState = null;
+    breathingCalmState = null;
     crisisUrgedNodes = {};
     prevStressTier = "mid";
 
@@ -4093,6 +4647,9 @@
     $("nt-player-progress").textContent = `${nightTalkIdx + 1} / ${nightTalkQueue.length}`;
 
     applyAssetSlot($("nt-stage-bg"), "scenes", step.scene || activeNightTalk.scene || "station_dawn");
+    if (step.musicTrack && AUDIO) {
+      AUDIO.setTrack(step.musicTrack);
+    }
 
     const leftWrap = $("nt-sprite-left-wrap");
     const rightWrap = $("nt-sprite-right-wrap");
@@ -4193,7 +4750,15 @@
     const nt = NIGHT_TALKS.find((x) => x.id === ntId);
     if (!nt) return;
     activeNightTalk = nt;
-    nightTalkQueue = (nt.steps || []).slice();
+    const savedChoices = STORAGE && typeof STORAGE.loadStoryChoices === "function" ? STORAGE.loadStoryChoices() : {};
+    nightTalkQueue = (nt.steps || []).filter((st) => {
+      if (!st || !st.whenStoryChoice) return true;
+      const cond = st.whenStoryChoice;
+      const curVal = savedChoices[cond.key] || "";
+      if (cond.equals !== undefined) return curVal === cond.equals;
+      if (cond.notEquals !== undefined) return curVal !== cond.notEquals;
+      return true;
+    });
     nightTalkIdx = 0;
     if (AUDIO) {
       if (prevTrackBeforeNightTalk === null) {
@@ -4742,6 +5307,10 @@
       sequenceBenchState = null;
       drugManualSimState = null;
       formAuditState = null;
+      pedsPatState = null;
+      drivingHazardState = null;
+      tactical25dState = null;
+      breathingCalmState = null;
       crisisUrgedNodes = {};
       prevStressTier = getStressMeta(state.stats ? state.stats.stress : 0).tier;
       if (AUDIO) {
@@ -4839,6 +5408,10 @@
       sequenceBenchState = null;
       drugManualSimState = null;
       formAuditState = null;
+      pedsPatState = null;
+      drivingHazardState = null;
+      tactical25dState = null;
+      breathingCalmState = null;
       crisisUrgedNodes = {};
       prevStressTier = "low";
       saveGameSnapshot();
@@ -4900,13 +5473,51 @@
     $("btn-spin-wheel").addEventListener("click", spinWheel);
     $("btn-enter-event").addEventListener("click", enterDrawnEvent);
 
-    // 結算頁按鈕
+    // 結算頁按鈕（社群分享／前往下一卷／返回首頁／文字戰報／教官表單）
+    const goHomeFromSummary = () => {
+      if (AUDIO) AUDIO.playSfx("select");
+      renderTitleScreen();
+      showScreen("title");
+    };
+    if ($("btn-summary-share-top")) $("btn-summary-share-top").addEventListener("click", openSocialShareModal);
+    if ($("btn-open-share")) $("btn-open-share").addEventListener("click", openSocialShareModal);
+    if ($("btn-summary-next-top")) {
+      $("btn-summary-next-top").addEventListener("click", () => goToNextVolume($("btn-summary-next-top").dataset.nextCaseId));
+    }
+    if ($("btn-summary-next")) {
+      $("btn-summary-next").addEventListener("click", () => goToNextVolume($("btn-summary-next").dataset.nextCaseId));
+    }
+    if ($("btn-summary-home-top")) $("btn-summary-home-top").addEventListener("click", goHomeFromSummary);
+    $("btn-replay-home").addEventListener("click", goHomeFromSummary);
     $("btn-submit-gform").addEventListener("click", submitToGoogleForm);
     $("btn-copy-report").addEventListener("click", copyTextReport);
     $("btn-download-card").addEventListener("click", downloadResultCard);
-    $("btn-replay-home").addEventListener("click", () => {
-      renderTitleScreen();
-      showScreen("title");
+
+    // 社群分享彈窗與乾淨全螢幕截圖海報
+    if ($("btn-share-download")) $("btn-share-download").addEventListener("click", downloadResultCard);
+    if ($("btn-share-native")) $("btn-share-native").addEventListener("click", triggerNativeShare);
+    if ($("btn-share-poster")) $("btn-share-poster").addEventListener("click", openScreenshotPoster);
+    if ($("btn-share-copy-post")) {
+      $("btn-share-copy-post").addEventListener("click", () => {
+        const txt = ($("share-post-text") && $("share-post-text").value) || "";
+        copyPlainText(
+          txt,
+          () => showShareToast("已複製推薦文案與公開網址，可直接貼至 Facebook／LINE！"),
+          () => showShareToast("無法自動複製，請手動全選上方文字框複製。")
+        );
+      });
+    }
+    if ($("modal-screenshot-poster")) {
+      $("modal-screenshot-poster").addEventListener("click", closeScreenshotPoster);
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if ($("modal-screenshot-poster") && !$("modal-screenshot-poster").classList.contains("hidden")) {
+          closeScreenshotPoster();
+        } else if ($("modal-share") && !$("modal-share").classList.contains("hidden")) {
+          closeModal("modal-share");
+        }
+      }
     });
 
     // 教官模式按鈕與解鎖

@@ -1248,13 +1248,1032 @@
     render(false);
   }
 
+  /**
+   * 台灣左駕副駕駛防禦駕駛協防實景台（renderDrivingHazardSim — 卷十幕一）
+   * - 零劇透鐵律：畫面無 `?` 黃圈與紅綠破題色；所有車內外可見實體物件皆可點擊（懸浮物件名標籤）；
+   *   學員模式隱藏應協防總數分母，全程開放送出鍵並依實際執行項目三級評量；致命失誤直接觸發 BE-1。
+   */
+  function renderDrivingHazardSim(stageEl, choicesEl, opts) {
+    clearTimers();
+    if (!stageEl || !choicesEl || !opts || !opts.config) return;
+
+    const cfg = opts.config;
+    const roleTier = opts.roleTier || "emt";
+    const hotspots = Array.isArray(cfg.hotspots) ? cfg.hotspots : [];
+    const reqKeys = Array.isArray(cfg.requiredStepKeys) ? cfg.requiredStepKeys : [];
+    const simState = opts.simState || {
+      steps: [],
+      activeHotspotId: null,
+      obsNote: "",
+      obsKind: "neutral",
+      confirmZero: false,
+      _actionOrders: {}
+    };
+    if (!Array.isArray(simState.steps)) simState.steps = [];
+
+    const SVG_CHECK = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
+    function pickRoleText(obj, field, fallback) {
+      if (!obj) return fallback || "";
+      const byRole = obj[field + "ByRole"];
+      if (byRole && byRole[roleTier]) return byRole[roleTier];
+      return obj[field] || fallback || "";
+    }
+
+    function getCompletedKeys() {
+      return new Set(simState.steps.map((s) => s.stepKey));
+    }
+
+    function render(scrollToPanel) {
+      const doneKeys = getCompletedKeys();
+      const countText =
+        opts.showHints && reqKeys.length > 0
+          ? `（教官提示：關鍵項目 ${reqKeys.filter((k) => doneKeys.has(k)).length}/${reqKeys.length}）`
+          : `（已協防 ${simState.steps.length} 項）`;
+
+      const hsHtml = hotspots
+        .map((hs) => {
+          const rec = simState.steps.find((s) => s.hotspotId === hs.id);
+          const isDone = Boolean(rec);
+          const isActive = simState.activeHotspotId === hs.id;
+          const hintCls = opts.showHints && hs.isKeyObject && !isDone ? " is-inst-hint" : "";
+          const pillPosCls = hs.pillPos ? ` pill-${hs.pillPos}` : "";
+          const badge = isDone
+            ? `<span class="seq-done-pill${pillPosCls}" aria-hidden="true">${SVG_CHECK}${escHtml(rec.doneTag || hs.doneTag || "已協防")}</span>`
+            : `<span class="seq-hover-tip${pillPosCls}" aria-hidden="true">${escHtml(hs.shortTitle || hs.title)}</span>`;
+          return `
+            <button type="button"
+              class="seq-hit ${isDone ? "is-done" : ""} ${isActive ? "is-selected" : ""}${hintCls}${pillPosCls}"
+              style="left:${hs.x}%;top:${hs.y}%;width:${hs.w}%;height:${hs.h}%;"
+              data-drv-hotspot="${escHtml(hs.id)}"
+              title="${escHtml(hs.title || hs.shortTitle)}"
+              aria-label="${escHtml(hs.title || hs.shortTitle)}">
+              ${badge}
+            </button>
+          `;
+        })
+        .join("");
+
+      const defaultNote = pickRoleText(
+        cfg,
+        "defaultNote",
+        "點擊前艙車內外各處（左右 A 柱盲點、中控平板無線電、反光夾板、駕駛與車窗）完成同車防禦協防。"
+      );
+      const howToText = pickRoleText(
+        cfg,
+        "howToLine",
+        "操作方式：點擊畫面上各路況與器材（不限先後順序）→ 下方選副駕協防動作 → 完成後按右上送出"
+      );
+
+      stageEl.innerHTML = `
+        <div class="seq-bench-wrap is-checklist-mode drv-bench">
+          <div class="seq-bench-bar">
+            <span class="seq-bench-title">${escHtml((cfg.bannerTitle || "副駕駛座同車責任制・防禦駕駛實景台") + countText)}</span>
+            <button type="button" class="primary-btn seq-submit-btn ${simState.confirmZero ? "is-confirm-zero" : ""}" id="btn-drv-submit">
+              ${escHtml(simState.confirmZero ? "尚未執行任何協防，確定直接通過路口？→" : cfg.submitBtnLabel || "完成路口協防 →")}
+            </button>
+          </div>
+          <div class="seq-howto-line">${escHtml(howToText)}</div>
+
+          <div class="photo-sim-frame seq-bench-frame" id="drv-scene-frame">
+            <img class="photo-sim-img" src="${escHtml(opts.sceneSrc || "")}" alt="${escHtml(cfg.sceneAlt || "台灣左駕救護車副駕駛視角")}" draggable="false" />
+            <div class="drv-hud-badge" aria-hidden="true">台灣左駕・副駕駛視角｜深夜市區紅燈路口</div>
+            <div class="seq-hit-layer">${hsHtml}</div>
+          </div>
+        </div>
+      `;
+
+      const activeHs = hotspots.find((h) => h.id === simState.activeHotspotId) || null;
+      const obsHtml = `<div class="seq-obs-box ${simState.obsKind === "warn" ? "is-warn" : simState.obsKind === "ok" ? "is-ok" : ""}" id="drv-obs-box">${escHtml(simState.obsNote || defaultNote)}</div>`;
+      if (activeHs) {
+        const actions = getOrderedActions(activeHs, simState);
+        const pickedRec = simState.steps.find((s) => s.hotspotId === activeHs.id);
+        if (!actions.length) {
+          choicesEl.innerHTML = `
+            ${obsHtml}
+            <div class="seq-action-card">
+              <div class="seq-action-head">
+                <strong>${escHtml(activeHs.title)}</strong>
+                <button type="button" class="ghost-btn seq-mini-btn" id="btn-drv-close">收起</button>
+              </div>
+              <p class="seq-action-desc">${escHtml(pickRoleText(activeHs, "observeNote", activeHs.observeNote || ""))}</p>
+            </div>
+          `;
+        } else {
+          const actHtml = actions
+            .map((act) => {
+              const isPicked = Boolean(pickedRec && pickedRec.actionId === act.id);
+              const hintHtml =
+                opts.showHints && act.instructorHint
+                  ? `<div class="choice-hint">${escHtml(act.instructorHint)}</div>`
+                  : "";
+              return `
+                <button type="button" class="choice-btn seq-action-btn ${isPicked ? "is-picked" : ""}" data-drv-action="${escHtml(act.id)}">
+                  <div class="choice-main">
+                    <span class="choice-bullet" aria-hidden="true">${isPicked ? "✓" : "▸"}</span>
+                    <span>${escHtml(act.label)}</span>
+                  </div>
+                  ${hintHtml}
+                </button>
+              `;
+            })
+            .join("");
+          choicesEl.innerHTML = `
+            ${obsHtml}
+            <div class="seq-action-card">
+              <div class="seq-action-head">
+                <strong>${escHtml(activeHs.title)}</strong>
+                <button type="button" class="ghost-btn seq-mini-btn" id="btn-drv-close">收起</button>
+              </div>
+              <p class="seq-action-desc">${escHtml(pickRoleText(activeHs, "observeNote", activeHs.observeNote || ""))}</p>
+              <div class="seq-action-list">${actHtml}</div>
+            </div>
+          `;
+        }
+      } else {
+        const chipsHtml = simState.steps
+          .map((s) => `<span class="seq-step-chip">${SVG_CHECK} ${escHtml(s.shortLabel || s.doneTag || s.stepKey)}</span>`)
+          .join("");
+        choicesEl.innerHTML = `
+          ${obsHtml}
+          <div class="seq-summary-bar">
+            <div class="seq-steps-strip">
+              ${chipsHtml || `<span class="seq-empty-tip">尚未點選車內外路況物件——直接點擊上方畫面即可檢視並協防。</span>`}
+            </div>
+            <div class="seq-summary-tools">
+              <button type="button" class="ghost-btn seq-mini-btn" id="btn-drv-undo" ${simState.steps.length === 0 ? "disabled" : ""}>撤銷上項</button>
+              <button type="button" class="ghost-btn seq-mini-btn" id="btn-drv-reset" ${simState.steps.length === 0 ? "disabled" : ""}>清空</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const sceneFrame = stageEl.querySelector("#drv-scene-frame");
+      if (sceneFrame) {
+        sceneFrame.addEventListener("click", (e) => {
+          const hsBtn = e.target.closest("[data-drv-hotspot]");
+          if (hsBtn) {
+            e.stopPropagation();
+            const hs = hotspots.find((x) => x.id === hsBtn.dataset.drvHotspot);
+            if (!hs) return;
+            simState.confirmZero = false;
+            simState.activeHotspotId = hs.id;
+            simState.obsKind = "neutral";
+            simState.obsNote = pickRoleText(hs, "observeNote", hs.observeNote || `檢視「${hs.title}」。`);
+            playSfx("hover");
+            render(true);
+            return;
+          }
+          simState.activeHotspotId = null;
+          simState.obsKind = "neutral";
+          simState.obsNote = cfg.missNote || "試著點擊左右 A 柱盲點、路口右側機車、中控無線電平板、前檔下方夾板或駕駛座方向。";
+          render(false);
+        });
+      }
+
+      const closeBtn = choicesEl.querySelector("#btn-drv-close");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", () => {
+          simState.activeHotspotId = null;
+          render(false);
+        });
+      }
+
+      choicesEl.querySelectorAll("[data-drv-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!activeHs) return;
+          const act = (activeHs.actions || []).find((a) => a.id === btn.dataset.drvAction);
+          if (!act) return;
+          simState.confirmZero = false;
+          if (act.isFatal && act.fatalBeId) {
+            playSfx("danger");
+            simState.steps.push({
+              hotspotId: activeHs.id,
+              actionId: act.id,
+              stepKey: act.stepKey || act.id,
+              isFatal: true,
+              fatalBeId: act.fatalBeId
+            });
+            if (typeof opts.onSubmit === "function") {
+              opts.onSubmit({
+                steps: simState.steps.slice(),
+                stepKeys: simState.steps.map((s) => s.stepKey),
+                fatalBeId: act.fatalBeId
+              });
+            }
+            return;
+          }
+          simState.steps = simState.steps.filter((s) => s.hotspotId !== activeHs.id);
+          simState.steps.push({
+            hotspotId: activeHs.id,
+            actionId: act.id,
+            stepKey: act.stepKey || act.id,
+            shortLabel: act.shortLabel || act.label,
+            doneTag: act.doneTag || activeHs.doneTag || "已協防",
+            isTrap: Boolean(act.isTrap),
+            trapKey: act.trapKey || ""
+          });
+          simState.obsNote = act.feedback || "已執行協防動作。";
+          simState.obsKind = act.isTrap ? "warn" : "ok";
+          simState.activeHotspotId = null;
+          playSfx(act.isTrap ? "warn" : "select");
+          render(false);
+        });
+      });
+
+      const undoBtn = choicesEl.querySelector("#btn-drv-undo");
+      if (undoBtn) {
+        undoBtn.addEventListener("click", () => {
+          simState.steps.pop();
+          simState.confirmZero = false;
+          simState.obsKind = "neutral";
+          simState.obsNote = "已撤銷上一項協防紀錄。";
+          playSfx("hover");
+          render(false);
+        });
+      }
+
+      const resetBtn = choicesEl.querySelector("#btn-drv-reset");
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          simState.steps = [];
+          simState.confirmZero = false;
+          simState.obsKind = "neutral";
+          simState.obsNote = defaultNote;
+          playSfx("hover");
+          render(false);
+        });
+      }
+
+      const subBtn = stageEl.querySelector("#btn-drv-submit");
+      if (subBtn) {
+        subBtn.addEventListener("click", () => {
+          if (simState.steps.length === 0 && !simState.confirmZero) {
+            simState.confirmZero = true;
+            simState.obsKind = "neutral";
+            simState.obsNote = "你尚未在副駕駛座執行任何路況協防；若確定直接通過路口，請再點一次右上角按鈕。";
+            playSfx("hover");
+            render(false);
+            return;
+          }
+          playSfx("select");
+          if (typeof opts.onSubmit === "function") {
+            opts.onSubmit({
+              steps: simState.steps.slice(),
+              stepKeys: simState.steps.map((s) => s.stepKey)
+            });
+          }
+        });
+      }
+
+      if (scrollToPanel) {
+        const panel = choicesEl.querySelector(".seq-action-card");
+        if (panel && typeof panel.scrollIntoView === "function") {
+          panel.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+        }
+      }
+    }
+
+    registerCleanup(() => {});
+    render(false);
+  }
+
+  /**
+   * 4-4-4-4 戰術呼吸陪伴與「心理的止血帶」REACT 引導台（renderBreathingCalmOverlay — 卷十幕三）
+   * - 必做 1 完整輪 16 秒（吸 4 秒 → 閉 4 秒 → 吐 4 秒 → 閉 4 秒），完成後可選「再陪一輪」或「開始陪伴對話」
+   * - 支援「精簡動畫模式」（關閉縮放動畫改以文字讀秒與靜態條呈現）
+   * - 完成呼吸後銜接 2 步口語化 REACT 對話（先接住情緒不說教，再保密連結 EAP／1925 與邀請石頭學長）
+   */
+  function renderBreathingCalmOverlay(stageEl, choicesEl, opts) {
+    clearTimers();
+    if (!stageEl || !choicesEl || !opts || !opts.config) return;
+
+    const cfg = opts.config;
+    const roleTier = opts.roleTier || "emt";
+    const simState = opts.simState || {
+      phase: "ready", // "ready" | "breathing" | "calm_ready" | "react_step1" | "react_step2"
+      completedRounds: 0,
+      breathStepIdx: 0,
+      breathSecLeft: 4,
+      pickedStep1: null,
+      pickedStep2: null,
+      obsNote: "",
+      _choiceOrders: {}
+    };
+
+    const BREATH_PHASES = [
+      { key: "inhale", label: "慢慢吸氣", sub: "跟著老顧一起用鼻子深吸四秒", sec: 4 },
+      { key: "hold1", label: "輕輕閉氣", sub: "讓緊繃的肩膀先停下來四秒", sec: 4 },
+      { key: "exhale", label: "緩緩吐氣", sub: "把這兩晚的壓迫慢慢吐出來四秒", sec: 4 },
+      { key: "hold2", label: "安靜停頓", sub: "手離冷水，感受地面與屋裡微光四秒", sec: 4 }
+    ];
+
+    let breathTimer = null;
+
+    function stopBreathTimer() {
+      if (breathTimer) {
+        clearInterval(breathTimer);
+        breathTimer = null;
+      }
+    }
+
+    function pickRoleText(obj, field, fallback) {
+      if (!obj) return fallback || "";
+      const byRole = obj[field + "ByRole"];
+      if (byRole && byRole[roleTier]) return byRole[roleTier];
+      return obj[field] || fallback || "";
+    }
+
+    function getShuffledOptions(key, rawList) {
+      const list = Array.isArray(rawList) ? rawList : [];
+      if (list.length <= 1) return list.slice();
+      if (!simState._choiceOrders) simState._choiceOrders = {};
+      if (!Array.isArray(simState._choiceOrders[key])) {
+        const idxs = list.map((_, i) => i);
+        for (let i = idxs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = idxs[i];
+          idxs[i] = idxs[j];
+          idxs[j] = tmp;
+        }
+        simState._choiceOrders[key] = idxs;
+      }
+      return simState._choiceOrders[key].map((i) => list[i]).filter(Boolean);
+    }
+
+    function startBreathingRound() {
+      stopBreathTimer();
+      simState.phase = "breathing";
+      simState.breathStepIdx = 0;
+      simState.breathSecLeft = BREATH_PHASES[0].sec;
+      simState.obsNote = "你遞上溫水、關掉冰冷的水龍頭，放慢語速陪老顧跟著四秒節奏呼吸……";
+      playSfx("hover");
+      render();
+
+      const tickMs = Number(cfg.tickMs) > 0 ? Number(cfg.tickMs) : 1000;
+      breathTimer = setInterval(() => {
+        if (simState.phase !== "breathing") {
+          stopBreathTimer();
+          return;
+        }
+        simState.breathSecLeft -= 1;
+        if (simState.breathSecLeft <= 0) {
+          simState.breathStepIdx += 1;
+          if (simState.breathStepIdx >= BREATH_PHASES.length) {
+            stopBreathTimer();
+            simState.completedRounds += 1;
+            simState.phase = "calm_ready";
+            simState.obsNote =
+              simState.completedRounds === 1
+                ? "一輪四四四四呼吸走完，老顧緊攥著袖口的手慢慢鬆開，眼眶雖還泛紅，但呼吸終於穩了下來。"
+                : `陪著老顧又完成第 ${simState.completedRounds} 輪呼吸，清洗區裡只剩平緩吐納與窗外漸亮的破曉天光。`;
+            playSfx("select");
+            render();
+            return;
+          }
+          simState.breathSecLeft = BREATH_PHASES[simState.breathStepIdx].sec;
+          playSfx("hover");
+        }
+        render();
+      }, tickMs);
+    }
+
+    function render() {
+      const reduced = Boolean(window.AUDIO_ENGINE && window.AUDIO_ENGINE.isReducedMotion());
+      const curB = BREATH_PHASES[Math.min(simState.breathStepIdx || 0, BREATH_PHASES.length - 1)];
+      const totalSecs = 16;
+      const elapsed =
+        simState.phase === "breathing"
+          ? simState.breathStepIdx * 4 + (4 - simState.breathSecLeft)
+          : simState.completedRounds > 0
+          ? totalSecs
+          : 0;
+      const pct = Math.max(0, Math.min(100, Math.round((elapsed / totalSecs) * 100)));
+
+      let ringClass = "is-idle";
+      let ringMain = "4-4-4-4";
+      let ringSub = "先降溫・陪老顧穩住呼吸";
+      if (simState.phase === "breathing") {
+        ringClass = `is-${curB.key}`;
+        ringMain = `${curB.label}・${simState.breathSecLeft}`;
+        ringSub = curB.sub;
+      } else if (simState.phase === "calm_ready") {
+        ringClass = "is-calm";
+        ringMain = `已完成 ${simState.completedRounds} 輪`;
+        ringSub = "老顧的呼吸漸穩，願意聽你開口了";
+      } else if (simState.phase === "react_step1" || simState.phase === "react_step2") {
+        ringClass = "is-calm";
+        ringMain = simState.phase === "react_step1" ? "陪伴傾聽" : "連結資源";
+        ringSub = simState.phase === "react_step1" ? "先接住情緒，不說教、不急著檢討" : "替兄弟綁上心理的止血帶";
+      }
+
+      const portraitSrc = opts.portraitSrc || "";
+      stageEl.innerHTML = `
+        <div class="bco-shell ${reduced ? "is-reduced" : ""}">
+          <div class="bco-banner">
+            <strong>${escHtml(cfg.bannerTitle || "破曉清洗區・心理急救與 4-4-4-4 戰術呼吸")}</strong>
+            <span class="bco-round-pill">${
+              simState.completedRounds > 0 ? `呼吸已完成 ${simState.completedRounds} 輪` : "4-4-4-4 呼吸引導"
+            }</span>
+          </div>
+
+          <div class="bco-stage-frame" style="background-image:url('${escHtml(opts.sceneSrc || "")}');">
+            <div class="bco-scrim"></div>
+            ${
+              portraitSrc
+                ? `<img class="bco-senior-portrait" src="${escHtml(portraitSrc)}" alt="卸下防備的老顧" />`
+                : ""
+            }
+            <div class="bco-ring-wrap">
+              <div class="bco-ring ${ringClass}" aria-live="polite">
+                <span class="bco-ring-main">${escHtml(ringMain)}</span>
+                <span class="bco-ring-sub">${escHtml(ringSub)}</span>
+              </div>
+              <div class="bco-progress-track" aria-hidden="true">
+                <div class="bco-progress-fill" style="width:${pct}%;"></div>
+              </div>
+              <div class="bco-phase-dots" aria-hidden="true">
+                ${BREATH_PHASES.map(
+                  (bp, idx) =>
+                    `<span class="bco-dot ${
+                      simState.phase === "breathing" && idx === simState.breathStepIdx
+                        ? "is-now"
+                        : simState.completedRounds > 0 || (simState.phase === "breathing" && idx < simState.breathStepIdx)
+                        ? "is-done"
+                        : ""
+                    }">${escHtml(bp.label.slice(2))} 4s</span>`
+                ).join("")}
+              </div>
+            </div>
+          </div>
+
+          <div class="bco-obs-box" id="bco-obs-box">
+            ${escHtml(
+              simState.obsNote ||
+                pickRoleText(
+                  cfg,
+                  "defaultNote",
+                  "先遞上溫水、替老顧關掉水龍頭，陪他把呼吸拉回四秒吸、四秒閉、四秒吐、四秒閉的節奏。"
+                )
+            )}
+          </div>
+        </div>
+      `;
+
+      if (simState.phase === "ready") {
+        choicesEl.innerHTML = `
+          <div class="bco-controls">
+            <button type="button" class="primary-btn bco-start-btn" id="btn-bco-start">
+              遞上溫水・開始陪老顧做 4-4-4-4 呼吸（16 秒）
+            </button>
+            ${
+              opts.isInstructor
+                ? `<button type="button" class="ghost-btn seq-mini-btn" id="btn-bco-inst-skip">教官課堂示範：快速完成 1 輪</button>`
+                : ""
+            }
+          </div>
+        `;
+        choicesEl.querySelector("#btn-bco-start").addEventListener("click", startBreathingRound);
+        const skipBtn = choicesEl.querySelector("#btn-bco-inst-skip");
+        if (skipBtn) {
+          skipBtn.addEventListener("click", () => {
+            stopBreathTimer();
+            simState.completedRounds = Math.max(1, simState.completedRounds + 1);
+            simState.phase = "calm_ready";
+            simState.obsNote = "（教官示範快轉）已完成一輪 4-4-4-4 戰術呼吸，老顧呼吸漸趨平穩。";
+            render();
+          });
+        }
+        return;
+      }
+
+      if (simState.phase === "breathing") {
+        choicesEl.innerHTML = `
+          <div class="bco-controls">
+            <div class="bco-breathing-tip">安靜陪老顧跟著節拍呼吸，不催促、不檢討……（剩餘約 ${Math.max(
+              1,
+              (3 - simState.breathStepIdx) * 4 + simState.breathSecLeft
+            )} 秒）</div>
+            ${
+              opts.isInstructor
+                ? `<button type="button" class="ghost-btn seq-mini-btn" id="btn-bco-inst-skip">教官課堂示範：直接完成本輪</button>`
+                : ""
+            }
+          </div>
+        `;
+        const skipBtn = choicesEl.querySelector("#btn-bco-inst-skip");
+        if (skipBtn) {
+          skipBtn.addEventListener("click", () => {
+            stopBreathTimer();
+            simState.completedRounds = Math.max(1, simState.completedRounds + 1);
+            simState.phase = "calm_ready";
+            simState.obsNote = "（教官示範快轉）已完成一輪 4-4-4-4 戰術呼吸，老顧呼吸漸趨平穩。";
+            render();
+          });
+        }
+        return;
+      }
+
+      if (simState.phase === "calm_ready") {
+        choicesEl.innerHTML = `
+          <div class="bco-controls is-row">
+            <button type="button" class="primary-btn" id="btn-bco-proceed">穩住節奏・開始陪老顧對話 →</button>
+            <button type="button" class="ghost-btn" id="btn-bco-again">再陪老顧呼吸一輪（16 秒）</button>
+          </div>
+        `;
+        choicesEl.querySelector("#btn-bco-proceed").addEventListener("click", () => {
+          simState.phase = "react_step1";
+          simState.obsNote =
+            cfg.step1Prompt ||
+            "老顧沙啞低頭說：「昨晚看著那個一聲不哭的孩子，我又想起剛下分隊時那位半夜車禍沒回來的學長，還有十年前石頭替我扛的那根鋼梁……我是不是根本撐不住了？」";
+          playSfx("select");
+          render();
+        });
+        choicesEl.querySelector("#btn-bco-again").addEventListener("click", startBreathingRound);
+        return;
+      }
+
+      const isStep1 = simState.phase === "react_step1";
+      const stepKey = isStep1 ? "step1" : "step2";
+      const rawOpts = isStep1
+        ? (cfg.step1ChoicesByRole && cfg.step1ChoicesByRole[roleTier]) || cfg.step1Choices || []
+        : (cfg.step2ChoicesByRole && cfg.step2ChoicesByRole[roleTier]) || cfg.step2Choices || [];
+      const ordered = getShuffledOptions(stepKey, rawOpts);
+      const headText = isStep1
+        ? cfg.step1Heading || "老顧難得卸下防備吐露心結，此刻你先怎麼回應他？"
+        : cfg.step2Heading || "老顧紅著眼眶點頭沒再強撐，接下來你怎麼替他接上「心理的止血帶」？";
+
+      choicesEl.innerHTML = `
+        <div class="bco-react-box">
+          <div class="bco-react-head">${escHtml(headText)}</div>
+          <div class="bco-react-list">
+            ${ordered
+              .map((opt) => {
+                const hintHtml =
+                  opts.showHints && opt.instructorHint
+                    ? `<div class="choice-hint">${escHtml(opt.instructorHint)}</div>`
+                    : "";
+                return `
+                  <button type="button" class="choice-btn" data-bco-opt="${escHtml(opt.id)}">
+                    <div class="choice-main">
+                      <span class="choice-bullet" aria-hidden="true">▸</span>
+                      <span>${escHtml(opt.label)}</span>
+                    </div>
+                    ${hintHtml}
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+      `;
+
+      choicesEl.querySelectorAll("[data-bco-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const opt = rawOpts.find((x) => x.id === btn.dataset.bcoOpt);
+          if (!opt) return;
+          if (opt.isFatal && opt.fatalBeId) {
+            playSfx("danger");
+            if (typeof opts.onSubmit === "function") {
+              opts.onSubmit({
+                completedRounds: simState.completedRounds,
+                step1Key: isStep1 ? opt.choiceKey || opt.id : simState.pickedStep1,
+                step2Key: isStep1 ? null : opt.choiceKey || opt.id,
+                fatalBeId: opt.fatalBeId
+              });
+            }
+            return;
+          }
+          if (isStep1) {
+            simState.pickedStep1 = opt.choiceKey || opt.id;
+            simState.phase = "react_step2";
+            simState.obsNote = opt.feedback || "老顧眼眶一熱，終於點頭承認自己這陣子晚上幾乎睡不著。";
+            playSfx(opt.isTrap ? "warn" : "select");
+            render();
+            return;
+          }
+          simState.pickedStep2 = opt.choiceKey || opt.id;
+          playSfx(opt.isTrap ? "warn" : "select");
+          if (typeof opts.onSubmit === "function") {
+            opts.onSubmit({
+              completedRounds: simState.completedRounds,
+              step1Key: simState.pickedStep1,
+              step2Key: simState.pickedStep2
+            });
+          }
+        });
+      });
+    }
+
+    registerCleanup(stopBreathTimer);
+    render();
+  }
+
+  /**
+   * 卷九專用：30–60 秒不接觸《小兒評估三角（PAT）》＋表 9-3 初步臆斷互動台
+   * -------------------------------------------------------------------------
+   * - 嚴格依循《參考教科書》p.295–296：
+   *   1. 實景熱區僅提供純客觀五感不接觸觀察（不出現「異常／休克／兒虐」等破題字眼，亦不在 PAT 階段動手壓指甲）。
+   *   2. 由學員親自操作互動式 PAT 三角（A 外觀／B 呼吸作功／C 皮膚循環）逐邊判定「正常／異常」，
+   *      並獨立決定是否註記與家屬說詞不符之客觀痕跡。
+   *   3. 整合三角判讀結果，從洗牌後 4 項表 9-3 初步臆斷擇一送出。
+   *   4. 附柔和 60 秒節奏參考計時條（超時僅提醒不判死，教官關計時或送出即自動停止）。
+   */
+  function renderPedsPatSim(stageEl, choicesEl, opts) {
+    clearTimers();
+    if (!stageEl || !choicesEl || !opts || !opts.config) return;
+
+    const cfg = opts.config;
+    const roleTier = opts.roleTier || "emt";
+    const hotspots = Array.isArray(cfg.hotspots) ? cfg.hotspots : [];
+    const diagnoses = Array.isArray(cfg.diagnoses) ? cfg.diagnoses : [];
+    const timerSecLimit = Number(cfg.timerLimitSec) || 60;
+    const SVG_CHECK = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+    const SVG_CLOCK = `<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>`;
+
+    const simState = opts.simState || {
+      inspectedIds: [],
+      activeHotspotId: null,
+      obsNote: "",
+      pat: { A: null, B: null, C: null },
+      discrepancyFlag: false,
+      selectedDiagId: null,
+      confirmIncomplete: false,
+      elapsedSec: 0,
+      overTime: false,
+      _diagOrder: null
+    };
+    if (!simState.pat) simState.pat = { A: null, B: null, C: null };
+    if (!Array.isArray(simState.inspectedIds)) simState.inspectedIds = [];
+
+    // 依每局隨機洗牌表 9-3 初步臆斷順序，避免位置猜題
+    if (!Array.isArray(simState._diagOrder) || simState._diagOrder.length !== diagnoses.length) {
+      const idxs = diagnoses.map((_, i) => i);
+      for (let i = idxs.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = idxs[i];
+        idxs[i] = idxs[j];
+        idxs[j] = t;
+      }
+      simState._diagOrder = idxs;
+    }
+
+    function pickRoleText(obj, field, fallback) {
+      if (!obj) return fallback || "";
+      const byRole = obj[field + "ByRole"];
+      if (byRole && byRole[roleTier]) return byRole[roleTier];
+      return obj[field] || fallback || "";
+    }
+
+    let patTimerId = null;
+    function stopPatTimer() {
+      if (patTimerId) {
+        clearInterval(patTimerId);
+        patTimerId = null;
+      }
+    }
+
+    function updateTimerDom() {
+      const pill = stageEl.querySelector("#pat-timer-pill");
+      const bar = stageEl.querySelector("#pat-timer-fill");
+      const sec = Math.max(0, Math.floor(simState.elapsedSec || 0));
+      const over = sec > timerSecLimit;
+      if (over) simState.overTime = true;
+      if (pill) {
+        pill.classList.toggle("is-over", over);
+        pill.innerHTML = `${SVG_CLOCK}<span>${
+          opts.disableTimer
+            ? "課堂討論模式（計時暫停）"
+            : over
+            ? `已逾 ${timerSecLimit} 秒（${sec}s｜建議 30–60 秒，仍可續答）`
+            : `不接觸觀察參考計時 ${sec} / ${timerSecLimit} 秒`
+        }</span>`;
+      }
+      if (bar) {
+        const pct = opts.disableTimer ? 0 : Math.min(100, Math.round((sec / timerSecLimit) * 100));
+        bar.style.width = `${pct}%`;
+        bar.classList.toggle("is-over", over);
+      }
+    }
+
+    function startPatTimer() {
+      stopPatTimer();
+      if (opts.disableTimer) return;
+      patTimerId = setInterval(() => {
+        simState.elapsedSec = (simState.elapsedSec || 0) + 1;
+        updateTimerDom();
+      }, 1000);
+    }
+
+    function sideColor(val) {
+      if (val === "normal") return "#5fd1a4";
+      if (val === "abnormal") return "#f2a54a";
+      return "rgba(217, 198, 165, 0.36)";
+    }
+
+    function sideLabel(val) {
+      if (val === "normal") return "正常";
+      if (val === "abnormal") return "異常";
+      return "未判";
+    }
+
+    function buildPatSvg() {
+      const cA = sideColor(simState.pat.A);
+      const cB = sideColor(simState.pat.B);
+      const cC = sideColor(simState.pat.C);
+      return `
+        <svg class="pat-tri-svg" viewBox="0 0 220 168" role="img" aria-label="小兒評估三角互動示意圖">
+          <polygon points="110,20 170,128 50,128" fill="rgba(20, 27, 38, 0.62)" stroke="none"></polygon>
+          <line x1="110" y1="20" x2="50" y2="128" stroke="${cA}" stroke-width="5.5" stroke-linecap="round"></line>
+          <line x1="110" y1="20" x2="170" y2="128" stroke="${cB}" stroke-width="5.5" stroke-linecap="round"></line>
+          <line x1="50" y1="128" x2="170" y2="128" stroke="${cC}" stroke-width="5.5" stroke-linecap="round"></line>
+          <circle cx="110" cy="20" r="4.2" fill="#efe3cc"></circle>
+          <circle cx="50" cy="128" r="4.2" fill="#efe3cc"></circle>
+          <circle cx="170" cy="128" r="4.2" fill="#efe3cc"></circle>
+          <text x="110" y="92" text-anchor="middle" fill="#f3e6cc" font-size="13" font-weight="800">PAT</text>
+          <text x="110" y="109" text-anchor="middle" fill="#c7baa2" font-size="10.5">30–60 秒</text>
+          <text x="34" y="66" text-anchor="middle" fill="${cA}" font-size="12" font-weight="700">A 外觀</text>
+          <text x="34" y="82" text-anchor="middle" fill="#e6dcc8" font-size="10.5">(${sideLabel(simState.pat.A)})</text>
+          <text x="186" y="66" text-anchor="middle" fill="${cB}" font-size="12" font-weight="700">B 呼吸</text>
+          <text x="186" y="82" text-anchor="middle" fill="#e6dcc8" font-size="10.5">(${sideLabel(simState.pat.B)})</text>
+          <text x="110" y="150" text-anchor="middle" fill="${cC}" font-size="12" font-weight="700">C 皮膚循環 (${sideLabel(simState.pat.C)})</text>
+        </svg>
+      `;
+    }
+
+    function render() {
+      const inspectedSet = new Set(simState.inspectedIds || []);
+      const countText = opts.showHints
+        ? `教官預覽：已檢視 ${inspectedSet.size}/${hotspots.length} 處`
+        : `已不接觸檢視 ${inspectedSet.size} 處`;
+
+      const howToText = pickRoleText(
+        cfg,
+        "howToLine",
+        "操作方式：① 點擊畫面中幼童與現場各處進行不接觸觀察 → ② 在下方逐邊判定 A／B／C「正常／異常」與客觀疑點 → ③ 選定初步臆斷送出"
+      );
+
+      const hitsHtml = hotspots
+        .map((hs) => {
+          const isIns = inspectedSet.has(hs.id);
+          const isSel = simState.activeHotspotId === hs.id;
+          const showInst = Boolean(opts.showHints && hs.isKeyObject);
+          const pillPosClass = hs.pillPos === "bottom" ? " pill-bottom" : hs.pillPos === "above" ? " pill-above" : "";
+          const cls =
+            "seq-hit" +
+            (isSel ? " is-selected" : "") +
+            (isIns ? " is-done" : "") +
+            (showInst ? " is-inst-hint" : "") +
+            pillPosClass;
+          return `<button type="button" class="${cls}" data-pat-hs="${escHtml(hs.id)}"
+            style="left:${hs.x}%;top:${hs.y}%;width:${hs.w}%;height:${hs.h}%;"
+            aria-label="${escHtml(hs.title)}">
+            ${
+              isIns
+                ? `<span class="seq-done-pill${pillPosClass}">${SVG_CHECK}${escHtml(hs.shortTitle || "已觀察")}</span>`
+                : `<span class="seq-hover-tip">${escHtml(hs.shortTitle || hs.title)}</span>`
+            }
+          </button>`;
+        })
+        .join("");
+
+      stageEl.innerHTML = `
+        <div class="seq-bench-wrap pat-sim-wrap">
+          <div class="seq-bench-bar pat-top-bar">
+            <span class="seq-bench-title">${escHtml(cfg.bannerTitle || "小兒 30–60 秒不接觸實景觀察與三角判讀")}</span>
+            <div class="pat-top-meta">
+              <span id="pat-timer-pill" class="pat-timer-pill${simState.overTime ? " is-over" : ""}"></span>
+              <span class="pat-count-pill">${escHtml(countText)}</span>
+            </div>
+          </div>
+          <div class="pat-timer-track" aria-hidden="true">
+            <div id="pat-timer-fill" class="pat-timer-fill${simState.overTime ? " is-over" : ""}"></div>
+          </div>
+          <div class="seq-howto-line pat-howto-line">${escHtml(howToText)}</div>
+          <div class="seq-bench-frame" id="pat-bench-frame">
+            <img class="photo-sim-img" src="${escHtml(opts.sceneSrc || "")}" alt="${escHtml(cfg.sceneAlt || "小兒實景觀察畫面")}" />
+            <div class="seq-hit-layer">${hitsHtml}</div>
+          </div>
+        </div>
+      `;
+
+      updateTimerDom();
+
+      const activeHs = hotspots.find((h) => h.id === simState.activeHotspotId);
+      const obsText =
+        simState.obsNote ||
+        pickRoleText(
+          cfg,
+          "defaultNote",
+          "請先不接觸靠近，點擊畫面中幼童臉部神情、口鼻胸腹呼吸、臉頰與四肢膚色、肩袖緣與周遭物品逐一觀察。"
+        );
+
+      const patRows = [
+        {
+          key: "A",
+          name: "A・整體外觀",
+          cue: "肌張力、互動反應、眼神焦距、哭聲"
+        },
+        {
+          key: "B",
+          name: "B・呼吸作功",
+          cue: "異常姿勢、鼻翼煽動、胸肋凹陷、呼吸雜音"
+        },
+        {
+          key: "C",
+          name: "C・皮膚循環",
+          cue: "臉部與嘴唇蒼白／發紺、四肢大理石網狀花紋"
+        }
+      ];
+
+      const patRowsHtml = patRows
+        .map((r) => {
+          const val = simState.pat[r.key];
+          return `
+            <div class="pat-side-row">
+              <div class="pat-side-info">
+                <strong class="pat-side-name">${escHtml(r.name)}</strong>
+                <span class="pat-side-cue">${escHtml(r.cue)}</span>
+              </div>
+              <div class="pat-toggle-group" role="group" aria-label="${escHtml(r.name)}判讀">
+                <button type="button" class="pat-toggle-btn is-norm${val === "normal" ? " is-active" : ""}" data-pat-side="${r.key}" data-pat-val="normal">正常</button>
+                <button type="button" class="pat-toggle-btn is-abn${val === "abnormal" ? " is-active" : ""}" data-pat-side="${r.key}" data-pat-val="abnormal">異常</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const orderedDiags = simState._diagOrder.map((i) => diagnoses[i]).filter(Boolean);
+      const diagBtnsHtml = orderedDiags
+        .map((d) => {
+          const isPicked = simState.selectedDiagId === d.id;
+          return `
+            <button type="button" class="choice-btn pat-diag-btn${isPicked ? " is-picked" : ""}" data-pat-diag="${escHtml(d.id)}" aria-pressed="${isPicked ? "true" : "false"}">
+              <span class="pat-diag-radio" aria-hidden="true">${isPicked ? SVG_CHECK : ""}</span>
+              <span class="pat-diag-text">${escHtml(d.label)}${
+                opts.showHints && d.instructorHint
+                  ? `<span class="choice-hint">${escHtml(d.instructorHint)}</span>`
+                  : ""
+              }</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      const isBlankSubmit =
+        !simState.selectedDiagId && !simState.pat.A && !simState.pat.B && !simState.pat.C;
+      const submitLabel = simState.confirmIncomplete
+        ? "確定未判讀直接結束評估？再按一次確認送出"
+        : pickRoleText(cfg, "submitBtnLabel", "完成 30–60 秒小兒三角判讀並回報 →");
+
+      choicesEl.innerHTML = `
+        <div class="seq-panel-stack pat-panel-stack">
+          <div class="seq-obs-strip pat-obs-strip${activeHs ? " is-done" : ""}" id="pat-obs-strip">
+            ${activeHs ? `<strong>【${escHtml(activeHs.title)}】</strong>` : ""}${escHtml(obsText)}
+          </div>
+
+          <div class="pat-work-card">
+            <div class="pat-work-head">
+              <strong>第一步：依上方不接觸觀察，親手標註小兒評估三角</strong>
+              ${
+                opts.showHints && cfg.instructorSummaryHint
+                  ? `<span class="pat-inst-pill">${escHtml(cfg.instructorSummaryHint)}</span>`
+                  : ""
+              }
+            </div>
+            <div class="pat-work-grid">
+              <div class="pat-svg-col">${buildPatSvg()}</div>
+              <div class="pat-rows-col">
+                ${patRowsHtml}
+                <button type="button" id="btn-pat-discrepancy" class="pat-flag-btn${simState.discrepancyFlag ? " is-checked" : ""}" aria-pressed="${simState.discrepancyFlag ? "true" : "false"}">
+                  <span class="pat-flag-box" aria-hidden="true">${simState.discrepancyFlag ? SVG_CHECK : ""}</span>
+                  <span>${escHtml(cfg.discrepancyLabel || "另註記現場客觀疑點：衣袖不同時期痕跡與單次矮凳跌落說詞不符")}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pat-diag-card">
+            <div class="pat-diag-head">
+              <strong>第二步：綜合三角結果，選定初步臆斷與處置方向</strong>
+            </div>
+            <div class="pat-diag-grid">${diagBtnsHtml}</div>
+            <div class="pat-submit-row">
+              <button type="button" id="btn-pat-submit" class="primary-btn pat-submit-btn${simState.confirmIncomplete ? " is-confirm-zero" : ""}">
+                ${escHtml(submitLabel)}
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const frame = stageEl.querySelector("#pat-bench-frame");
+      if (frame) {
+        frame.addEventListener("click", (ev) => {
+          if (ev.target.closest("[data-pat-hs]")) return;
+          playSfx("tap");
+          simState.activeHotspotId = null;
+          simState.obsNote =
+            cfg.missNote ||
+            "此處沒有臨床線索，請點擊畫面中幼童神情雙臂、口鼻胸腹、臉頰與四肢膚色、肩袖緣或茶几矮凳觀察。";
+          render();
+        });
+      }
+
+      stageEl.querySelectorAll("[data-pat-hs]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const hs = hotspots.find((h) => h.id === btn.dataset.patHs);
+          if (!hs) return;
+          playSfx("select");
+          simState.activeHotspotId = hs.id;
+          if (!simState.inspectedIds.includes(hs.id)) {
+            simState.inspectedIds.push(hs.id);
+          }
+          simState.obsNote = pickRoleText(hs, "observeNote", hs.observeNote || "");
+          simState.confirmIncomplete = false;
+          render();
+        });
+      });
+
+      choicesEl.querySelectorAll("[data-pat-side]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const side = btn.dataset.patSide;
+          const val = btn.dataset.patVal;
+          if (!side || (val !== "normal" && val !== "abnormal")) return;
+          playSfx("select");
+          simState.pat[side] = simState.pat[side] === val ? null : val;
+          simState.confirmIncomplete = false;
+          render();
+        });
+      });
+
+      const flagBtn = choicesEl.querySelector("#btn-pat-discrepancy");
+      if (flagBtn) {
+        flagBtn.addEventListener("click", () => {
+          playSfx("select");
+          simState.discrepancyFlag = !simState.discrepancyFlag;
+          simState.confirmIncomplete = false;
+          render();
+        });
+      }
+
+      choicesEl.querySelectorAll("[data-pat-diag]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const did = btn.dataset.patDiag;
+          if (!did) return;
+          playSfx("select");
+          simState.selectedDiagId = did;
+          simState.confirmIncomplete = false;
+          render();
+        });
+      });
+
+      const submitBtn = choicesEl.querySelector("#btn-pat-submit");
+      if (submitBtn) {
+        submitBtn.addEventListener("click", () => {
+          if (isBlankSubmit && !simState.confirmIncomplete) {
+            playSfx("warn");
+            simState.confirmIncomplete = true;
+            simState.obsNote =
+              "目前尚未標註小兒評估三角或選定初步臆斷。若確定直接回報收隊，請再按一次下方送出鍵。";
+            render();
+            return;
+          }
+          stopPatTimer();
+          playSfx("confirm");
+          if (typeof opts.onSubmit === "function") {
+            opts.onSubmit({
+              patA: simState.pat.A,
+              patB: simState.pat.B,
+              patC: simState.pat.C,
+              discrepancyFlag: Boolean(simState.discrepancyFlag),
+              selectedDiagId: simState.selectedDiagId,
+              inspectedIds: simState.inspectedIds.slice(),
+              elapsedSec: Math.floor(simState.elapsedSec || 0),
+              overTime: Boolean(simState.overTime)
+            });
+          }
+        });
+      }
+    }
+
+    registerCleanup(stopPatTimer);
+    startPatTimer();
+    render();
+  }
+
   window.EMS_SIMS_V6_10 = {
-    version: "3.4.0-m4",
+    version: "3.6.0-polish",
     clearTimers: clearTimers,
     registerCleanup: registerCleanup,
     renderSequenceBenchSim: renderSequenceBenchSim,
     renderDrugManualSim: renderDrugManualSim,
     renderDrugManualBrowser: renderDrugManualBrowser,
-    renderFormAuditSim: renderFormAuditSim
+    renderFormAuditSim: renderFormAuditSim,
+    renderDrivingHazardSim: renderDrivingHazardSim,
+    renderBreathingCalmOverlay: renderBreathingCalmOverlay,
+    renderPedsPatSim: renderPedsPatSim
   };
 })();

@@ -1596,13 +1596,793 @@
       renderControls();
     }
 
+    /**
+     * 機關 ⑦：卷十跨機關 2.5D 戰術活地圖（renderTactical25DSim — 暖區滾動 T 字隊形 ／ 冷區接駁指揮點）
+     * - 完整啟用三組實圖精靈集：emt（主角 7 幀）＋ gu（老顧 7 幀）＋ v10（快打前鋒／快打後衛／胸傷傷患／倒地露械）
+     * - 警消線（warmzone_rolling_t）：3 前鋒＋1 後衛快打警戒員警動態跟隨構成滾動 T 字武力保護圈（pointer-events: none 防誤觸）
+     * - 協勤線（coldzone_transfer）：嚴守無防彈裝備不入暖區紅線，於外圍冷區雨棚接駁點與老顧、警衛協作接手紅標傷患與單向後送
+     * - 嚴守零劇透：學員模式無 `?` 標記、無紅綠破題、隱藏分母，隨時可送出並三級評量；所有計時器與監聽於離開節點自動清理
+     */
+    function renderTactical25DSim(stageEl, choicesEl, opts) {
+      if (!stageEl || !choicesEl || !opts || !opts.config) return;
+      clearTimers();
+
+      const cfg = opts.config;
+      const sim = opts.simState || {};
+      const roleTier = opts.roleTier || "emt";
+      const targets = Array.isArray(cfg.targets) ? cfg.targets : [];
+      const arenaCfg = cfg.arena25d || {};
+      const walkablePoly = Array.isArray(arenaCfg.walkablePolygon) ? arenaCfg.walkablePolygon : null;
+      const staticPillars = Array.isArray(arenaCfg.pillars) ? arenaCfg.pillars : [];
+      const depthCurve = arenaCfg.depthCurve || { minY: 24, maxY: 92, minScale: 0.72, maxScale: 1.04 };
+      const mode = cfg.mode || "warmzone_rolling_t";
+      const isWarm = mode === "warmzone_rolling_t";
+
+      const isReduced = () => Boolean(window.AUDIO_ENGINE && window.AUDIO_ENGINE.isReducedMotion());
+      const depthScaleStr = (y) => String(Arena25D.depthScale(y, depthCurve));
+
+      if (!Array.isArray(sim.steps)) sim.steps = [];
+      if (!sim.doneTargets) sim.doneTargets = {};
+      if (!sim.actionOrders) sim.actionOrders = {};
+      if (typeof sim.selectedTargetId === "undefined") sim.selectedTargetId = null;
+      if (typeof sim.confirmZero !== "boolean") sim.confirmZero = false;
+      if (typeof sim.obsKind !== "string") sim.obsKind = "neutral";
+      if (typeof sim.obsNote !== "string") {
+        sim.obsNote =
+          (cfg.defaultNoteByRole && cfg.defaultNoteByRole[roleTier]) ||
+          cfg.defaultNote ||
+          "點擊場上目標或地面走位，依序完成現場處置。";
+      }
+
+      const startPos = cfg.playerStart || { x: 20, y: 74 };
+      const initClamped = Arena25D.clampToWalkable(
+        typeof sim.playerX === "number" ? sim.playerX : startPos.x,
+        typeof sim.playerY === "number" ? sim.playerY : startPos.y,
+        walkablePoly
+      );
+      sim.playerX = initClamped.x;
+      sim.playerY = initClamped.y;
+      if (typeof sim.playerFacing !== "number") sim.playerFacing = 1;
+
+      const seniorInit = cfg.seniorStart || (isWarm ? { x: 14, y: 78 } : { x: 24, y: 40 });
+      const seniorState = {
+        x: typeof sim.seniorX === "number" ? sim.seniorX : seniorInit.x,
+        y: typeof sim.seniorY === "number" ? sim.seniorY : seniorInit.y,
+        facing: 1,
+        action: "idle"
+      };
+
+      const rawSpriteSets = (opts.spriteSets && typeof opts.spriteSets === "object") ? opts.spriteSets : {};
+      const legacyFallback = {
+        sprites25d: opts.sprites25d || {},
+        sprites25dReady: opts.sprites25dReady || {},
+        sprites25dSheet: opts.sprites25dSheet || "",
+        sprites25dSheetReady: Boolean(opts.sprites25dSheetReady),
+        sprites25dMeta: opts.sprites25dMeta || {}
+      };
+      const playerSet = resolveSpriteSet(cfg.playerSpriteSet || "emt", rawSpriteSets, legacyFallback);
+      const seniorSet = resolveSpriteSet(cfg.seniorSpriteSet || "gu", rawSpriteSets, legacyFallback);
+      const v10Set = resolveSpriteSet("v10", rawSpriteSets, legacyFallback);
+
+      const usePlayerSheet = Boolean(playerSet.sheetReady && playerSet.sheet);
+      const useSeniorSheet = Boolean(seniorSet.sheetReady && seniorSet.sheet);
+      const playerFallback = (opts.sprites && opts.sprites.playerFallback) || "assets/characters/player_avatar.png";
+      const seniorFallback = (opts.sprites && opts.sprites.seniorFallback) || "assets/characters/senior_calm.png";
+
+      function getV10FrameSrc(frameKey) {
+        if (v10Set && v10Set.ready && v10Set.ready[frameKey] && v10Set.frames && v10Set.frames[frameKey]) {
+          return v10Set.frames[frameKey];
+        }
+        return `assets/sprites/v10_sp_${frameKey}.png`;
+      }
+
+      // 預載 v10 精靈圖
+      ["police_guard", "police_rear", "pt_chest", "pt_armed"].forEach((fk) => {
+        preloadSpriteUrl(getV10FrameSrc(fk));
+      });
+
+      // 滾動 T 字警戒隊形（3 前鋒＋1 後衛）或冷區警戒員警初始位置
+      const escortSlots = Array.isArray(cfg.escorts) && cfg.escorts.length > 0
+        ? cfg.escorts.map((e, i) => ({
+            id: e.id || `escort_${i}`,
+            role: e.role || "lead",
+            frameKey: e.frameKey || (e.role === "rear" ? "police_rear" : "police_guard"),
+            dx: typeof e.dx === "number" ? e.dx : 0,
+            dy: typeof e.dy === "number" ? e.dy : 0,
+            fixedX: typeof e.fixedX === "number" ? e.fixedX : null,
+            fixedY: typeof e.fixedY === "number" ? e.fixedY : null,
+            facing: typeof e.facing === "number" ? e.facing : 1,
+            x: typeof e.fixedX === "number" ? e.fixedX : sim.playerX + (e.dx || 0),
+            y: typeof e.fixedY === "number" ? e.fixedY : sim.playerY + (e.dy || 0)
+          }))
+        : isWarm
+        ? [
+            { id: "srg_l1", role: "lead", frameKey: "police_guard", dx: 11, dy: -8, facing: 1, x: sim.playerX + 11, y: sim.playerY - 8 },
+            { id: "srg_l2", role: "lead", frameKey: "police_guard", dx: 14, dy: 2, facing: 1, x: sim.playerX + 14, y: sim.playerY + 2 },
+            { id: "srg_l3", role: "lead", frameKey: "police_guard", dx: 9, dy: 11, facing: 1, x: sim.playerX + 9, y: sim.playerY + 11 },
+            { id: "srg_rear", role: "rear", frameKey: "police_rear", dx: -13, dy: 4, facing: -1, x: sim.playerX - 13, y: sim.playerY + 4 }
+          ]
+        : [
+            { id: "cold_guard", role: "fixed", frameKey: "police_guard", fixedX: 16, fixedY: 36, facing: 1, x: 16, y: 36 }
+          ];
+
+      function escHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getOrderedActions(target) {
+        const raw = Array.isArray(target.actions) ? target.actions : [];
+        if (raw.length <= 1 || target.preserveActionOrder) return raw.slice();
+        if (!Array.isArray(sim.actionOrders[target.id])) {
+          const idxs = raw.map((_, i) => i);
+          for (let i = idxs.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = idxs[i];
+            idxs[i] = idxs[j];
+            idxs[j] = tmp;
+          }
+          sim.actionOrders[target.id] = idxs;
+        }
+        return sim.actionOrders[target.id].map((i) => raw[i]).filter(Boolean);
+      }
+
+      function getCompletedStepKeys() {
+        return new Set((sim.steps || []).map((s) => s.stepKey));
+      }
+
+      function buildObstacles() {
+        const list = [];
+        staticPillars.forEach((p, idx) => {
+          list.push({ id: p.id || `pillar_${idx}`, x: p.x, y: p.y, rx: p.rx || 5, ry: p.ry || 4 });
+        });
+        targets.forEach((t) => {
+          if (t.blockWalk !== false) {
+            list.push({ id: t.id, x: t.x, y: t.y, rx: t.rx || 5.2, ry: t.ry || 4.0 });
+          }
+        });
+        return list;
+      }
+
+      const howToText =
+        (cfg.howToLineByRole && cfg.howToLineByRole[roleTier]) ||
+        cfg.howToLine ||
+        "點擊場上目標（或方向鍵／點擊地面移動）→ 選擇現場處置 → 完成後按右上送出";
+
+      const targetHtml = targets
+        .map((t) => {
+          const isSprite = Boolean(t.v10Frame || t.imgSrc);
+          const src = t.v10Frame ? getV10FrameSrc(t.v10Frame) : t.imgSrc || "";
+          const scale = depthScaleStr(t.y);
+          const z = Math.round(t.y * 10);
+          if (isSprite) {
+            return `
+              <button type="button" class="t25-entity t25-tac-target" id="t25-tac-${escHtml(t.id)}" data-tac-target="${escHtml(t.id)}"
+                style="left:${t.x}%;top:${t.y}%;--depth-scale:${scale};z-index:${z};"
+                aria-label="${escHtml(t.title || t.shortTitle || t.id)}">
+                <span class="t25-shadow" aria-hidden="true"></span>
+                <img class="t25-sprite-img t25-tac-sprite" src="${escHtml(src)}" alt="" />
+                <span class="t25-tac-tag" id="t25-tag-${escHtml(t.id)}">${escHtml(t.shortTitle || t.title)}</span>
+              </button>
+            `;
+          }
+          const bx = typeof t.boxX === "number" ? t.boxX : t.x - (t.w || 12) / 2;
+          const by = typeof t.boxY === "number" ? t.boxY : t.y - (t.h || 14) / 2;
+          const bw = t.w || 12;
+          const bh = t.h || 14;
+          return `
+            <button type="button" class="t25-tac-zone" id="t25-tac-${escHtml(t.id)}" data-tac-target="${escHtml(t.id)}"
+              style="left:${bx}%;top:${by}%;width:${bw}%;height:${bh}%;z-index:${Math.max(40, z - 20)};"
+              aria-label="${escHtml(t.title || t.shortTitle || t.id)}">
+              <span class="t25-tac-tag" id="t25-tag-${escHtml(t.id)}">${escHtml(t.shortTitle || t.title)}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      const escortHtml = escortSlots
+        .map((e) => {
+          const src = getV10FrameSrc(e.frameKey);
+          const scale = depthScaleStr(e.y);
+          return `
+            <div class="t25-entity t25-tac-escort" id="t25-escort-${escHtml(e.id)}"
+              style="left:${e.x}%;top:${e.y}%;--depth-scale:${scale};z-index:${Math.round(e.y * 10)};" aria-hidden="true">
+              <span class="t25-shadow"></span>
+              <img class="t25-sprite-img t25-tac-escort-img ${e.facing < 0 ? "is-flip" : ""}" src="${escHtml(src)}" alt="" />
+            </div>
+          `;
+        })
+        .join("");
+
+      const playerMediaHtml = usePlayerSheet
+        ? `<span class="t25-sprite-wrap t25-player-sprite-wrap"><span class="t25-sheet-sprite" id="t25-tac-player-img" role="img" aria-label="${escHtml(opts.playerName || "你")}"></span></span>`
+        : `<span class="t25-sprite-wrap t25-player-sprite-wrap"><img class="t25-sprite-img t25-action-img" id="t25-tac-player-img" src="${escHtml(playerFallback)}" alt="" draggable="false" /></span>`;
+      const seniorMediaHtml = useSeniorSheet
+        ? `<span class="t25-sprite-wrap"><span class="t25-sheet-sprite" id="t25-tac-senior-img" role="img" aria-label="老顧"></span></span>`
+        : `<span class="t25-sprite-wrap"><img class="t25-sprite-img t25-action-img" id="t25-tac-senior-img" src="${escHtml(seniorFallback)}" alt="" draggable="false" /></span>`;
+
+      stageEl.innerHTML = `
+        <div class="photo-sim-wrap triage-sim-wrap t25-arena-wrap t25-tac-bench">
+          <div class="photo-sim-bar">
+            <span class="photo-sim-status" id="t25-tac-progress">${escHtml(cfg.bannerTitle || "2.5D 跨機關戰術協作場")}（已處置 0 項）</span>
+            <button type="button" class="primary-btn photo-sim-cta" id="btn-t25-tac-submit">${escHtml(cfg.submitBtnLabel || "完成現場處置 →")}</button>
+          </div>
+          <div class="seq-howto-line">${escHtml(howToText)}</div>
+
+          <div class="photo-sim-frame triage-photo-frame t25-arena-frame" id="t25-tac-frame" tabindex="0">
+            <img class="photo-sim-img t25-bg-img" src="${escHtml(opts.sceneSrc || "")}" alt="${escHtml(cfg.bannerTitle || "2.5D 跨機關戰術舞台")}" draggable="false" />
+            ${
+              isWarm
+                ? `<div class="t25-tac-envelope" id="t25-tac-envelope" aria-hidden="true"></div>`
+                : ""
+            }
+            ${targetHtml}
+            ${escortHtml}
+            <div class="t25-entity t25-npc t25-senior is-raf-driven has-custom-sprite ${useSeniorSheet ? "has-normalized-sprite" : ""}" id="t25-tac-senior"
+              style="left:${seniorState.x}%;top:${seniorState.y}%;--depth-scale:${depthScaleStr(seniorState.y)};z-index:${Math.round(seniorState.y * 10) + 1};"
+              aria-hidden="true">
+              <span class="t25-npc-tag">老顧</span>
+              ${seniorMediaHtml}
+              <span class="t25-shadow" aria-hidden="true"></span>
+            </div>
+            <div class="t25-entity t25-player is-raf-driven has-custom-sprite ${usePlayerSheet ? "has-normalized-sprite" : ""}" id="t25-tac-player"
+              style="left:${sim.playerX}%;top:${sim.playerY}%;--depth-scale:${depthScaleStr(sim.playerY)};z-index:${Math.round(sim.playerY * 10) + 2};"
+              aria-hidden="true">
+              <span class="t25-player-tag">${escHtml(opts.playerName || "你")}</span>
+              ${playerMediaHtml}
+              <span class="t25-player-ring"></span>
+              <span class="t25-shadow" aria-hidden="true"></span>
+            </div>
+            <span class="t25-walk-ripple hidden" id="t25-tac-move-ring" aria-hidden="true"></span>
+          </div>
+
+          <div class="seq-obs-box" id="t25-tac-obs">${escHtml(sim.obsNote)}</div>
+        </div>
+      `;
+
+      const frameEl = stageEl.querySelector("#t25-tac-frame");
+      const playerEl = stageEl.querySelector("#t25-tac-player");
+      const playerImgEl = stageEl.querySelector("#t25-tac-player-img");
+      const seniorEl = stageEl.querySelector("#t25-tac-senior");
+      const seniorImgEl = stageEl.querySelector("#t25-tac-senior-img");
+      const envelopeEl = stageEl.querySelector("#t25-tac-envelope");
+      const moveRingEl = stageEl.querySelector("#t25-tac-move-ring");
+
+      const playerSpriteCtrl = createSprite25DController(
+        playerImgEl,
+        playerSet.frames,
+        playerSet.ready,
+        playerFallback,
+        {
+          sheetSrc: playerSet.sheet,
+          sheetReady: usePlayerSheet,
+          frameOrder: playerSet.meta && playerSet.meta.frameOrder
+        }
+      );
+      const seniorSpriteCtrl = createSprite25DController(
+        seniorImgEl,
+        seniorSet.frames,
+        seniorSet.ready,
+        seniorFallback,
+        {
+          sheetSrc: seniorSet.sheet,
+          sheetReady: useSeniorSheet,
+          frameOrder: seniorSet.meta && seniorSet.meta.frameOrder
+        }
+      );
+      playerSpriteCtrl.setAction("idle");
+      seniorSpriteCtrl.setAction("idle");
+
+      const playerState = {
+        waypoints: [],
+        moving: false,
+        onArrive: null,
+        lastClickClamped: false,
+        action: "idle"
+      };
+      const keysDown = new Set();
+      let rafId = null;
+      let lastTs = 0;
+
+      function setPlayerAction(act) {
+        playerState.action = act;
+        if (playerEl) playerEl.dataset.action = act;
+        playerSpriteCtrl.setAction(act);
+      }
+
+      function applyPositionsToDom() {
+        if (playerEl) {
+          playerEl.style.left = `${sim.playerX.toFixed(2)}%`;
+          playerEl.style.top = `${sim.playerY.toFixed(2)}%`;
+          playerEl.style.setProperty("--depth-scale", depthScaleStr(sim.playerY));
+          playerEl.style.zIndex = String(Math.round(sim.playerY * 10) + 2);
+          playerEl.classList.toggle("is-facing-left", sim.playerFacing < 0);
+        }
+        if (seniorEl) {
+          seniorEl.style.left = `${seniorState.x.toFixed(2)}%`;
+          seniorEl.style.top = `${seniorState.y.toFixed(2)}%`;
+          seniorEl.style.setProperty("--depth-scale", depthScaleStr(seniorState.y));
+          seniorEl.style.zIndex = String(Math.round(seniorState.y * 10) + 1);
+          seniorEl.classList.toggle("is-facing-left", seniorState.facing < 0);
+        }
+        if (envelopeEl) {
+          envelopeEl.style.left = `${sim.playerX.toFixed(2)}%`;
+          envelopeEl.style.top = `${sim.playerY.toFixed(2)}%`;
+        }
+        escortSlots.forEach((e) => {
+          const el = stageEl.querySelector(`#t25-escort-${e.id}`);
+          if (!el) return;
+          el.style.left = `${e.x.toFixed(2)}%`;
+          el.style.top = `${e.y.toFixed(2)}%`;
+          el.style.setProperty("--depth-scale", depthScaleStr(e.y));
+          el.style.zIndex = String(Math.round(e.y * 10));
+          el.classList.toggle("is-facing-left", e.facing < 0);
+        });
+      }
+
+      function movePlayerTo(tx, ty, showRing, ignoreId, onArrive) {
+        const plan = Arena25D.planPath(
+          { x: sim.playerX, y: sim.playerY },
+          { x: tx, y: ty },
+          walkablePoly,
+          buildObstacles(),
+          ignoreId
+        );
+        playerState.lastClickClamped = plan.clamped;
+        if (showRing && moveRingEl) {
+          moveRingEl.style.left = `${plan.goal.x.toFixed(2)}%`;
+          moveRingEl.style.top = `${plan.goal.y.toFixed(2)}%`;
+          moveRingEl.classList.remove("is-pop");
+          void moveRingEl.offsetWidth;
+          moveRingEl.classList.add("is-pop");
+        }
+        if (isReduced()) {
+          sim.playerX = plan.goal.x;
+          sim.playerY = plan.goal.y;
+          playerState.waypoints = [];
+          playerState.moving = false;
+          if (isWarm) {
+            const sg = Arena25D.clampToWalkable(sim.playerX - 7 * sim.playerFacing, sim.playerY + 3, walkablePoly);
+            seniorState.x = sg.x;
+            seniorState.y = sg.y;
+            escortSlots.forEach((e) => {
+              if (e.fixedX === null) {
+                const eg = Arena25D.clampToWalkable(sim.playerX + e.dx * sim.playerFacing, sim.playerY + e.dy, walkablePoly);
+                e.x = eg.x;
+                e.y = eg.y;
+                e.facing = e.role === "rear" ? -sim.playerFacing : sim.playerFacing;
+              }
+            });
+          }
+          applyPositionsToDom();
+          if (typeof onArrive === "function") onArrive();
+          return;
+        }
+        playerState.waypoints = plan.waypoints.slice();
+        playerState.moving = playerState.waypoints.length > 0;
+        playerState.onArrive = typeof onArrive === "function" ? onArrive : null;
+        if (playerState.moving) setPlayerAction("run");
+      }
+
+      function stepFrame(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.004, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        // 鍵盤方向移動
+        let kx = 0;
+        let ky = 0;
+        if (keysDown.has("ArrowLeft") || keysDown.has("a") || keysDown.has("A")) kx -= 1;
+        if (keysDown.has("ArrowRight") || keysDown.has("d") || keysDown.has("D")) kx += 1;
+        if (keysDown.has("ArrowUp") || keysDown.has("w") || keysDown.has("W")) ky -= 1;
+        if (keysDown.has("ArrowDown") || keysDown.has("s") || keysDown.has("S")) ky += 1;
+
+        if (kx !== 0 || ky !== 0) {
+          playerState.waypoints = [];
+          playerState.onArrive = null;
+          playerState.moving = true;
+          const klen = Math.hypot(kx, ky) || 1;
+          const speed = 34;
+          const nx = sim.playerX + (kx / klen) * speed * dt;
+          const ny = sim.playerY + (ky / klen) * speed * dt;
+          const clamped = Arena25D.clampToWalkable(nx, ny, walkablePoly);
+          const pushed = Arena25D.resolveObstacles(clamped.x, clamped.y, buildObstacles(), null);
+          const finalP = Arena25D.clampToWalkable(pushed.x, pushed.y, walkablePoly);
+          if (kx !== 0) sim.playerFacing = kx < 0 ? -1 : 1;
+          sim.playerX = finalP.x;
+          sim.playerY = finalP.y;
+          setPlayerAction("run");
+        } else if (playerState.moving && playerState.waypoints.length > 0) {
+          const wp = playerState.waypoints[0];
+          const dx = wp.x - sim.playerX;
+          const dy = wp.y - sim.playerY;
+          const dist = Math.hypot(dx, dy);
+          const speed = 42;
+          if (Math.abs(dx) > 0.3) sim.playerFacing = dx < 0 ? -1 : 1;
+          if (dist <= speed * dt + 0.35) {
+            sim.playerX = wp.x;
+            sim.playerY = wp.y;
+            playerState.waypoints.shift();
+            if (playerState.waypoints.length === 0) {
+              playerState.moving = false;
+              const cb = playerState.onArrive;
+              playerState.onArrive = null;
+              setPlayerAction("idle");
+              if (typeof cb === "function") cb();
+            }
+          } else {
+            sim.playerX += (dx / dist) * speed * dt;
+            sim.playerY += (dy / dist) * speed * dt;
+          }
+        } else if (playerState.moving) {
+          playerState.moving = false;
+          setPlayerAction("idle");
+        }
+
+        // 老顧與滾動 T 字警戒隊形平滑跟隨
+        if (isWarm) {
+          const sgRaw = Arena25D.clampToWalkable(sim.playerX - 7.5 * sim.playerFacing, sim.playerY + 3.2, walkablePoly);
+          const sdx = sgRaw.x - seniorState.x;
+          const sdy = sgRaw.y - seniorState.y;
+          const sdist = Math.hypot(sdx, sdy);
+          if (sdist > 0.6) {
+            const step = Math.min(sdist, 36 * dt);
+            seniorState.x += (sdx / sdist) * step;
+            seniorState.y += (sdy / sdist) * step;
+            if (Math.abs(sdx) > 0.3) seniorState.facing = sdx < 0 ? -1 : 1;
+            if (seniorState.action !== "run") {
+              seniorState.action = "run";
+              seniorSpriteCtrl.setAction("run");
+            }
+          } else if (seniorState.action !== "idle") {
+            seniorState.action = "idle";
+            seniorSpriteCtrl.setAction("idle");
+          }
+
+          escortSlots.forEach((e) => {
+            if (e.fixedX !== null) return;
+            const gx = Arena25D.clamp(sim.playerX + e.dx * sim.playerFacing, 5, 95);
+            const gy = Arena25D.clamp(sim.playerY + e.dy, 24, 93);
+            const edx = gx - e.x;
+            const edy = gy - e.y;
+            const edist = Math.hypot(edx, edy);
+            if (edist > 0.4) {
+              const estep = Math.min(edist, 44 * dt);
+              e.x += (edx / edist) * estep;
+              e.y += (edy / edist) * estep;
+            }
+            e.facing = e.role === "rear" ? -sim.playerFacing : sim.playerFacing;
+          });
+        }
+
+        sim.seniorX = seniorState.x;
+        sim.seniorY = seniorState.y;
+        applyPositionsToDom();
+        rafId = requestAnimationFrame(stepFrame);
+      }
+
+      function syncUiState() {
+        const doneKeys = getCompletedStepKeys();
+        const progEl = stageEl.querySelector("#t25-tac-progress");
+        const reqKeys = Array.isArray(cfg.requiredStepKeys) ? cfg.requiredStepKeys : [];
+        if (progEl) {
+          const title = cfg.bannerTitle || "2.5D 跨機關戰術協作場";
+          if (opts.showHints && reqKeys.length > 0) {
+            const hit = reqKeys.filter((k) => doneKeys.has(k)).length;
+            progEl.textContent = `${title}（教官提示：關鍵 ${hit}/${reqKeys.length}）`;
+          } else {
+            progEl.textContent = `${title}（已處置 ${sim.steps.length} 項）`;
+          }
+        }
+        const obsEl = stageEl.querySelector("#t25-tac-obs");
+        if (obsEl) {
+          obsEl.textContent = sim.obsNote;
+          obsEl.className = `seq-obs-box ${sim.obsKind === "warn" ? "is-warn" : sim.obsKind === "ok" ? "is-ok" : ""}`;
+        }
+        const subBtn = stageEl.querySelector("#btn-t25-tac-submit");
+        if (subBtn) {
+          subBtn.textContent = sim.confirmZero
+            ? "尚未處置任何目標，確定直接結束？→"
+            : cfg.submitBtnLabel || "完成現場處置 →";
+          subBtn.classList.toggle("is-confirm-zero", Boolean(sim.confirmZero));
+        }
+
+        targets.forEach((t) => {
+          const btn = stageEl.querySelector(`#t25-tac-${t.id}`);
+          const tag = stageEl.querySelector(`#t25-tag-${t.id}`);
+          if (!btn) return;
+          const isDone = Boolean(sim.doneTargets[t.id]);
+          const isSel = sim.selectedTargetId === t.id;
+          btn.classList.toggle("is-done", isDone);
+          btn.classList.toggle("is-selected", isSel);
+          btn.classList.toggle("is-inst-hint", Boolean(opts.showHints && t.isKeyTarget && !isDone));
+          if (tag) {
+            tag.innerHTML = isDone
+              ? `${SVG_CHECK} ${escHtml(sim.doneTargets[t.id].doneTag || t.doneTag || "已處理")}`
+              : escHtml(t.shortTitle || t.title);
+          }
+        });
+      }
+
+      function renderControls() {
+        syncUiState();
+        const activeTarget = targets.find((t) => t.id === sim.selectedTargetId) || null;
+        if (!activeTarget) {
+          choicesEl.innerHTML = `
+            <div class="t25-tac-idle-card">
+              <span>${escHtml(
+                sim.steps.length === 0
+                  ? (cfg.idlePrompt || "點擊畫面上的人員或物品開始評估處置；也可點擊地面或用方向鍵走位。")
+                  : "可繼續點選場上其他目標，或按右上角按鈕完成本階段撤離／後送。"
+              )}</span>
+              ${
+                sim.steps.length > 0
+                  ? `<button type="button" class="ghost-btn seq-mini-btn" id="btn-t25-tac-undo">撤銷上項</button>`
+                  : ""
+              }
+            </div>
+          `;
+          const undoBtn = choicesEl.querySelector("#btn-t25-tac-undo");
+          if (undoBtn) {
+            undoBtn.addEventListener("click", () => {
+              const popped = sim.steps.pop();
+              if (popped && popped.targetId) {
+                delete sim.doneTargets[popped.targetId];
+              }
+              sim.confirmZero = false;
+              sim.obsKind = "neutral";
+              sim.obsNote = "已撤銷上一項操作，可重新檢視並選擇處置。";
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+              renderControls();
+            });
+          }
+          return;
+        }
+
+        const actions = getOrderedActions(activeTarget);
+        const doneRec = sim.doneTargets[activeTarget.id];
+        if (!actions.length) {
+          choicesEl.innerHTML = `
+            <div class="t25-tac-panel">
+              <div class="t25-tac-panel-head">
+                <strong>${escHtml(activeTarget.title || activeTarget.shortTitle)}</strong>
+                <button type="button" class="ghost-btn seq-mini-btn" id="btn-t25-tac-close">收起</button>
+              </div>
+              <p class="t25-tac-panel-desc">${escHtml(activeTarget.observeNote || "確認完成，無異常。")}</p>
+            </div>
+          `;
+          const closeBtn = choicesEl.querySelector("#btn-t25-tac-close");
+          if (closeBtn) {
+            closeBtn.addEventListener("click", () => {
+              sim.selectedTargetId = null;
+              setPlayerAction("idle");
+              renderControls();
+            });
+          }
+          return;
+        }
+
+        const actBtns = actions
+          .map((act) => {
+            const isPicked = Boolean(doneRec && doneRec.actionId === act.id);
+            const hintHtml =
+              opts.showHints && act.instructorHint
+                ? `<div class="choice-hint">${escHtml(act.instructorHint)}</div>`
+                : "";
+            return `
+              <button type="button" class="choice-btn t25-tac-act-btn ${isPicked ? "is-picked" : ""}" data-tac-act="${escHtml(act.id)}">
+                <div class="choice-main">
+                  <span class="choice-bullet" aria-hidden="true">${isPicked ? "✓" : "▸"}</span>
+                  <span>${escHtml(act.label)}</span>
+                </div>
+                ${hintHtml}
+              </button>
+            `;
+          })
+          .join("");
+
+        choicesEl.innerHTML = `
+          <div class="t25-tac-panel">
+            <div class="t25-tac-panel-head">
+              <strong>${escHtml(activeTarget.title || activeTarget.shortTitle)}</strong>
+              <button type="button" class="ghost-btn seq-mini-btn" id="btn-t25-tac-close">收起</button>
+            </div>
+            <p class="t25-tac-panel-desc">${escHtml(activeTarget.observeNote || "")}</p>
+            <div class="t25-tac-act-list">${actBtns}</div>
+          </div>
+        `;
+
+        const closeBtn = choicesEl.querySelector("#btn-t25-tac-close");
+        if (closeBtn) {
+          closeBtn.addEventListener("click", () => {
+            sim.selectedTargetId = null;
+            setPlayerAction("idle");
+            renderControls();
+          });
+        }
+
+        choicesEl.querySelectorAll("[data-tac-act]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const aid = btn.dataset.tacAct;
+            const act = actions.find((x) => x.id === aid);
+            if (!act) return;
+            sim.confirmZero = false;
+
+            if (act.isFatal && act.fatalBeId) {
+              if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("danger");
+              sim.steps.push({
+                targetId: activeTarget.id,
+                actionId: act.id,
+                stepKey: act.stepKey || act.id,
+                isFatal: true,
+                fatalBeId: act.fatalBeId
+              });
+              if (typeof opts.onSubmit === "function") {
+                opts.onSubmit({
+                  steps: sim.steps.slice(),
+                  stepKeys: sim.steps.map((s) => s.stepKey),
+                  fatalBeId: act.fatalBeId
+                });
+              }
+              return;
+            }
+
+            // 同目標替換舊動作（避免重複灌水）
+            sim.steps = sim.steps.filter((s) => s.targetId !== activeTarget.id);
+            sim.steps.push({
+              targetId: activeTarget.id,
+              actionId: act.id,
+              stepKey: act.stepKey || act.id,
+              isTrap: Boolean(act.isTrap),
+              trapKey: act.trapKey || ""
+            });
+            sim.doneTargets[activeTarget.id] = {
+              actionId: act.id,
+              stepKey: act.stepKey || act.id,
+              doneTag: act.doneTag || activeTarget.doneTag || "已處理"
+            };
+            sim.obsNote = act.feedback || "已記錄處置。";
+            sim.obsKind = act.isTrap ? "warn" : "ok";
+            sim.selectedTargetId = null;
+            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx(act.isTrap ? "warn" : "select");
+
+            if (act.retreatPos && typeof act.retreatPos.x === "number") {
+              movePlayerTo(act.retreatPos.x, act.retreatPos.y, true, activeTarget.id, () => {
+                setPlayerAction("idle");
+              });
+            } else {
+              setPlayerAction("idle");
+            }
+            renderControls();
+          });
+        });
+      }
+
+      function selectTarget(target) {
+        if (!target) return;
+        sim.confirmZero = false;
+        sim.selectedTargetId = target.id;
+        sim.obsKind = "neutral";
+        sim.obsNote = target.observeNote || `檢視「${target.title || target.shortTitle}」。`;
+        if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+
+        const standX = typeof target.standX === "number" ? target.standX : Math.max(10, target.x - 8);
+        const standY = typeof target.standY === "number" ? target.standY : Math.min(88, target.y + 4);
+        movePlayerTo(standX, standY, false, target.id, () => {
+          sim.playerFacing = target.x >= sim.playerX ? 1 : -1;
+          setPlayerAction(target.kneelOnInspect !== false ? "kneel" : "idle");
+          applyPositionsToDom();
+        });
+        renderControls();
+      }
+
+      if (frameEl) {
+        frameEl.addEventListener("click", (e) => {
+          const tBtn = e.target.closest("[data-tac-target]");
+          if (tBtn) {
+            e.stopPropagation();
+            const target = targets.find((x) => x.id === tBtn.dataset.tacTarget);
+            selectTarget(target);
+            return;
+          }
+          const rect = frameEl.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const relX = ((e.clientX - rect.left) / rect.width) * 100;
+            const relY = ((e.clientY - rect.top) / rect.height) * 100;
+            sim.selectedTargetId = null;
+            sim.confirmZero = false;
+            movePlayerTo(relX, relY, true, null, null);
+            sim.obsKind = "neutral";
+            sim.obsNote = playerState.lastClickClamped
+              ? cfg.clampNote || "已停在安全警戒線內——請點選場上傷患或可疑物處置。"
+              : cfg.walkNote || "隊形隨你平穩推進——點選場上目標進行處置。";
+            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+            renderControls();
+          }
+        });
+
+        frameEl.__tactical25dDebug = () => ({
+          mode,
+          playerX: Number(sim.playerX.toFixed(2)),
+          playerY: Number(sim.playerY.toFixed(2)),
+          playerSpriteSet: playerSet.activeSetKey,
+          seniorSpriteSet: seniorSet.activeSetKey,
+          v10SpriteSet: v10Set.activeSetKey,
+          escortCount: escortSlots.length,
+          inPolygon: Arena25D.isPointInPolygon(sim.playerX, sim.playerY, walkablePoly),
+          stepKeys: sim.steps.map((s) => s.stepKey)
+        });
+      }
+
+      const submitBtn = stageEl.querySelector("#btn-t25-tac-submit");
+      if (submitBtn) {
+        submitBtn.addEventListener("click", () => {
+          if (sim.steps.length === 0 && !sim.confirmZero) {
+            sim.confirmZero = true;
+            sim.obsKind = "neutral";
+            sim.obsNote = "你尚未處置場上任何目標；若確定直接送出，請再點一次右上角按鈕。";
+            if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("hover");
+            renderControls();
+            return;
+          }
+          if (window.AUDIO_ENGINE) window.AUDIO_ENGINE.playSfx("select");
+          if (typeof opts.onSubmit === "function") {
+            opts.onSubmit({
+              steps: sim.steps.slice(),
+              stepKeys: sim.steps.map((s) => s.stepKey)
+            });
+          }
+        });
+      }
+
+      const MOVE_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "w", "W", "a", "A", "s", "S", "d", "D"]);
+      const onKeyDown = (e) => {
+        if (document.querySelector(".modal-backdrop:not(.hidden)")) return;
+        if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+        if (!stageEl.contains(frameEl)) return;
+        if (MOVE_KEYS.has(e.key)) {
+          e.preventDefault();
+          e.stopPropagation();
+          keysDown.add(e.key);
+        }
+      };
+      const onKeyUp = (e) => keysDown.delete(e.key);
+      const onBlur = () => keysDown.clear();
+
+      document.addEventListener("keydown", onKeyDown, true);
+      document.addEventListener("keyup", onKeyUp, true);
+      window.addEventListener("blur", onBlur);
+      rafId = requestAnimationFrame(stepFrame);
+
+      activeCleanupFn = () => {
+        document.removeEventListener("keydown", onKeyDown, true);
+        document.removeEventListener("keyup", onKeyUp, true);
+        window.removeEventListener("blur", onBlur);
+        keysDown.clear();
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        playerSpriteCtrl.destroy();
+        seniorSpriteCtrl.destroy();
+      };
+
+      applyPositionsToDom();
+      renderControls();
+    }
+
     return {
       clearTimers,
       preloadSpriteUrl,
       resolveSpriteSet,
       Arena25D,
       createSprite25DController,
-      renderTriageSim
+      renderTriageSim,
+      renderTactical25DSim
     };
   })();
 

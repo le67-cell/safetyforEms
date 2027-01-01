@@ -3,7 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="台灣 119 救護安全實務互動演練《活著返隊｜All Buddies Come Back Home!》全十卷完本：涵蓋深夜急症、危急處置、防禦駕駛與夥伴心理支持，完全免費、手機電腦開網頁即玩。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_TW" />
+  <meta property="og:site_name" content="活著返隊｜All Buddies Come Back Home!" />
+  <meta property="og:title" content="活著返隊｜All Buddies Come Back Home! — 全十卷救護安全實務演練" />
+  <meta property="og:description" content="全部弟兄，平安回家！十卷台灣 119 救護現場實戰演練，從深夜出勤到破曉返隊，測測你的五維救護安全雷達。" />
+  <meta property="og:url" content="https://le67-cell.github.io/safetyforEms/" />
+  <meta property="og:image" content="https://le67-cell.github.io/safetyforEms/assets/scenes/title_key_visual.jpg" />
+  <meta property="og:image:width" content="1440" />
+  <meta property="og:image:height" content="810" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="活著返隊｜All Buddies Come Back Home! — 全十卷救護安全實務演練" />
+  <meta name="twitter:description" content="全部弟兄，平安回家！十卷台灣 119 救護現場實戰演練，免費開網頁即玩。" />
+  <meta name="twitter:image" content="https://le67-cell.github.io/safetyforEms/assets/scenes/title_key_visual.jpg" />
   <title>活著返隊｜All Buddies Come Back Home!</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23b22a24'/%3E%3Crect x='5' y='5' width='54' height='54' rx='7' fill='none' stroke='%23f4ede0' stroke-width='2.5' stroke-opacity='0.7'/%3E%3Ctext x='32' y='44' font-size='34' font-weight='700' text-anchor='middle' fill='%23f4ede0' font-family='serif'%3E返%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/style.css" />
@@ -444,6 +457,30 @@
           </div>
         </div>
 
+        <!-- 頁首醒目導覽列：社群分享／前往下一卷／返回首頁選卷 -->
+        <div class="summary-quick-bar" aria-label="結算快速導覽">
+          <button id="btn-summary-share-top" class="primary-btn" type="button">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            <span>分享戰績（截圖卡／FB／LINE）</span>
+          </button>
+          <button id="btn-summary-next-top" class="summary-next-btn hidden" type="button">
+            <span id="summary-next-top-label">前往下一卷 →</span>
+          </button>
+          <button id="btn-summary-home-top" class="summary-home-btn" type="button">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5"></path>
+              <path d="M5 9.5V20h14V9.5"></path>
+            </svg>
+            <span>返回首頁選卷</span>
+          </button>
+        </div>
+
         <!-- 平安返隊全員合影 / 事故復盤定格結尾圖 -->
         <figure id="summary-cg-wrap" class="summary-cg-wrap">
           <img id="summary-cg-img" class="summary-cg-img is-img-loading" alt="全員平安返隊結尾插圖" />
@@ -477,19 +514,25 @@
         </div>
 
         <div class="summary-actions">
-          <button id="btn-submit-gform" class="primary-btn" type="button">
+          <button id="btn-open-share" class="primary-btn" type="button">
             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M22 2L11 13"></path>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
             </svg>
-            <span>送出結算至教官 Google 表單</span>
+            <span>分享通關戰績（截圖卡／FB／LINE）</span>
           </button>
-          <button id="btn-copy-report" class="secondary-btn" type="button">
+          <button id="btn-summary-next" class="summary-next-btn hidden" type="button">
+            <span id="summary-next-label">前往下一卷 →</span>
+          </button>
+          <button id="btn-replay-home" class="summary-home-btn" type="button">
             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              <path d="M3 10.5L12 3l9 7.5"></path>
+              <path d="M5 9.5V20h14V9.5"></path>
             </svg>
-            <span>複製文字戰報（貼群組）</span>
+            <span>返回首頁選卷</span>
           </button>
           <button id="btn-download-card" class="secondary-btn" type="button">
             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -497,14 +540,21 @@
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            <span>下載結算印章卡（PNG）</span>
+            <span>下載分享圖卡（PNG）</span>
           </button>
-          <button id="btn-replay-home" class="tool-btn summary-replay-btn" type="button">
+          <button id="btn-copy-report" class="secondary-btn" type="button">
             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
             </svg>
-            <span>切換身分或重玩其他突發事件</span>
+            <span>複製文字戰報</span>
+          </button>
+          <button id="btn-submit-gform" class="secondary-btn hidden" type="button">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 2L11 13"></path>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+            <span>送出結算至教官 Google 表單</span>
           </button>
         </div>
         <p id="report-toast" class="report-toast hidden" role="status"></p>
@@ -993,6 +1043,80 @@
         </div>
       </div>
     </div>
+
+    <!-- =========================================================
+         彈窗 13：社群戰績分享中心（1200×630 FB 圖卡／手機原生分享／乾淨截圖模式）
+         ========================================================= -->
+    <div id="modal-share" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+      <div class="modal-box ink-panel share-modal-box">
+        <div class="modal-head">
+          <h3 id="share-modal-title" class="modal-title-inline">分享通關戰績・邀請更多夥伴一起玩</h3>
+          <button class="close-btn" data-close-modal="modal-share" type="button" aria-label="關閉">×</button>
+        </div>
+        <div class="share-preview-frame">
+          <img id="share-card-preview" class="share-preview-img" alt="1200×630 活著返隊社群分享圖卡預覽" />
+        </div>
+        <p id="share-local-note" class="share-local-note hidden">
+          本機離線開啟（file://）受瀏覽器安全沙箱限制，下載圖檔會自動改採無底圖精簡版；點選下方「乾淨全螢幕截圖模式」即可連同實景結尾插圖完整截圖！部署於正式網址則可直接下載完整合成圖卡。
+        </p>
+        <div class="share-primary-grid">
+          <button id="btn-share-download" class="primary-btn" type="button">下載分享圖卡（PNG）</button>
+          <button id="btn-share-native" class="secondary-btn" type="button">一鍵分享（手機／系統）</button>
+          <button id="btn-share-poster" class="summary-next-btn" type="button">乾淨全螢幕截圖模式</button>
+        </div>
+        <div class="share-copy-box">
+          <label class="share-copy-label" for="share-post-text">推薦貼文文案（可直接修改或一鍵複製，附公開網址）：</label>
+          <textarea id="share-post-text" class="share-post-textarea" rows="3"></textarea>
+        </div>
+        <div class="share-platform-row">
+          <button id="btn-share-copy-post" class="secondary-btn" type="button">複製文案＋網址</button>
+          <a id="btn-share-fb" class="share-fb-btn" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener">前往 Facebook 分享</a>
+          <a id="btn-share-line" class="share-line-btn" href="https://social-plugins.line.me/lineit/share" target="_blank" rel="noopener">傳送到 LINE</a>
+        </div>
+        <p id="share-toast" class="share-toast hidden" role="status"></p>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         彈窗 14：乾淨全螢幕截圖海報覆蓋層（無雜訊工具列，點任一處或按 Esc 返回）
+         ========================================================= -->
+    <div id="modal-screenshot-poster" class="poster-backdrop hidden" role="dialog" aria-modal="true" aria-label="乾淨全螢幕截圖戰績海報">
+      <article class="poster-card">
+        <div class="poster-head">
+          <div class="poster-brand">
+            <span class="seal-mini" aria-hidden="true">返</span>
+            <div class="poster-brand-text">
+              <strong>活著返隊｜All Buddies Come Back Home!</strong>
+              <span>台灣 119 救護安全實務互動演練・全部弟兄，平安回家</span>
+            </div>
+          </div>
+          <span id="poster-progress" class="poster-progress-pill">已完成 1 / 10 卷</span>
+        </div>
+        <div class="poster-grid">
+          <div class="poster-left">
+            <div class="poster-cg-box">
+              <img id="poster-cg-img" class="poster-cg-img" alt="通關結尾插圖" />
+              <div id="poster-seal" class="poster-seal">平安<br />返隊</div>
+            </div>
+            <h2 id="poster-rank" class="poster-rank"></h2>
+            <p id="poster-meta" class="poster-meta"></p>
+            <p id="poster-quote" class="poster-quote"></p>
+          </div>
+          <div class="poster-right">
+            <div id="poster-radar" class="poster-radar-wrap"></div>
+            <div class="poster-qr-dock">
+              <img id="poster-qr-img" class="poster-qr-img" alt="掃碼遊玩活著返隊 QR Code" />
+              <div class="poster-qr-text">
+                <strong>掃碼免費玩・免安裝開網頁即玩</strong>
+                <span>手機／電腦皆可體驗全十卷演練</span>
+                <span id="poster-qr-url" class="poster-qr-url"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+      <div class="poster-exit-hint">截圖完成後，輕點畫面任一處或按 Esc 鍵即可返回</div>
+    </div>
   </div>
 
   <!-- 免建置原生腳本依序載入（相容 file:// 雙擊離線與靜態網站，純經典全域腳本） -->
@@ -1014,6 +1138,7 @@
   <script src="js/script_case07.js"></script>
   <script src="js/script_case08.js"></script>
   <script src="js/script_case09.js"></script>
+  <script src="js/script_case10.js"></script>
   <script src="js/night_talks.js"></script>
   <script src="js/engine.js"></script>
 </body>

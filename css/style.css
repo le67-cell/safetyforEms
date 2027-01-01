@@ -7753,4 +7753,518 @@ body.reduced-motion .nt-voice-btn.is-speaking {
     padding: 3px 7px;
     font-size: 0.7rem;
   }
+
+  /* 手機版結算畫面直接於頂欄顯露「首頁」鍵，不必進選單找 */
+  body.is-summary #btn-home:not(.hidden) {
+    display: inline-flex !important;
+    border-color: rgba(244, 214, 148, 0.78);
+    background: rgba(54, 38, 18, 0.94);
+    color: #fff3d4;
+    font-weight: 700;
+  }
+}
+
+/* ==========================================================================
+   v3.6.0 桌面版操作提示放大、大字模式全覆蓋、結算醒目導覽與社群分享系統
+   ========================================================================== */
+@media (min-width: 769px) {
+  .tactical-tip,
+  .cabin-status-note,
+  .triage-progress-note,
+  .mute-hint-toast {
+    font-size: 0.98rem;
+    line-height: 1.54;
+  }
+
+  .mute-hint-toast {
+    padding: 9px 18px;
+  }
+
+  .det-obs-strip,
+  .triage-findings-text,
+  .choice-hint {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .det-obs-strip {
+    padding: 11px 15px;
+    border-left: 4px solid #e6c68b;
+  }
+
+  .equip-done-pill,
+  .equip-warn-pill,
+  .triage-tag-pill,
+  .scene-lock-pill,
+  .o2-inst-hint {
+    font-size: 0.9rem !important;
+    padding: 4px 10px;
+  }
+
+  .t25-npc-tag,
+  .t25-player-tag {
+    font-size: 0.84rem;
+    padding: 3px 9px;
+  }
+}
+
+/* 大字模式延伸至所有卷次之互動提示與觀察區 */
+body.large-text-mode .tactical-tip,
+body.large-text-mode .cabin-status-note,
+body.large-text-mode .triage-progress-note,
+body.large-text-mode .mute-hint-toast,
+body.large-text-mode .det-obs-strip,
+body.large-text-mode .triage-findings-text,
+body.large-text-mode .choice-hint {
+  font-size: 1.12rem;
+  line-height: 1.64;
+}
+
+body.large-text-mode .equip-done-pill,
+body.large-text-mode .equip-warn-pill,
+body.large-text-mode .triage-tag-pill,
+body.large-text-mode .o2-inst-hint {
+  font-size: 0.98rem !important;
+}
+
+/* 結算頁醒目導覽列（頁首 Hero 下方＋頁尾同步） */
+.summary-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(36, 29, 22, 0.92), rgba(22, 26, 34, 0.92));
+  border: 1px solid rgba(235, 200, 134, 0.42);
+}
+
+.summary-quick-bar > button {
+  flex: 1 1 200px;
+  min-height: 48px;
+  justify-content: center;
+}
+
+.summary-next-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(244, 212, 138, 0.82);
+  background: linear-gradient(180deg, rgba(164, 114, 34, 0.94), rgba(124, 82, 22, 0.96));
+  color: #fff9eb;
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.34);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.summary-next-btn:hover {
+  filter: brightness(1.09);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(217, 155, 38, 0.28);
+}
+
+.summary-home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(236, 206, 150, 0.65);
+  background: rgba(30, 36, 48, 0.95);
+  color: #f8eed9;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.summary-home-btn:hover {
+  background: rgba(48, 56, 72, 0.98);
+  border-color: #f4d694;
+  transform: translateY(-1px);
+}
+
+.summary-actions .summary-home-btn,
+.summary-actions .summary-next-btn,
+.summary-actions .primary-btn {
+  min-height: 48px;
+}
+
+/* 社群分享彈窗（#modal-share） */
+.share-modal-box {
+  max-width: 720px;
+}
+
+.share-preview-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1200 / 630;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #141210;
+  border: 1px solid rgba(235, 200, 134, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+}
+
+.share-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.share-local-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(168, 114, 28, 0.2);
+  border: 1px solid rgba(242, 184, 86, 0.5);
+  color: #ffe8ba;
+  font-size: 0.86rem;
+  line-height: 1.48;
+}
+
+.share-primary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.share-primary-grid > button {
+  min-height: 46px;
+  justify-content: center;
+  font-size: 0.92rem;
+}
+
+.share-copy-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.share-copy-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ebd9b8;
+}
+
+.share-post-textarea {
+  width: 100%;
+  min-height: 82px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(217, 198, 165, 0.34);
+  background: rgba(15, 19, 26, 0.92);
+  color: #f3ead8;
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.share-platform-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.share-platform-row > button,
+.share-platform-row > a {
+  flex: 1 1 160px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  text-decoration: none;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.share-fb-btn {
+  background: #1877f2;
+  border: 1px solid #4c96f7;
+  color: #ffffff;
+}
+
+.share-fb-btn:hover {
+  filter: brightness(1.08);
+}
+
+.share-line-btn {
+  background: #06c755;
+  border: 1px solid #3ce07d;
+  color: #0b2414;
+}
+
+.share-line-btn:hover {
+  filter: brightness(1.06);
+}
+
+.share-toast {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(42, 108, 78, 0.32);
+  border: 1px solid rgba(114, 218, 162, 0.55);
+  color: #dcfce9;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+/* 乾淨全螢幕截圖海報模式（#modal-screenshot-poster） */
+.poster-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(8, 10, 14, 0.96);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  cursor: pointer;
+  overflow-y: auto;
+}
+
+.poster-backdrop.hidden {
+  display: none;
+}
+
+.poster-card {
+  width: min(960px, 100%);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(196, 138, 48, 0.14), transparent 52%),
+    linear-gradient(155deg, #1b1815 0%, #131720 100%);
+  border: 2px solid rgba(235, 200, 134, 0.65);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.68);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #f4ede0;
+}
+
+.poster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.poster-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.poster-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.poster-brand-text strong {
+  font-size: 1.15rem;
+  letter-spacing: 0.05em;
+  color: #fff6e2;
+}
+
+.poster-brand-text span {
+  font-size: 0.8rem;
+  color: #cbbda2;
+}
+
+.poster-progress-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(178, 42, 36, 0.34);
+  border: 1px solid rgba(244, 180, 128, 0.62);
+  color: #ffebd0;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.poster-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.88fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.poster-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.poster-cg-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid rgba(235, 200, 134, 0.45);
+  background: #0d1016;
+}
+
+.poster-cg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.poster-seal {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  border: 2.5px solid #ffd8d2;
+  background: rgba(178, 38, 32, 0.92);
+  color: #fff7ed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1.15;
+  transform: rotate(-7deg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
+}
+
+.poster-rank {
+  margin: 0;
+  font-size: 1.24rem;
+  color: #f6d78e;
+  line-height: 1.3;
+}
+
+.poster-meta {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #ddd1bc;
+}
+
+.poster-quote {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border-left: 3px solid #e6c68b;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #efe5d3;
+}
+
+.poster-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(12, 16, 22, 0.65);
+  border: 1px solid rgba(217, 198, 165, 0.25);
+}
+
+.poster-radar-wrap {
+  width: 100%;
+  max-width: 310px;
+  margin: 0 auto;
+}
+
+.poster-radar-wrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.poster-qr-dock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(217, 198, 165, 0.28);
+}
+
+.poster-qr-img {
+  width: 84px;
+  height: 84px;
+  border-radius: 7px;
+  background: #ffffff;
+  padding: 4px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.poster-qr-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.82rem;
+  color: #dcd0ba;
+  line-height: 1.38;
+}
+
+.poster-qr-text strong {
+  color: #f6d78e;
+  font-size: 0.9rem;
+}
+
+.poster-qr-url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  color: #b7d7f5;
+  word-break: break-all;
+}
+
+.poster-exit-hint {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: rgba(235, 224, 204, 0.62);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .summary-quick-bar > button {
+    flex: 1 1 100%;
+  }
+  .share-primary-grid {
+    grid-template-columns: 1fr;
+  }
+  .poster-card {
+    padding: 12px 13px;
+    gap: 10px;
+  }
+  .poster-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .poster-rank {
+    font-size: 1.05rem;
+  }
+  .poster-seal {
+    width: 60px;
+    height: 60px;
+    font-size: 0.98rem;
+  }
 }

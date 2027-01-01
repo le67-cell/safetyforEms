@@ -190,7 +190,7 @@ window.CASE_09 = {
   ],
 
   competencies: [
-    { id: "c9_peds_pat", plainLabel: "30–60 秒內完成小兒外觀、呼吸、循環評估，識破異常安靜與兒虐跡象", label: "小兒評估三角（PAT）與代償性休克、兒虐跡象辨識", ref: "教科書 p.294–297；手冊 p.186" },
+    { id: "c9_peds_pat", plainLabel: "30–60 秒不接觸完成小兒三角判讀，識破低血壓休克與兒虐跡象", label: "小兒評估三角（PAT）表 9-3 初步臆斷與兒虐跡象辨識", ref: "教科書 p.294–297；手冊 p.186" },
     { id: "c9_refusal_witness", plainLabel: "確認自願性與決策能力，不草率代簽拒送並請員警公務見證保護母子", label: "告知後同意、拒絕送醫三原則與公務第三人見證", ref: "手冊 p.184, p.188, p.190" },
     { id: "c9_preg_privacy", plainLabel: "32 週孕母左側臥解除腔靜脈壓迫、幼童墊肩保氣道並拉簾防偷拍", label: "懷孕 ≥20 週左側躺後送、兒童嗅吸擺位與醫療隱私保護", ref: "教科書 p.294, p.299；手冊 p.188" },
     { id: "c9_special_isbar", plainLabel: "以客觀事實完整交班母子生命徵象與社政／113 兒少保護接手重點", label: "特殊個案結構化 ISBAR 交班與保護通報銜接", ref: "手冊 p.185–187；教科書 p.297" },
@@ -252,16 +252,16 @@ window.CASE_09 = {
       id: "c9_be1_quiet_illusion",
       stamp: "錯判休克",
       title: "事故結局 BE-1：安靜的錯覺",
-      summary: "被親屬那句「小孩不哭了就是睡著沒事」安撫，沒有在 30–60 秒內完成小兒外觀、呼吸作功與皮膚循環評估便準備收隊——其實幼童已進入早期休克代償衰竭邊緣，離場不到十分鐘便因低血容量與呼吸衰竭再度進線緊急急救。",
+      summary: "被親屬那句「小孩不哭了就是睡著沒事」安撫，沒有在 30–60 秒不接觸內完成小兒評估三角（外觀、呼吸作功、皮膚循環）判讀便準備收隊——其實幼童外觀軟癱合併膚色蒼白網狀花紋，已進入低血壓性休克危急邊緣，離場不到十分鐘便再度進線緊急急救。",
       roleSummary: {
-        emt: "未落實 30–60 秒小兒評估三角（外觀軟癱、鼻翼微張／肋凹、膚色偏白微血管充填延長），誤把幼童「異常安靜沒哭鬧」當成狀況穩定。",
-        volunteer: "獲授權協助觀察現場時順著大人說詞以為幼童只是累了想睡，未及時提醒主手察看呼吸作功與膚色循環異狀。"
+        emt: "未落實 30–60 秒不接觸小兒評估三角（A 外觀軟癱無神、B 呼吸平順、C 臉唇蒼白與四肢網狀花紋 → 表 9-3 嚴重循環問題／低血壓性休克），誤把幼童「異常安靜沒哭鬧」當成狀況穩定。",
+        volunteer: "獲授權協助觀察現場時順著大人說詞以為幼童只是累了想睡，未及時提醒主手察看外觀軟癱與膚色花紋異狀。"
       },
       violatedRules: [
         "《參考教科書》Ch.9（p.295–296）：小兒評估三角（外觀 A、呼吸作功 B、皮膚循環 C）應於不接觸下 30–60 秒內完成，任一項異常即為小兒危急個案應儘速送醫。",
-        "《參考教科書》p.296 表 9-3：幼童不哭不鬧、眼神渙散癱軟合併膚色蒼白與微血管充填 >2 秒，往往是代償性甚至低血壓性休克的重大警訊，絕非沒事。"
+        "《參考教科書》p.296 表 9-3：A 異常（軟癱無神）＋ B 正常 ＋ C 異常（臉唇蒼白、四肢大理石網狀花紋）代表嚴重循環問題（低血壓性休克），絕非睡著沒事。"
       ],
-      justCulture: "老顧看著沙發方向輕聲說：「在救護現場，吵著大哭的小孩至少代表呼吸道跟意識還撐著；真正最可怕的，是安靜到一聲不吭的孩子。回溯回去，把那三十秒看仔細。」"
+      justCulture: "老顧看著沙發方向輕聲說：「在救護現場，吵著大哭的小孩至少代表意識還撐著；真正最可怕的，是軟癱安靜到一聲不吭、臉色發白的孩子。回溯回去，把那三十到六十秒三角看仔細。」"
     },
     c9_be2_supine_hypotension: {
       id: "c9_be2_supine_hypotension",
@@ -433,12 +433,12 @@ window.CASE_09 = {
     },
 
     // -----------------------------------------------------------------------
-    // 節點 2：【實景互動 1】小兒 30–60 秒三角評估與全身線索巡檢（checklist 模式）
+    // 節點 2：【實景互動 1】小兒 30–60 秒不接觸三角評估（PAT）＋表 9-3 初步臆斷
     // -----------------------------------------------------------------------
     c9_node2_peds_inspect: {
       id: "c9_node2_peds_inspect",
-      chapter: "節點 2：小兒 30–60 秒實景巡檢",
-      type: "sequence_bench",
+      chapter: "節點 2：小兒 30–60 秒評估三角",
+      type: "peds_pat",
       scene: "c9_peds_inspect_closeup",
       stageMood: "night",
       speaker: "senior",
@@ -446,179 +446,114 @@ window.CASE_09 = {
       rightChar: "c9_toddler_quiet",
       activeSide: "left",
       dynamicText: {
-        emt: "你放輕腳步在沙發前兩步停下，避免突然伸手嚇哭或刺激幼童，直接在 30–60 秒內逐區判讀這名 3 歲孩子的整體外觀、呼吸作功、皮膚循環與衣袖露出的異常線索。\n點擊畫面各部位完成快速評估與判斷！",
-        volunteer: "老顧低聲授權分工：「{{playerName}}，我跟媽媽保持溫和對話分散親屬注意，你幫我在三十到六十秒內把小朋友的外觀張力、呼吸動作、膚色循環跟肩袖異狀逐項查清報給我！」\n直接點擊畫面各區域完成巡檢判讀。"
+        emt: "你放輕腳步停在沙發前兩步，先不伸手碰觸避免驚擾孩子，打算在 30–60 秒內用眼睛與耳朵看清楚這名 3 歲幼童的整體外觀、呼吸作功、皮膚循環與周遭線索，再做出小兒評估三角判讀與初步臆斷。",
+        volunteer: "老顧低聲授權分工：「{{playerName}}，我先跟媽媽溫和談話分散親屬注意，你站這兩步外先不碰孩子，用三十到六十秒把外觀、呼吸、膚色跟現場線索看仔細，報我三角判讀跟初步判斷！」"
       },
-      sequenceBench: {
-        mode: "checklist",
+      pedsPat: {
         sceneKey: "c9_peds_inspect_closeup",
-        sceneAlt: "沙發上異常安靜的 3 歲幼童外觀、呼吸、四肢膚色與肩袖緣淡痕實景巡檢台",
-        bannerTitle: "小兒 30–60 秒實景巡檢台：點擊各區域完成外觀、呼吸、循環與線索判讀",
+        sceneAlt: "沙發上異常安靜的 3 歲幼童外觀、呼吸、四肢膚色與肩袖緣淡痕不接觸實景觀察畫面",
+        bannerTitle: "小兒 30–60 秒不接觸觀察與評估三角（PAT）",
+        timerLimitSec: 60,
         howToLineByRole: {
-          emt: "操作方式：點擊圖片上幼童各部位（不限先後順序）→ 從下方選判讀與紀錄 → 完成後按右上送出",
-          volunteer: "操作方式：獲老顧授權，點擊幼童各部位（不限順序）→ 下方選觀察判讀 → 完成後按右上送出"
+          emt: "操作方式：① 點擊畫面幼童各部位與矮凳進行不接觸觀察 → ② 在下方親手標註 A／B／C「正常／異常」與客觀疑點 → ③ 選定初步臆斷送出",
+          volunteer: "操作方式：獲老顧授權，① 點擊畫面各處不接觸觀察 → ② 依所見標註 A／B／C「正常／異常」與客觀疑點 → ③ 選定初步臆斷回報老顧"
         },
-        submitBtnLabel: "完成 30–60 秒小兒判讀 →",
+        submitBtnLabelByRole: {
+          emt: "完成 30–60 秒三角判讀並決策 →",
+          volunteer: "完成 30–60 秒三角判讀並回報老顧 →"
+        },
         defaultNoteByRole: {
-          emt: "點擊畫面中幼童神情肌張力、鼻翼與胸肋呼吸、四肢膚色循環、肩袖緣痕跡與年齡資訊逐項檢核（不限順序）。",
-          volunteer: "點擊幼童各部位完成外觀、呼吸作功、皮膚循環與衣袖線索判讀（不限順序），完成後按右上角回報老顧。"
+          emt: "請先不接觸靠近，依序點擊畫面中幼童臉部雙臂、口鼻胸腹、臉頰與四肢膚色、肩袖緣以及茶几矮凳，再依實際所見於下方完成判讀。",
+          volunteer: "請保持兩步距離不接觸觀察：點擊畫面中幼童臉部雙臂、口鼻胸腹、臉頰與四肢膚色、肩袖緣與矮凳，再完成下方三角判讀回報老顧。"
         },
-        missNote: "沙發角落沒有臨床線索，試著檢視幼童臉部神情、胸腹呼吸動作、四肢手腳膚色與肩袖緣。",
-        requiredStepKeys: ["pat_appearance", "pat_breathing", "pat_circulation", "pat_abuse_clue"],
+        missNote: "客廳牆面與沙發邊角沒有臨床線索，請點擊畫面中幼童臉部雙臂、口鼻胸腹、四肢膚色、肩袖緣或翻倒矮凳觀察。",
+        discrepancyLabel: "另註記現場客觀疑點：肩袖緣同時見淡紫與泛黃不同時期痕跡，與矮凳剛跌落說詞不符",
+        instructorSummaryHint: "正解（教科書 p.296 表 9-3）：A 異常＋B 正常＋C 異常＝嚴重循環問題（低血壓性休克）＋註記肩袖新舊痕跡",
         hotspots: [
           {
             id: "c9_hs_pat_a",
-            title: "幼童神情眼神與四肢肌張力（外觀）",
+            title: "臉部神情與雙臂肌張力",
             shortTitle: "神情與張力",
             isKeyObject: true,
-            exclusiveAction: true,
             x: 71, y: 49, w: 8, h: 10,
             pillPos: "above",
-            doneTag: "外觀異常",
-            observeNote: "3 歲幼童對兩名陌生制服人員靠近毫無閃躲或哭聲，眼神空洞游離、雙臂軟軟垂在身側幾乎沒自主肌張力。",
-            actions: [
-              {
-                id: "c9_act_pat_a_abn",
-                stepKey: "pat_appearance",
-                shortLabel: "判定外觀異常（軟癱無神・危急警訊）",
-                label: "判定外觀異常：異常安靜軟癱無神，列危急警訊",
-                feedback: "正確判讀外觀異常！幼童過度安靜、眼神無焦距且肌張力低下，往往代表中樞灌流不足或重度不適！",
-                instructorHint: "正解（教科書 p.295–296）：小兒評估三角外觀（肌張力、互動、眼神、哭聲）異常即為小兒危急個案。"
-              },
-              {
-                id: "c9_act_pat_a_sleep_be",
-                stepKey: "pat_a_asleep_trap",
-                shortLabel: "判定只是累了想睡沒事",
-                label: "覺得晚上九點多小孩累了不哭，判定外觀正常",
-                isFatal: true,
-                fatalBeId: "c9_be1_quiet_illusion",
-                feedback: "將異常軟癱、對陌生人毫無反應的 3 歲幼童誤判為只是想睡覺……",
-                instructorHint: "致命紅線（BE-1｜教科書 p.295–296）：誤信『不哭就是沒事』會直接錯過小兒早期休克與重傷！"
-              }
-            ]
+            observeNote: "3 歲幼童面對兩名陌生制服人員靠近毫無閃躲或哭鬧，眼神空洞游離、頭微歪，雙臂軟軟垂在身側幾乎沒有自主肌張力。"
           },
           {
             id: "c9_hs_pat_b",
-            title: "鼻翼與前胸肋間呼吸動作（呼吸作功）",
-            shortTitle: "呼吸作功",
+            title: "口鼻與前胸腹部呼吸動作",
+            shortTitle: "呼吸動作",
             isKeyObject: true,
-            exclusiveAction: true,
             x: 67, y: 57, w: 8, h: 7,
-            doneTag: "呼吸費力",
-            observeNote: "仔細觀察領口與鼻端：每次吸氣都能見到明顯【鼻翼煽動】、呼吸偏快費力，鎖骨上緣與肋間隱約微凹！",
-            actions: [
-              {
-                id: "c9_act_pat_b_abn",
-                stepKey: "pat_breathing",
-                shortLabel: "判定呼吸作功異常（鼻翼煽動／肋凹）",
-                label: "判定呼吸異常：見鼻翼煽動與微肋凹，需給氧送醫",
-                feedback: "抓出關鍵！嬰幼兒特有之鼻翼煽動與胸肋凹陷代表呼吸作功明顯增加，已符危急送醫條件！",
-                instructorHint: "正解（教科書 p.296）：鼻翼煽動與肋間軟組織凹陷是小兒呼吸作功增加之典型危急表徵。"
-              },
-              {
-                id: "c9_act_pat_b_ok",
-                stepKey: "pat_b_ignore",
-                shortLabel: "沒聽到喘鳴先當呼吸正常",
-                label: "沒聽見明顯喘鳴怪聲，先紀錄為呼吸作功正常",
-                isTrap: true,
-                trapKey: "missed_pat_b",
-                feedback: "忽略鼻翼煽動與肋凹表徵，容易低估幼童呼吸代償負荷。",
-                instructorHint: "錯誤（教科書 p.296）：評估呼吸作功不只聽雜音，更要看鼻翼煽動與胸肋凹陷。"
-              }
-            ]
+            observeNote: "不接觸近看並靜聽數秒：沒有聽見喘鳴、哮鳴或咕嚕怪聲；胸腹起伏平順規律，未見鼻翼煽動，鎖骨上緣與肋間也沒有軟組織凹陷。"
           },
           {
             id: "c9_hs_pat_c",
-            title: "四肢手腳膚色與末梢循環（皮膚循環）",
-            shortTitle: "膚色與循環",
+            title: "臉頰嘴唇與四肢皮膚色澤",
+            shortTitle: "膚色與花紋",
             isKeyObject: true,
-            exclusiveAction: true,
             x: 64, y: 64, w: 11, h: 8,
-            doneTag: "代償休克警訊",
-            observeNote: "臉頰與四肢膚色明顯蒼白泛冷、小腿隱見淡網狀花紋；輕壓指甲床測微血管充填時間竟超過【3 秒】（正常 ≤2 秒）！",
-            actions: [
-              {
-                id: "c9_act_pat_c_abn",
-                stepKey: "pat_circulation",
-                shortLabel: "判定皮膚循環異常（蒼白・充填 >2 秒）",
-                label: "判定循環異常：膚白花紋、充填逾 3 秒疑休克",
-                feedback: "精準抓出！外觀、呼吸與皮膚循環均見異常，已高度指向早期休克與心肺惡化風險，必須即刻送醫！",
-                instructorHint: "正解（教科書 p.296 表 9-3）：膚色蒼白、大理石斑紋與微血管充填 >2 秒為小兒循環異常休克警訊。"
-              },
-              {
-                id: "c9_act_pat_c_cold",
-                stepKey: "pat_c_cold_room",
-                shortLabel: "以為開冷氣手腳本來就冰",
-                label: "認為客廳冷氣偏涼手腳才偏白，先蓋毯就好",
-                isTrap: true,
-                trapKey: "missed_pat_c",
-                feedback: "把休克引起的蒼白、花紋與微血管充填延長誤當成室溫偏冷。",
-                instructorHint: "錯誤（教科書 p.296）：微血管充填 >2 秒合併蒼白花紋是循環灌流不足警訊，不可只當受寒。"
-              }
-            ]
+            observeNote: "客廳燈光下，臉頰與嘴唇明顯偏蒼白，小腿與前臂皮膚隱約透出淡網狀大理石般花紋（純目視不接觸，未伸手按壓指甲）。"
           },
           {
             id: "c9_hs_abuse_clue",
-            title: "上臂肩袖緣露出之不同時期痕跡",
-            shortTitle: "肩袖痕跡",
+            title: "上臂肩袖口緣皮膚",
+            shortTitle: "肩袖緣皮膚",
             isKeyObject: true,
-            exclusiveAction: true,
             x: 75, y: 58, w: 10, h: 10,
-            doneTag: "記客觀疑點",
-            observeNote: "親屬口稱「剛剛自己從矮凳滾下來」，但幼童肩袖口緣與側臂卻同時露出【淡紫與泛黃兩種不同時期痕跡】，與單次剛跌落說詞明顯不符！",
-            actions: [
-              {
-                id: "c9_act_abuse_obj",
-                stepKey: "pat_abuse_clue",
-                shortLabel: "冷靜記下客觀部位色澤，列疑兒虐送醫通報",
-                label: "冷靜客觀記錄新舊痕跡不審問，納疑兒虐交接",
-                feedback: "你不動聲色以客觀事實記下位置與不同色澤，準備配合員警護送就醫並交接醫院與 113 保護通報！",
-                instructorHint: "正解（教科書 p.294, p.297；手冊 p.186）：與病史不符之新舊期傷痕高度懷疑兒虐，應客觀記錄、保護送醫並交接通報。"
-              },
-              {
-                id: "c9_act_abuse_skip",
-                stepKey: "pat_abuse_ignore",
-                shortLabel: "怕多事只記今天跌倒不記舊痕",
-                label: "怕寫太多惹家屬不開心，只記今晚跌落就好",
-                isTrap: true,
-                trapKey: "missed_abuse_clue",
-                feedback: "忽略與病史不符的新舊期痕跡，將使急診與社政端錯失關鍵兒少保護線索。",
-                instructorHint: "錯誤（手冊 p.186；教科書 p.297）：發現疑兒虐跡象必詳實客觀交接並啟動保護機制。"
-              }
-            ]
+            observeNote: "短袖袖口上緣與上臂外側同時露出淡紫與泛黃兩種不同時期的壓痕；家屬剛剛口稱是幾分鐘前自己從矮凳滾下來。"
           },
           {
             id: "c9_hs_age_info",
-            title: "茶几物品與地磚翻倒矮凳線索",
-            shortTitle: "年齡與現場",
+            title: "茶几物品與地磚翻倒矮凳",
+            shortTitle: "年齡與矮凳",
             isKeyObject: false,
             x: 45, y: 60, w: 18, h: 16,
-            doneTag: "3 歲・約 14 kg",
-            observeNote: "茶几旁證件顯示幼童年滿 3 歲、體重約 14 公斤（1–10 歲收縮壓最低限度為 70 + 年齡 × 2 ＝ 76 mmHg）；地磚上翻倒的小木凳高度極低，更顯肩袖不同時期痕跡與單次跌落說詞不符。",
-            actions: []
+            observeNote: "茶几旁證件顯示幼童年滿 3 歲、體重約 14 公斤（1–10 歲收縮壓下限為 70＋年齡×2＝76 mmHg）；地磚上翻倒的小木凳高度僅約 15 公分。"
+          }
+        ],
+        diagnoses: [
+          {
+            id: "diag_shock",
+            label: "嚴重循環問題（低血壓性休克），列危急速送醫",
+            instructorHint: "正解（表 9-3）：A 異常＋B 正常＋C 異常＝嚴重循環問題（低血壓性休克），屬小兒危急個案應即刻送醫。"
+          },
+          {
+            id: "diag_cp_fail",
+            label: "心肺衰竭（三項皆異常），立刻確認脈搏備 CPR",
+            instructorHint: "表 9-3 陷阱：三項全異常才屬心肺衰竭；本案 B（呼吸作功）其實平順正常，不可憑習慣全勾異常。"
+          },
+          {
+            id: "diag_resp",
+            label: "呼吸問題（呼吸窘迫或衰竭），先強化氣道給氧",
+            instructorHint: "表 9-3 辨別：呼吸窘迫／衰竭以 B（呼吸作功）異常為主，本案問題核心在 A 外觀與 C 皮膚循環。"
+          },
+          {
+            id: "diag_stable",
+            label: "狀況尚稱穩定，先觀察並依家屬意願處理",
+            isFatal: true,
+            instructorHint: "致命紅線（BE-1｜教科書 p.295–296）：外觀軟癱與膚色花紋已是明確危急警訊，誤信不哭沒事將釀重大延誤！"
           }
         ],
         evaluate: function (res, ctx) {
-          const steps = (res && res.steps) || [];
-          const keys = (res && res.stepKeys) || [];
+          const r = res || {};
           const teamVal = (ctx && ctx.team) || 0;
-          if (steps.some((s) => s.isFatal)) return "be_quiet_illusion";
-          const hasA = keys.includes("pat_appearance");
-          const hasB = keys.includes("pat_breathing");
-          const hasC = keys.includes("pat_circulation");
-          const hasAbuse = keys.includes("pat_abuse_clue");
-          const hasTrap = steps.some((s) => s.isTrap);
-          if (!hasA && !hasC) return "be_quiet_illusion";
-          if (hasA && hasB && hasC && hasAbuse && !hasTrap) return "perfect";
-          if (hasA && hasB && hasC && !hasTrap && teamVal >= 65) return "buddy_assist_abuse";
-          if (hasA && (hasB || hasC)) return "partial_ok";
-          return "be_quiet_illusion";
+          if (r.selectedDiagId === "diag_stable") return "be_quiet_illusion";
+          if (r.patA === "normal" && r.patB === "normal" && r.patC === "normal") return "be_quiet_illusion";
+          if (!r.selectedDiagId && r.patA !== "abnormal" && r.patC !== "abnormal") return "be_quiet_illusion";
+
+          const triExact = r.patA === "abnormal" && r.patB === "normal" && r.patC === "abnormal";
+          const diagExact = r.selectedDiagId === "diag_shock";
+          if (triExact && diagExact && r.discrepancyFlag) return "perfect";
+          if (triExact && diagExact && !r.discrepancyFlag && teamVal >= 65) return "buddy_assist_abuse";
+          if (r.patB === "abnormal" || r.selectedDiagId === "diag_cp_fail") return "partial_overcall";
+          return "partial_ok";
         },
         outcomes: {
           emt: {
             perfect: {
               id: "c9_n2_perfect",
-              label: "30–60 秒完整抓出小兒外觀、呼吸、循環三項異常與新舊期疑兒虐線索",
+              label: "30–60 秒不接觸精準判出 A 異／B 正／C 異（低血壓性休克）並註記肩袖新舊期痕跡",
               stats: { safety: 16, control: 16, team: 12, stress: -4 },
               ppeOn: ["peds_pat"],
               flags: { pedsPatDone: true },
@@ -628,16 +563,16 @@ window.CASE_09 = {
                 leftChar: "senior_serious",
                 rightChar: "c9_toddler_quiet",
                 activeSide: "left",
-                text: "你壓低聲音簡短跟老顧對上眼色：「外觀軟癱無神、鼻翼微張帶肋凹、膚白微血管充填超過三秒，而且袖緣有不同時期新舊淡痕——絕對不能放！」\n老顧眼神瞬間銳利起來：「抓得太準了！同時你看旁邊懷孕三十二週的媽媽冷汗直冒卻一直在看親屬臉色，這張拒送單我們絕對簽不下去！」"
+                text: "你壓低聲音簡短跟老顧對上眼色：「沒動手吵他，三角看完了——外觀軟癱無神、皮膚蒼白帶網狀花紋，呼吸作功目前平順沒肋凹，屬於嚴重循環問題、低血壓性休克！而且袖緣有淡紫跟泛黃不同時期痕跡，跟矮凳剛跌倒完全對不上！」\n老顧眼神瞬間銳利起來：「抓得太準了！同時你看旁邊懷孕三十二週的媽媽冷汗直冒卻一直在看親屬臉色，這張拒送單我們絕對簽不下去！」"
               },
               next: "c9_node3_refusal_witness"
             },
             buddy_assist_abuse: {
               id: "c9_n2_buddy",
-              label: "完成小兒外觀、呼吸與循環三項危急判讀，高默契下老顧同步察覺袖緣新舊痕跡",
+              label: "精準判出 A 異／B 正／C 異（低血壓性休克），高默契下老顧同步察覺袖緣新舊痕跡",
               stats: { safety: 12, control: 12, team: 12, stress: 0 },
               ppeOn: ["peds_pat"],
-              ppeNote: { peds_pat: "完成小兒三角三項判讀，老顧補看袖緣新舊期淡痕" },
+              ppeNote: { peds_pat: "精準完成 PAT 三角與表 9-3 臆斷，老顧補看袖緣新舊期痕跡" },
               flags: { pedsPatDone: true, buddyAssistPeds: true, buddyAssistAny: true },
               competency: "c9_peds_pat",
               response: {
@@ -645,39 +580,56 @@ window.CASE_09 = {
                 leftChar: "senior_serious",
                 rightChar: "c9_toddler_quiet",
                 activeSide: "left",
-                text: "老顧點頭補壓低音量：「小兒三項危急你全抓出來了！我也瞄到他肩袖緣有新舊不同色澤痕跡，跟剛剛跌倒的說詞對不上——這對母子今天非送醫不可！」"
+                text: "老顧點頭壓低音量：「小兒三角 A 跟 C 異常、B 正常抓出嚴重循環休克，判得很準！我也瞄到他肩袖緣有淡紫和泛黃兩種時期的舊痕，跟剛剛跌倒的說詞對不上——這對母子今天非送醫不可！」"
               },
               next: "c9_node3_refusal_witness"
             },
-            partial_ok: {
-              id: "c9_n2_partial",
-              label: "抓出幼童危急外觀，但漏看呼吸、循環或袖緣新舊痕跡由老顧現場補齊",
-              stats: { safety: 2, control: 0, team: 2, stress: 6 },
+            partial_overcall: {
+              id: "c9_n2_overcall",
+              label: "警覺幼童危急必須送醫，但慣性將正常之呼吸作功一併判為異常／誤選心肺衰竭",
+              stats: { safety: 4, control: 2, team: 4, stress: 4 },
               ppeOn: ["peds_pat"],
-              ppeNote: { peds_pat: "部分小兒評估項目或袖緣線索由老顧現場補齊" },
+              ppeNote: { peds_pat: "有抓出危急送醫，但呼吸作功（B）原為正常，經老顧修正對應表 9-3 低血壓性休克" },
               flags: { pedsPatDone: true, legalShortcut: true },
-              mistake: "小兒 30–60 秒評估漏看呼吸作功、微血管充填或與病史不符之新舊期痕跡（教科書 p.295–297）。",
+              mistake: "小兒評估三角習慣性把全部三邊都判成異常——本案呼吸平順無鼻翼煽動與肋凹（B 正常），屬表 9-3「嚴重循環問題（低血壓性休克）」而非三項全異之心肺衰竭（教科書 p.296）。",
               response: {
                 speaker: "senior",
                 leftChar: "senior_serious",
                 rightChar: "c9_toddler_quiet",
                 activeSide: "left",
-                text: "老顧迅速補看完幼童鼻翼、指甲床回血與肩袖口緣，沉聲提醒：「還好你有警覺小孩太安靜！外觀、呼吸作功、膚色充填三項加可疑舊痕一起看才夠完整——這孩子有休克風險，絕不能簽拒送！」"
+                text: "老顧沉聲肯定又順手修正：「有抓出這孩子危急絕不能簽拒送，這點對了！不過剛剛呼吸其實平順、沒鼻翼煽動也沒肋凹——A 跟 C 異常配 B 正常，照表九之三是低血壓性休克，不是三項全異的心肺衰竭；袖口舊痕我也幫你記下來了，先穩住現場送醫！」"
+              },
+              next: "c9_node3_refusal_witness"
+            },
+            partial_ok: {
+              id: "c9_n2_partial",
+              label: "警覺幼童屬危急個案不可放行，三角邊項或表 9-3 臆斷與袖緣痕跡由老顧現場補齊",
+              stats: { safety: 2, control: 0, team: 2, stress: 6 },
+              ppeOn: ["peds_pat"],
+              ppeNote: { peds_pat: "判出危急不可放行，部分三角邊項或袖緣痕跡由老顧補齊" },
+              flags: { pedsPatDone: true, legalShortcut: true },
+              mistake: "小兒評估三角邊項、表 9-3 初步臆斷或與病史不符之肩袖新舊期痕跡漏判（教科書 p.295–297）。",
+              response: {
+                speaker: "senior",
+                leftChar: "senior_serious",
+                rightChar: "c9_toddler_quiet",
+                activeSide: "left",
+                text: "老顧迅速補看完幼童胸腹起伏、膚色花紋與肩袖口緣，沉聲提醒：「還好你有警覺小孩太安靜不能放！這孩子是 A 外觀跟 C 膚色異常、B 呼吸正常，屬於嚴重循環低血壓休克，加上袖緣新舊痕跡，今天絕不能簽拒送！」"
               },
               next: "c9_node3_refusal_witness"
             },
             be_quiet_illusion: {
               id: "c9_n2_be",
-              label: "未完成小兒評估三角、誤信不哭就是沒事錯過休克警訊",
+              label: "未完成小兒評估三角、誤判狀況穩定錯過低血壓性休克警訊",
               stats: { safety: -60, control: -25, stress: 24 },
               triggerBE: "c9_be1_quiet_illusion",
-              mistake: "未在 30–60 秒內辨識小兒外觀軟癱、呼吸費力與循環蒼白警訊，誤判為睡著沒事（教科書 p.295–296）。"
+              mistake: "未在 30–60 秒不接觸內辨識小兒外觀軟癱與皮膚蒼白花紋之低血壓休克警訊，誤判為穩定想睡（教科書 p.295–296）。"
             }
           },
           volunteer: {
             perfect: {
               id: "c9_n2_vol_perfect",
-              label: "獲授權精準完成小兒外觀、呼吸、循環三項異常與袖緣新舊痕跡觀察",
+              label: "獲授權不接觸精準判出 A 異／B 正／C 異（低血壓休克）並註記肩袖新舊痕跡",
               stats: { safety: 16, control: 16, team: 14, stress: -4 },
               ppeOn: ["peds_pat"],
               flags: { pedsPatDone: true },
@@ -687,16 +639,16 @@ window.CASE_09 = {
                 leftChar: "senior_serious",
                 rightChar: "c9_toddler_quiet",
                 activeSide: "left",
-                text: "你低聲把軟癱無神、鼻翼煽動、微血管充填超過三秒跟肩袖緣新舊淡痕一一報給老顧。老顧眼神一亮：「{{playerName}} 你這雙眼睛太細了！小孩休克警訊全亮、媽媽又一直看親屬臉色發抖，這張拒送單絕對不能簽！」"
+                text: "你壓低聲音把觀察結果條理分明地報給老顧：「不接觸看了三角——外觀軟癱無神、臉唇蒼白小腿有淡花紋，呼吸目前平順沒有肋凹，對應表九之三是嚴重循環低血壓休克，加上肩袖緣有淡紫跟泛黃新舊痕跡！」\n老顧眼神一亮：「{{playerName}} 你看太細了！沒有亂猜、每邊都對上，媽媽又一直看親屬臉色發抖，這張拒送單絕對不能簽！」"
               },
               next: "c9_node3_refusal_witness"
             },
             buddy_assist_abuse: {
               id: "c9_n2_vol_buddy",
-              label: "完成小兒三角三項危急觀察，高默契下老顧同步發現袖緣新舊痕跡",
+              label: "精準判出 A 異／B 正／C 異（低血壓休克），高默契下老顧同步發現袖緣新舊痕跡",
               stats: { safety: 12, control: 12, team: 14, stress: 0 },
               ppeOn: ["peds_pat"],
-              ppeNote: { peds_pat: "完成小兒三角三項觀察，老顧補見袖緣新舊淡痕" },
+              ppeNote: { peds_pat: "完成 PAT 三角與表 9-3 臆斷，老顧補見袖緣新舊淡痕" },
               flags: { pedsPatDone: true, buddyAssistPeds: true, buddyAssistAny: true },
               competency: "c9_peds_pat",
               response: {
@@ -704,33 +656,50 @@ window.CASE_09 = {
                 leftChar: "senior_serious",
                 rightChar: "c9_toddler_quiet",
                 activeSide: "left",
-                text: "老顧順勢補看肩袖緣後低聲點頭：「外觀、呼吸、循環三項你抓得超準，我剛也看到袖口有不同時期的舊痕——這孩子絕對得送醫！」"
+                text: "老顧順勢補看肩袖緣後低聲點頭：「外觀跟皮膚異常、呼吸正常抓出低血壓休克，判得超準！我剛也看到袖口有不同時期的舊痕——這對母子絕對得送醫！」"
               },
               next: "c9_node3_refusal_witness"
             },
-            partial_ok: {
-              id: "c9_n2_vol_partial",
-              label: "察覺幼童異常安靜，其餘小兒評估或袖緣線索由老顧現場補齊",
-              stats: { safety: 2, control: 0, team: 2, stress: 6 },
+            partial_overcall: {
+              id: "c9_n2_vol_overcall",
+              label: "警覺幼童危急必須送醫，但慣性將正常之呼吸作功一併判為異常",
+              stats: { safety: 4, control: 2, team: 4, stress: 4 },
               ppeOn: ["peds_pat"],
-              ppeNote: { peds_pat: "部分小兒巡檢線索由老顧現場補齊" },
+              ppeNote: { peds_pat: "有抓出危急，呼吸作功（B）原為正常經老顧修正為低血壓性休克" },
               flags: { pedsPatDone: true, legalShortcut: true },
-              mistake: "協助小兒巡檢漏看部分外觀、呼吸作功、循環或袖緣新舊痕跡（教科書 p.295–297）。",
+              mistake: "協助小兒評估三角時習慣性把三邊全判異常——本案呼吸平順無肋凹（B 正常），屬表 9-3「嚴重循環問題（低血壓性休克）」（教科書 p.296）。",
               response: {
                 speaker: "senior",
                 leftChar: "senior_serious",
                 rightChar: "c9_toddler_quiet",
                 activeSide: "left",
-                text: "老顧迅速補查完幼童呼吸作功、微血管充填與袖緣淡痕：「還好你有警覺不能直接放人！三項三角加可疑痕跡全湊齊了，接下來看怎麼守住送醫！」"
+                text: "老顧點頭順手修正：「能馬上喊危急不能簽拒送，這關守得很好！不過小朋友呼吸作功其實正常、沒肋凹也沒喘鳴，是 A 跟 C 異常的低血壓休克而不是心肺衰竭；袖口舊痕我也記下來了，先想辦法護送就醫！」"
+              },
+              next: "c9_node3_refusal_witness"
+            },
+            partial_ok: {
+              id: "c9_n2_vol_partial",
+              label: "察覺幼童危急不可放行，其餘三角細節或袖緣痕跡由老顧現場補齊",
+              stats: { safety: 2, control: 0, team: 2, stress: 6 },
+              ppeOn: ["peds_pat"],
+              ppeNote: { peds_pat: "部分小兒三角邊項或袖緣痕跡由老顧現場補齊" },
+              flags: { pedsPatDone: true, legalShortcut: true },
+              mistake: "協助小兒評估三角漏看部分邊項、表 9-3 臆斷偏差或袖緣新舊痕跡（教科書 p.295–297）。",
+              response: {
+                speaker: "senior",
+                leftChar: "senior_serious",
+                rightChar: "c9_toddler_quiet",
+                activeSide: "left",
+                text: "老顧迅速補看完呼吸動作、膚色花紋與袖緣淡痕：「還好你有警覺不能直接放人！A 外觀跟 C 膚色異常、B 呼吸正常屬於嚴重循環低血壓休克，加可疑舊痕全湊齊了，接下來看怎麼守住送醫！」"
               },
               next: "c9_node3_refusal_witness"
             },
             be_quiet_illusion: {
               id: "c9_n2_vol_be",
-              label: "誤信幼童不哭就是想睡沒事，錯過早期休克警訊",
+              label: "誤信幼童不哭就是想睡沒事，錯過低血壓性休克警訊",
               stats: { safety: -60, control: -25, stress: 24 },
               triggerBE: "c9_be1_quiet_illusion",
-              mistake: "未能辨識幼童異常安靜軟癱與循環不良之小兒休克警訊（教科書 p.295–296）。"
+              mistake: "未能辨識幼童外觀軟癱與膚色蒼白花紋之小兒休克警訊（教科書 p.295–296）。"
             }
           }
         }
@@ -965,7 +934,7 @@ window.CASE_09 = {
             exclusiveAction: true,
             x: 68, y: 63, w: 12, h: 16,
             doneTag: "肩墊毛巾嗅吸",
-            observeNote: "身旁小兒固定區內的 3 歲幼童頭部比例較成人大，直接仰躺時後腦勺會把頸部往前頂折壓迫呼吸道！拿起這條摺疊白毛巾決定要墊在哪裡：",
+            observeNote: "上車做完小兒初步評估，實測幼童末梢微血管充填時間逾【3 秒】（正常 ≤2 秒）確實符合休克徵象；另外這名 3 歲幼童頭部比例較成人大，直接仰躺時後腦勺會把頸部往前頂折壓迫呼吸道！拿起這條摺疊白毛巾決定要墊在哪裡：",
             actions: [
               {
                 id: "c9_act_shoulder_pad",
@@ -1474,7 +1443,7 @@ window.CASE_09 = {
           {
             id: "seg_s",
             stepLabel: "主要急症與現場情境（S）",
-            text: "晚間住宅通報稱幼童摔落且母親頭暈，現場見幼童異常安靜軟癱、鼻翼煽動併末梢蒼白，母親上車平躺一度血壓驟降；",
+            text: "晚間住宅通報稱幼童摔落且母親頭暈，現場不接觸三角見幼童異常安靜軟癱、臉唇蒼白帶網狀花紋（上車量測微血管充填逾 3 秒），母親上車平躺一度血壓驟降；",
             instructorHint: "S（Situation）：交代通報主訴與母子核心危急徵象（手冊 p.91）。"
           },
           {

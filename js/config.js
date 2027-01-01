@@ -8,8 +8,10 @@ window.GAME_CONFIG = {
   appSubtitleEn: "All Buddies Come Back Home!",
   appSubtitleZh: "全部弟兄，平安回家・多卷救護安全實務演練",
   appSubtitle: "All Buddies Come Back Home!｜全部弟兄，平安回家",
-  version: "3.4.0-m4",
+  version: "3.6.0",
   handbookEdition: "2026 年 7 月初版",
+  shareUrl: "https://le67-cell.github.io/safetyforEms/",
+  shareHashtags: "#活著返隊 #救護安全 #消防救護 #AllBuddiesComeBackHome",
   crisisTimerSeconds: 15,
   highStressCrisisTimerSeconds: 10,
 
@@ -91,7 +93,9 @@ window.GAME_CONFIG = {
       c8_rescue_liaison: "assets/characters/c8_rescue_liaison.png",
       c9_pregnant_mother: "assets/characters/c9_pregnant_mother.png",
       c9_refusal_relative: "assets/characters/c9_refusal_relative.png",
-      c9_toddler_quiet: "assets/characters/c9_toddler_quiet.png"
+      c9_toddler_quiet: "assets/characters/c9_toddler_quiet.png",
+      c10_senior_exhausted: "assets/characters/c10_senior_exhausted.png",
+      c10_police_tactical: "assets/characters/c10_police_tactical.png"
     },
     scenes: {
       title_key_visual: "assets/scenes/title_key_visual.jpg",
@@ -155,7 +159,13 @@ window.GAME_CONFIG = {
       c9_peds_inspect_closeup: "assets/scenes/c9_peds_inspect_closeup.jpg",
       c9_preg_pose_before: "assets/scenes/c9_preg_pose_before.jpg",
       c9_preg_pose_after: "assets/scenes/c9_preg_pose_after.jpg",
-      c9_epcr_duty_desk: "assets/scenes/c9_epcr_duty_desk.jpg"
+      c9_epcr_duty_desk: "assets/scenes/c9_epcr_duty_desk.jpg",
+      c10_fatigue_duty_desk: "assets/scenes/c10_fatigue_duty_desk.jpg",
+      c10_copilot_road_pov: "assets/scenes/c10_copilot_road_pov.jpg",
+      c10_terminal_staging: "assets/scenes/c10_terminal_staging.jpg",
+      c10_warmzone_25d_bg: "assets/scenes/c10_warmzone_25d_bg.jpg",
+      c10_coldzone_25d_bg: "assets/scenes/c10_coldzone_25d_bg.jpg",
+      c10_washbay_gu_back: "assets/scenes/c10_washbay_gu_back.jpg"
     },
     endings: {
       be1_hotzone: "assets/endings/be1_hotzone.jpg",
@@ -208,7 +218,14 @@ window.GAME_CONFIG = {
       c9_be2_supine_hypotension: "assets/endings/c9_be2_supine_hypotension.jpg",
       c9_be3_unwitnessed_blank: "assets/endings/c9_be3_unwitnessed_blank.jpg",
       c9_be4_tampered_record: "assets/endings/c9_be4_tampered_record.jpg",
-      c9_end_addendum_dawn: "assets/endings/c9_end_addendum_dawn.jpg"
+      c9_end_addendum_dawn: "assets/endings/c9_end_addendum_dawn.jpg",
+      c10_be1_microsleep: "assets/endings/c10_be1_microsleep.jpg",
+      c10_be2_warmzone_overload: "assets/endings/c10_be2_warmzone_overload.jpg",
+      c10_be3_trigger_mistake: "assets/endings/c10_be3_trigger_mistake.jpg",
+      c10_be4_silent_wall: "assets/endings/c10_be4_silent_wall.jpg",
+      c10_end_dawn_soymilk: "assets/endings/c10_end_dawn_soymilk.jpg",
+      epilogue_all_buddies_dawn: "assets/endings/epilogue_all_buddies_dawn.jpg",
+      epilogue_zhiwei_breakfast: "assets/endings/epilogue_zhiwei_breakfast.jpg"
     },
     sprites25d: {
       idle: "assets/sprites/emt_sp_idle.png",
@@ -379,7 +396,8 @@ window.GAME_CONFIG = {
         { caseId: "case06_mist_cough", note: "凌晨霧夜在門檻外守住感控防線與後艙氣流，急診外果斷拉住郝衝避免針扎私了。" },
         { caseId: "case07_breath_page", note: "憑藥物手冊與兩次挑戰攔下老顧的定錨錯藥，真正與資深學長平起平坐守住病人安全。" },
         { caseId: "case08_beyond_fireline", note: "在火場上風冷區急脫重裝降溫、依藍籤攔停禁忌止痛針並鎖死後艙零拋射物，穩穩接住負傷消防同袍。" },
-        { caseId: "case09_quiet_cry", note: "在無聲客廳抓出小兒早期休克與兒虐線索、請警員見證保護母子左側臥送醫，更在清晨值班台攔住私改已簽章公文書。" }
+        { caseId: "case09_quiet_cry", note: "在無聲客廳抓出小兒早期休克與兒虐線索、請警員見證保護母子左側臥送醫，更在清晨值班台攔住私改已簽章公文書。" },
+        { caseId: "case10_before_dawn", note: "破曉前攔下疲勞硬撐駕駛、跨機關聯防平安結案，更在清洗槽前替卸下防備的老顧綁上心理的止血帶，正式接棒成為分隊支柱。" }
       ]
     },
     {
@@ -395,7 +413,8 @@ window.GAME_CONFIG = {
       growthNotes: [
         { caseId: "case07_breath_page", note: "在後輩喊出第二次停時坦然認錯並帶頭簽下非懲罰幾近錯誤通報，將藥物手冊定為全隊防呆標準。" },
         { caseId: "case08_beyond_fireline", note: "火場外圍救援負傷同袍後，於凌晨清洗區首度卸下十年前被石頭學長推開的心結，坦誠接納團隊守望。" },
-        { caseId: "case09_quiet_cry", note: "夜間無聲兒虐案件後雖穩住母子與公文書防線，卻在清晨看著沒動半口的飯糰陷入罕見沉默，壓抑多年的負荷正悄悄累積。" }
+        { caseId: "case09_quiet_cry", note: "夜間無聲兒虐案件後雖穩住母子與公文書防線，卻在清晨看著沒動半口的飯糰陷入罕見沉默，壓抑多年的負荷正悄悄累積。" },
+        { caseId: "case10_before_dawn", note: "破曉清洗槽前接受後輩遞上的溫水與四四四四呼吸陪伴，終於卸下完美學長包袱、主動連結心理復健並與石頭學長面對面解開十年心結。" }
       ]
     },
     {
@@ -410,7 +429,8 @@ window.GAME_CONFIG = {
       quote: "「時間緊迫我先衝前面啦——欸對不起學長，差點又忘了先看退路！」",
       growthNotes: [
         { caseId: "case06_mist_cough", note: "親歷針扎暴觸後徹底戒掉求快回套針頭的慣性，學會把不逞強與照規矩通報放在第一位。" },
-        { caseId: "case09_quiet_cry", note: "差兩公分就要私改已簽章電子救護紀錄表時被主角一把按住，徹底明白法定公文書『原欄不動、依法補述』的鐵律。" }
+        { caseId: "case09_quiet_cry", note: "差兩公分就要私改已簽章電子救護紀錄表時被主角一把按住，徹底明白法定公文書『原欄不動、依法補述』的鐵律。" },
+        { caseId: "case10_before_dawn", note: "凌晨接手方向盤沉穩落實逐段停煞防禦駕駛，返隊後更真誠挺住卸防的老顧，從衝鋒菜鳥蛻變成值得託付背後的可靠同梯。" }
       ]
     },
     {
@@ -422,7 +442,10 @@ window.GAME_CONFIG = {
       isAvatar: false,
       duty: "高風險暴力、失控住宅或交通戒護案件之警消合作窗口，負責先期排除暴力威脅與現場警戒。",
       traits: "剛直盡責、臨場警戒心高；有時執法口吻偏硬，需要救護同仁私下溝通分工與互補降階。",
-      quote: "「這現場有風險，你們站我身後，等我確認安全再接手處置。」"
+      quote: "「這現場有風險，你們站我身後，等我確認安全再接手處置。」",
+      growthNotes: [
+        { caseId: "case10_before_dawn", note: "凌晨轉運站率轄區快打警力與消防組成滾動 T 字武力保護圈，以直白語言跨機關聯防，護送全組與傷患平安撤出暖區。" }
+      ]
     },
     {
       id: "nurse",
@@ -437,7 +460,8 @@ window.GAME_CONFIG = {
       growthNotes: [
         { caseId: "case03_rainy_road", note: "雨夜路口一役親身體會車道安全紀律，從院端急診與分隊結下跨專業信任。" },
         { caseId: "case05_market_mci", note: "正式穿上救護志工反光背心投入冷區協勤，嚴守院外不著護師服的感控底線。" },
-        { caseId: "case09_quiet_cry", note: "在微雨清晨帶來受驚母子妥善安置的安心消息，也終於對主角說出當初排休報名志工藏在心底的那一半理由。" }
+        { caseId: "case09_quiet_cry", note: "在微雨清晨帶來受驚母子妥善安置的安心消息，也終於對主角說出當初排休報名志工藏在心底的那一半理由。" },
+        { caseId: "case10_before_dawn", note: "凌晨轉運站嚴守冷區感控與安全分線並肩接駁傷患，破曉輪班結束後終於迎來那頓不被警鈴打斷的溫熱早餐。" }
       ]
     },
     {
@@ -451,7 +475,8 @@ window.GAME_CONFIG = {
       traits: "脾氣跟石頭一樣硬、嘴巴極壞不留情面，實際上比誰都怕年輕弟兄走他的老路；罵完轉身默默塞熱豆漿給大家暖手。",
       quote: "「看清楚我這條腿——勇猛是一時的，安全才是全部。東西吃完，平安下班！」",
       growthNotes: [
-        { caseId: "case08_beyond_fireline", note: "十年前雨夜鐵皮倉儲火場推開年輕老顧、硬扛崩落鋼梁的真相揭曉——他把那句安全紅線交棒給了整個分隊。" }
+        { caseId: "case08_beyond_fireline", note: "十年前雨夜鐵皮倉儲火場推開年輕老顧、硬扛崩落鋼梁的真相揭曉——他把那句安全紅線交棒給了整個分隊。" },
+        { caseId: "case10_before_dawn", note: "破曉時分提著兩袋熱豆漿拄拐走進分隊，十年來第一次與老顧面對面坐下說開心結，親眼見證那只舊銀哨交棒到新世代手上。" }
       ]
     }
   ],
@@ -502,7 +527,11 @@ window.GAME_CONFIG = {
     c9_be1_quiet_illusion: "「會大哭大鬧的小孩至少氣道跟力氣還在，真正最嚇人的是軟綿綿一聲不吭的孩子——前三十秒看外觀、呼吸跟膚色，絕別被不哭騙過去。」",
     c9_be2_supine_hypotension: "「懷孕過二十週一平躺，沉重子宮直接壓住下腔靜脈血壓就往下掉。左側躺、右背墊高十幾公分，這個動作往往就能把母子一起救回來。」",
     c9_be3_unwitnessed_blank: "「不是有人肯簽拒送單就能收隊走人。當事人明顯受壓迫、小孩又有休克跟可疑痕跡時，叫高剛來做公務見證與保護，才是真的守法又救人。」",
-    c9_be4_tampered_record: "「急診簽章後的救護紀錄表就是法定公文書，私改原欄位一不小心就是刑法二百一十三條。原欄一字不動、走補述欄寫清時間原因再通知醫院，才是鐵律。」"
+    c9_be4_tampered_record: "「急診簽章後的救護紀錄表就是法定公文書，私改原欄位一不小心就是刑法二百一十三條。原欄一字不動、走補述欄寫清時間原因再通知醫院，才是鐵律。」",
+    c10_be1_microsleep: "「連醒十七小時開救護車就跟酒駕沒兩樣，時速六十打瞌睡四秒車就失控衝出七十公尺——撐不住就換手、副駕一定要幫看盲點跟平板。」",
+    c10_be2_warmzone_overload: "「暖區講的是快進快出跟武力保護，扛著氧氣瓶和大急救箱只會拖垮全隊；沒有防彈裝備更絕不能越過冷區那條線。」",
+    c10_be3_trigger_mistake: "「露械一律優先交給警察處理，救護員千萬別手癢去退彈匣拉滑套——走火一發誰都擔不起，必要時包裹護住扳機整包點交。」",
+    c10_be4_silent_wall: "「求助不是軟弱，通報也不是抓耙子——發現平常最穩的弟兄突然沉默反覆發呆，遞杯溫水陪他呼吸、幫他接上保密的 EAP 或 1925，就是心理的止血帶。」"
   },
 
   /**
@@ -563,7 +592,15 @@ window.GAME_CONFIG = {
       "nt08_c1": "assets/audio/voice/nt08_c1.m4a",
       "nt08_09": "assets/audio/voice/nt08_09.m4a",
       "nt09_01": "assets/audio/voice/nt09_01.m4a",
-      "nt09_c1": "assets/audio/voice/nt09_c1.m4a"
+      "nt09_c1": "assets/audio/voice/nt09_c1.m4a",
+      "nt09_08a2": "assets/audio/voice/nt09_08a2.m4a",
+      "nt09_08b2": "assets/audio/voice/nt09_08b2.m4a",
+      "nt09_09": "assets/audio/voice/nt09_09.m4a",
+      "nt10_01": "assets/audio/voice/nt10_01.m4a",
+      "nt10_c1": "assets/audio/voice/nt10_c1.m4a",
+      "nt10_08a2": "assets/audio/voice/nt10_08a2.m4a",
+      "nt10_08b2": "assets/audio/voice/nt10_08b2.m4a",
+      "nt10_09": "assets/audio/voice/nt10_09.m4a"
     }
   },
 

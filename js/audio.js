@@ -755,7 +755,9 @@
       const stepMs =
         trackName === "tension"
           ? 420
-          : trackName === "victory" || trackName === "finale_dawn"
+          : trackName === "finale_dawn"
+          ? 300
+          : trackName === "victory"
           ? 390
           : trackName === "nighttalk"
           ? 520
@@ -781,7 +783,30 @@
           if (bgmStep % 4 === 0) playSoftDrum(78, 42, now, 0.34, 0.22, bgmGain);
           if (bgmStep % 8 === 6) playSoftDrum(96, 54, now, 0.22, 0.12, bgmGain);
           if (note > 0) playPluck(note, now, 1.05, 0.11, bgmGain, 1250);
-        } else if (trackName === "victory" || trackName === "finale_dawn") {
+        } else if (trackName === "finale_dawn") {
+        // 108 BPM 破曉終章歡快大調：明快刷弦＋清亮高音旋律＋輕盈刷鼓節奏
+        const barIdx = Math.floor(bgmStep / 8) % FINALE_DAWN_CHORDS.length;
+        const beatInBar = bgmStep % 8;
+        const ch = FINALE_DAWN_CHORDS[barIdx];
+        if (beatInBar === 0 || beatInBar === 4) {
+          playWarmKeys(ch.root, now, 1.05, 0.06, bgmGain);
+          ch.notes.forEach((f, idx) => {
+            playPluck(f, now + idx * 0.025, 0.9, 0.045, bgmGain, 2600);
+          });
+        } else if (beatInBar === 2 || beatInBar === 6) {
+          playPluck(ch.notes[1], now, 0.55, 0.036, bgmGain, 2400);
+          playPluck(ch.notes[2], now + 0.02, 0.55, 0.034, bgmGain, 2400);
+        }
+        if (beatInBar === 0 || beatInBar === 4) {
+          playSoftDrum(118, 62, now, 0.16, 0.085, bgmGain);
+        } else if (beatInBar === 2 || beatInBar === 6) {
+          playFilteredNoise(5400, 1.8, now, 0.06, 0.022, bgmGain);
+        }
+        const lead = FINALE_DAWN_LEAD[bgmStep % FINALE_DAWN_LEAD.length];
+        if (lead > 0) {
+          playPluck(lead, now + 0.015, 0.72, 0.072, bgmGain, 2900);
+        }
+      } else if (trackName === "victory") {
           const note = VICTORY_MELODY[bgmStep % VICTORY_MELODY.length];
           if (note > 0) playPluck(note, now, 1.5, 0.15, bgmGain, 2100);
           if (bgmStep % 8 === 0) playPluck(146.83, now, 2.4, 0.13, bgmGain, 850);
@@ -798,17 +823,33 @@
       return;
     }
 
-    // 預設：現代警消四軌配樂（station 沉穩待命 / tension 警覺現場 / victory 清晨溫暖返隊 / nighttalk 深夜豆漿暖聊）
+    // 預設：現代警消五軌配樂（station 沉穩待命 / tension 警覺現場 / victory 清晨溫暖返隊 / nighttalk 深夜豆漿暖聊 / finale_dawn 歡快破曉大調）
     const stepMs =
       trackName === "tension"
         ? highStressFlag
           ? 760
           : 1050
-        : trackName === "victory" || trackName === "finale_dawn"
+        : trackName === "finale_dawn"
+        ? 278
+        : trackName === "victory"
         ? 560
         : trackName === "nighttalk"
         ? 820
         : 1350;
+
+    // finale_dawn：108 BPM 明亮歡快晨光大調（G - C - D - G 全正向大三和弦＋跳躍鋼琴吉他與輕快刷鼓）
+    const FINALE_DAWN_CHORDS = [
+      { root: 196.0, notes: [293.66, 392.0, 493.88, 587.33] }, // G
+      { root: 261.63, notes: [329.63, 392.0, 523.25, 659.25] }, // C
+      { root: 293.66, notes: [369.99, 440.0, 587.33, 739.99] }, // D
+      { root: 196.0, notes: [293.66, 392.0, 493.88, 783.99] }  // G6/bright
+    ];
+    const FINALE_DAWN_LEAD = [
+      587.33, 659.25, 783.99, 0, 783.99, 880.0, 783.99, 659.25,
+      659.25, 783.99, 880.0, 0, 987.77, 880.0, 783.99, 0,
+      739.99, 783.99, 880.0, 0, 739.99, 659.25, 587.33, 659.25,
+      783.99, 0, 880.0, 987.77, 1174.66, 0, 987.77, 783.99
+    ];
 
     // victory：明亮舒心 G 大調清晨返隊和弦＋輕快電鋼琴分解音
     const VICTORY_CHORDS = [
@@ -874,7 +915,30 @@
         if (bgmStep % 5 === 2) {
           playFilteredNoise(1500, 3.0, now + 0.32, 0.09, 0.024, bgmGain);
         }
-      } else if (trackName === "victory" || trackName === "finale_dawn") {
+      } else if (trackName === "finale_dawn") {
+        // 108 BPM 破曉終章歡快大調：明快刷弦＋清亮高音旋律＋輕盈刷鼓節奏
+        const barIdx = Math.floor(bgmStep / 8) % FINALE_DAWN_CHORDS.length;
+        const beatInBar = bgmStep % 8;
+        const ch = FINALE_DAWN_CHORDS[barIdx];
+        if (beatInBar === 0 || beatInBar === 4) {
+          playWarmKeys(ch.root, now, 1.05, 0.06, bgmGain);
+          ch.notes.forEach((f, idx) => {
+            playPluck(f, now + idx * 0.025, 0.9, 0.045, bgmGain, 2600);
+          });
+        } else if (beatInBar === 2 || beatInBar === 6) {
+          playPluck(ch.notes[1], now, 0.55, 0.036, bgmGain, 2400);
+          playPluck(ch.notes[2], now + 0.02, 0.55, 0.034, bgmGain, 2400);
+        }
+        if (beatInBar === 0 || beatInBar === 4) {
+          playSoftDrum(118, 62, now, 0.16, 0.085, bgmGain);
+        } else if (beatInBar === 2 || beatInBar === 6) {
+          playFilteredNoise(5400, 1.8, now, 0.06, 0.022, bgmGain);
+        }
+        const lead = FINALE_DAWN_LEAD[bgmStep % FINALE_DAWN_LEAD.length];
+        if (lead > 0) {
+          playPluck(lead, now + 0.015, 0.72, 0.072, bgmGain, 2900);
+        }
+      } else if (trackName === "victory") {
         // 清晨平安返隊：明亮舒心 G 大調暖鍵盤＋柔和木吉他撥弦（徹底告別陰沉小調）
         const barIdx = Math.floor(bgmStep / 4) % VICTORY_CHORDS.length;
         const beatInBar = bgmStep % 4;

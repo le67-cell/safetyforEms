@@ -671,3 +671,916 @@ body.reduced-motion .stage-wrap[data-mood="fireground"] .stage-bg {
     font-size: 0.78rem;
   }
 }
+
+/* =========================================================================
+   M5・第十卷專用樣式：副駕防禦駕駛 / 跨機關 2.5D 戰術舞台 / 4-4-4-4 呼吸陪伴
+   ========================================================================= */
+
+/* 1. 副駕防禦駕駛實景台 */
+.drv-hud-badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 6;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 18, 22, 0.82);
+  border: 1px solid rgba(217, 155, 38, 0.45);
+  color: #f4d694;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+
+/* 2. 跨機關 2.5D 戰術活地圖（滾動 T 字隊形 & 冷區接駁點） */
+.t25-tac-howto {
+  font-size: 0.82rem;
+  color: #e6dac6;
+  background: rgba(20, 18, 15, 0.76);
+  border: 1px solid rgba(217, 198, 165, 0.24);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.t25-tac-envelope {
+  position: absolute;
+  width: 34%;
+  height: 36%;
+  transform: translate(-50%, -62%);
+  border-radius: 50%;
+  border: 1.5px dashed rgba(96, 178, 232, 0.42);
+  background: radial-gradient(circle, rgba(54, 130, 190, 0.14) 0%, rgba(54, 130, 190, 0) 74%);
+  pointer-events: none;
+  z-index: 15;
+}
+
+.t25-tac-escort {
+  pointer-events: none !important;
+}
+
+.t25-tac-escort.is-facing-left .t25-tac-escort-img {
+  transform: scaleX(-1);
+}
+
+.t25-tac-escort-img {
+  width: clamp(56px, 8.6vw, 94px);
+  height: clamp(56px, 8.6vw, 94px);
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55));
+}
+
+.t25-tac-target {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  touch-action: manipulation;
+}
+
+.t25-tac-sprite {
+  width: clamp(56px, 8.8vw, 96px);
+  height: clamp(56px, 8.8vw, 96px);
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.58));
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.t25-tac-target:hover .t25-tac-sprite,
+.t25-tac-target.is-selected .t25-tac-sprite {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 10px rgba(244, 214, 148, 0.72));
+}
+
+.t25-tac-zone {
+  position: absolute;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.t25-tac-zone:hover,
+.t25-tac-zone.is-selected {
+  border-color: rgba(244, 214, 148, 0.78);
+  background: rgba(244, 214, 148, 0.12);
+}
+
+.t25-tac-zone.is-inst-hint,
+.t25-tac-target.is-inst-hint .t25-tac-tag {
+  outline: 2px dashed rgba(245, 200, 92, 0.9);
+  outline-offset: 2px;
+}
+
+.t25-tac-tag {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(18, 16, 14, 0.88);
+  border: 1px solid rgba(217, 198, 165, 0.44);
+  color: #f4ede0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.t25-tac-target.is-done .t25-tac-tag,
+.t25-tac-zone.is-done .t25-tac-tag {
+  background: rgba(33, 86, 62, 0.92);
+  border-color: rgba(102, 214, 158, 0.85);
+  color: #e4ffef;
+}
+
+.t25-tac-idle-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(23, 20, 17, 0.86);
+  border: 1px solid rgba(217, 198, 165, 0.24);
+  color: #dfd3c0;
+  font-size: 0.86rem;
+}
+
+.t25-tac-panel {
+  background: rgba(23, 20, 17, 0.92);
+  border: 1.5px solid rgba(217, 155, 38, 0.42);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.t25-tac-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #f4d694;
+  font-size: 0.92rem;
+}
+
+.t25-tac-panel-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #e6dccb;
+}
+
+.t25-tac-act-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* 3. 4-4-4-4 戰術呼吸陪伴與 REACT 心理止血帶 */
+.bco-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.bco-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(20, 22, 26, 0.88);
+  border: 1px solid rgba(217, 198, 165, 0.28);
+  color: #f4ede0;
+  font-size: 0.88rem;
+}
+
+.bco-round-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(217, 155, 38, 0.16);
+  border: 1px solid rgba(217, 155, 38, 0.45);
+  color: #f4d694;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.bco-stage-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 210px;
+  max-height: 360px;
+  border-radius: 11px;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  border: 1.5px solid rgba(217, 198, 165, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bco-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 58% 48%, rgba(16, 20, 28, 0.46) 0%, rgba(10, 12, 16, 0.76) 100%);
+  pointer-events: none;
+}
+
+.bco-senior-portrait {
+  position: absolute;
+  left: 4%;
+  bottom: 0;
+  height: 86%;
+  max-width: 38%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bco-ring-wrap {
+  position: relative;
+  z-index: 3;
+  margin-left: 24%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.bco-ring {
+  width: 158px;
+  height: 158px;
+  border-radius: 50%;
+  border: 3px solid rgba(217, 198, 165, 0.55);
+  background: radial-gradient(circle, rgba(244, 214, 148, 0.16) 0%, rgba(20, 24, 30, 0.82) 72%);
+  box-shadow: 0 0 24px rgba(217, 155, 38, 0.18), inset 0 0 18px rgba(244, 214, 148, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 14px;
+  transition: transform 0.9s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.bco-ring.is-inhale {
+  transform: scale(1.14);
+  border-color: #7cd4ff;
+  box-shadow: 0 0 34px rgba(124, 212, 255, 0.45);
+}
+
+.bco-ring.is-hold1 {
+  transform: scale(1.14);
+  border-color: #f4d694;
+  box-shadow: 0 0 34px rgba(244, 214, 148, 0.48);
+}
+
+.bco-ring.is-exhale {
+  transform: scale(0.9);
+  border-color: #7ae0b0;
+  box-shadow: 0 0 24px rgba(122, 224, 176, 0.36);
+}
+
+.bco-ring.is-hold2 {
+  transform: scale(0.9);
+  border-color: rgba(217, 198, 165, 0.65);
+}
+
+.bco-ring.is-calm {
+  transform: scale(1.03);
+  border-color: #82e2b4;
+  box-shadow: 0 0 28px rgba(130, 226, 180, 0.36);
+}
+
+.bco-shell.is-reduced .bco-ring {
+  transform: none !important;
+  transition: border-color 0.2s ease !important;
+}
+
+.bco-ring-main {
+  font-size: 1.16rem;
+  font-weight: 800;
+  color: #fff6e6;
+  letter-spacing: 0.04em;
+}
+
+.bco-ring-sub {
+  margin-top: 5px;
+  font-size: 0.74rem;
+  line-height: 1.38;
+  color: #e6dac6;
+}
+
+.bco-progress-track {
+  width: 210px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(244, 237, 224, 0.16);
+  overflow: hidden;
+}
+
+.bco-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7cd4ff, #f4d694, #7ae0b0);
+  transition: width 0.35s linear;
+}
+
+.bco-phase-dots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.bco-dot {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: rgba(18, 20, 24, 0.75);
+  border: 1px solid rgba(217, 198, 165, 0.25);
+  color: #b7ada0;
+}
+
+.bco-dot.is-now {
+  background: rgba(217, 155, 38, 0.28);
+  border-color: #f4d694;
+  color: #fff5df;
+  font-weight: 700;
+}
+
+.bco-dot.is-done {
+  background: rgba(45, 106, 79, 0.35);
+  border-color: rgba(122, 224, 176, 0.65);
+  color: #dcffec;
+}
+
+.bco-obs-box {
+  background: rgba(18, 20, 24, 0.88);
+  border-left: 3px solid #f4d694;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: #f4ede0;
+}
+
+.bco-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.bco-controls.is-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.bco-controls.is-row > button {
+  flex: 1 1 200px;
+}
+
+.bco-breathing-tip {
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(22, 26, 32, 0.86);
+  border: 1px solid rgba(124, 212, 255, 0.36);
+  color: #dff4ff;
+  font-size: 0.88rem;
+}
+
+.bco-react-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bco-react-head {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #f4d694;
+}
+
+.bco-react-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+@media (max-width: 640px) {
+  .drv-hud-badge {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+  }
+  .t25-tac-howto {
+    font-size: 0.74rem;
+    padding: 5px 8px;
+  }
+  .t25-tac-escort-img,
+  .t25-tac-sprite {
+    width: 48px;
+    height: 48px;
+  }
+  .t25-tac-tag {
+    font-size: 0.66rem;
+    padding: 2px 6px;
+  }
+  .bco-stage-frame {
+    min-height: 196px;
+  }
+  .bco-senior-portrait {
+    left: 0;
+    height: 78%;
+    max-width: 36%;
+  }
+  .bco-ring-wrap {
+    margin-left: 28%;
+    padding: 8px;
+    gap: 6px;
+  }
+  .bco-ring {
+    width: 118px;
+    height: 118px;
+    padding: 8px;
+  }
+  .bco-ring-main {
+    font-size: 0.94rem;
+  }
+  .bco-ring-sub {
+    font-size: 0.66rem;
+  }
+  .bco-progress-track {
+    width: 150px;
+  }
+  .bco-dot {
+    font-size: 0.64rem;
+    padding: 1px 6px;
+  }
+}
+
+/* =========================================================================
+   小兒 30–60 秒不接觸評估三角（PAT）互動台（renderPedsPatSim｜卷九專用）
+   ========================================================================= */
+.pat-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pat-top-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pat-timer-pill,
+.pat-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(24, 34, 46, 0.9);
+  border: 1px solid rgba(212, 184, 132, 0.36);
+  color: #f3e4c6;
+}
+
+.pat-timer-pill .ui-ico {
+  width: 13px;
+  height: 13px;
+}
+
+.pat-timer-pill.is-over {
+  background: rgba(132, 74, 20, 0.45);
+  border-color: rgba(244, 184, 88, 0.82);
+  color: #ffe3b0;
+}
+
+.pat-timer-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(244, 237, 224, 0.12);
+  overflow: hidden;
+}
+
+.pat-timer-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5fd1a4, #e6c68b);
+  transition: width 0.5s linear, background-color 0.25s ease;
+}
+
+.pat-timer-fill.is-over {
+  background: linear-gradient(90deg, #f2a54a, #e26d5c);
+}
+
+.pat-work-card,
+.pat-diag-card {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(20, 26, 36, 0.93);
+  border: 1px solid rgba(217, 198, 165, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pat-work-head,
+.pat-diag-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #f4d694;
+  font-size: 0.94rem;
+}
+
+.pat-inst-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(242, 198, 109, 0.16);
+  border: 1px dashed rgba(242, 198, 109, 0.72);
+  color: #ffe6ad;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.pat-work-grid {
+  display: grid;
+  grid-template-columns: 214px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.pat-svg-col {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px;
+  border-radius: 9px;
+  background: rgba(12, 17, 24, 0.72);
+  border: 1px solid rgba(217, 198, 165, 0.2);
+}
+
+.pat-tri-svg {
+  width: 100%;
+  max-width: 204px;
+  height: auto;
+  display: block;
+}
+
+.pat-rows-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pat-side-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(29, 37, 50, 0.78);
+  border: 1px solid rgba(217, 198, 165, 0.2);
+}
+
+.pat-side-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pat-side-name {
+  font-size: 0.92rem;
+  color: #f4ede0;
+}
+
+.pat-side-cue {
+  font-size: 0.8rem;
+  color: #c7bba6;
+  line-height: 1.35;
+}
+
+.pat-toggle-group {
+  display: inline-flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pat-toggle-btn {
+  min-width: 58px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 198, 165, 0.34);
+  background: rgba(16, 21, 29, 0.85);
+  color: #dfd4c0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.pat-toggle-btn:hover {
+  border-color: rgba(244, 214, 148, 0.72);
+}
+
+.pat-toggle-btn.is-norm.is-active {
+  background: rgba(45, 118, 92, 0.88);
+  border-color: #7ee3ba;
+  color: #f0fff8;
+}
+
+.pat-toggle-btn.is-abn.is-active {
+  background: rgba(168, 92, 26, 0.9);
+  border-color: #ffca7a;
+  color: #fff8eb;
+}
+
+.pat-flag-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 198, 165, 0.3);
+  background: rgba(18, 24, 34, 0.82);
+  color: #e6dac5;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pat-flag-btn:hover {
+  border-color: rgba(244, 214, 148, 0.7);
+}
+
+.pat-flag-btn.is-checked {
+  background: rgba(42, 76, 62, 0.55);
+  border-color: rgba(126, 227, 186, 0.78);
+  color: #f4fff9;
+}
+
+.pat-flag-box,
+.pat-diag-radio {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(217, 198, 165, 0.58);
+  background: rgba(12, 16, 22, 0.7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #9be8c2;
+}
+
+.pat-diag-radio {
+  border-radius: 999px;
+}
+
+.pat-flag-box .ui-ico,
+.pat-diag-radio .ui-ico {
+  width: 13px;
+  height: 13px;
+}
+
+.pat-diag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pat-diag-btn {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px;
+  text-align: left !important;
+  min-height: 50px;
+}
+
+.pat-diag-btn.is-picked {
+  border-color: #f4d694 !important;
+  background: rgba(168, 118, 36, 0.28) !important;
+  box-shadow: 0 0 0 1px rgba(244, 214, 148, 0.45);
+}
+
+.pat-diag-btn.is-picked .pat-diag-radio {
+  background: rgba(217, 155, 38, 0.35);
+  border-color: #f4d694;
+  color: #fff6df;
+}
+
+.pat-diag-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pat-submit-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
+.pat-submit-btn {
+  min-height: 46px;
+  padding: 10px 20px;
+  font-size: 0.96rem;
+}
+
+@media (max-width: 640px) {
+  .pat-work-card,
+  .pat-diag-card {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .pat-work-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .pat-svg-col {
+    padding: 4px;
+  }
+  .pat-tri-svg {
+    max-width: 136px;
+  }
+  .pat-side-row {
+    padding: 6px 8px;
+    gap: 8px;
+  }
+  .pat-side-name {
+    font-size: 0.84rem;
+  }
+  .pat-side-cue {
+    font-size: 0.72rem;
+  }
+  .pat-toggle-btn {
+    min-width: 50px;
+    min-height: 34px;
+    padding: 4px 9px;
+    font-size: 0.8rem;
+  }
+  .pat-flag-btn {
+    font-size: 0.8rem;
+    padding: 7px 9px;
+  }
+  .pat-diag-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .pat-timer-pill,
+  .pat-count-pill {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+  }
+  .pat-submit-btn {
+    width: 100%;
+    font-size: 0.88rem;
+  }
+}
+
+/* =========================================================================
+   桌面版操作提示與觀察文字可讀性強化（僅作用於 >= 769px，保留手機單視窗排版）
+   ========================================================================= */
+@media (min-width: 769px) {
+  .seq-bench-title,
+  .fa-top-title,
+  .bco-banner {
+    font-size: 1.04rem;
+  }
+
+  .seq-howto-line,
+  .fa-howto-line,
+  .t25-tac-howto,
+  .pat-howto-line {
+    font-size: 0.98rem;
+    line-height: 1.56;
+    padding: 9px 14px;
+    background: rgba(24, 33, 46, 0.92);
+    border: 1px solid rgba(232, 198, 134, 0.42);
+    border-left: 4px solid #e6c68b;
+    color: #f3ead8;
+  }
+
+  .seq-obs-strip,
+  .pat-obs-strip,
+  .bco-obs-box,
+  .bco-breathing-tip,
+  .t25-tac-idle-card,
+  .t25-tac-panel-desc,
+  .seq-action-desc {
+    font-size: 1.02rem;
+    line-height: 1.62;
+    padding: 11px 14px;
+  }
+
+  .seq-done-pill,
+  .seq-hover-tip,
+  .t25-tac-tag,
+  .drv-hud-badge,
+  .fa-lock-pill,
+  .bco-round-pill,
+  .pat-timer-pill,
+  .pat-count-pill,
+  .seq-step-chip {
+    font-size: 0.88rem;
+    padding: 4px 11px;
+  }
+
+  .seq-done-pill .ui-ico,
+  .fa-lock-pill .ui-ico,
+  .pat-timer-pill .ui-ico {
+    width: 14px;
+    height: 14px;
+  }
+
+  .pat-side-name {
+    font-size: 1rem;
+  }
+
+  .pat-side-cue {
+    font-size: 0.9rem;
+  }
+
+  .pat-flag-btn {
+    font-size: 0.96rem;
+    padding: 10px 13px;
+  }
+
+  .fa-doc-meta {
+    font-size: 0.9rem;
+  }
+}
+
+/* 大字模式同步涵蓋卷六～卷十所有實景互動提示與觀察區 */
+body.large-text-mode .seq-howto-line,
+body.large-text-mode .fa-howto-line,
+body.large-text-mode .t25-tac-howto,
+body.large-text-mode .pat-howto-line {
+  font-size: 1.12rem;
+  line-height: 1.62;
+}
+
+body.large-text-mode .seq-obs-strip,
+body.large-text-mode .pat-obs-strip,
+body.large-text-mode .bco-obs-box,
+body.large-text-mode .bco-breathing-tip,
+body.large-text-mode .t25-tac-idle-card,
+body.large-text-mode .t25-tac-panel-desc,
+body.large-text-mode .seq-action-desc,
+body.large-text-mode .pat-flag-btn {
+  font-size: 1.14rem;
+  line-height: 1.66;
+}
+
+body.large-text-mode .seq-done-pill,
+body.large-text-mode .seq-hover-tip,
+body.large-text-mode .t25-tac-tag,
+body.large-text-mode .pat-side-cue,
+body.large-text-mode .pat-timer-pill,
+body.large-text-mode .pat-count-pill {
+  font-size: 0.98rem;
+}
