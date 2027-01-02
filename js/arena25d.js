@@ -1697,10 +1697,54 @@
           }))
         : isWarm
         ? [
-            { id: "srg_l1", role: "lead", frameKey: "police_guard", dx: 11, dy: -8, facing: 1, x: sim.playerX + 11, y: sim.playerY - 8 },
-            { id: "srg_l2", role: "lead", frameKey: "police_guard", dx: 14, dy: 2, facing: 1, x: sim.playerX + 14, y: sim.playerY + 2 },
-            { id: "srg_l3", role: "lead", frameKey: "police_guard", dx: 9, dy: 11, facing: 1, x: sim.playerX + 9, y: sim.playerY + 11 },
-            { id: "srg_rear", role: "rear", frameKey: "police_rear", dx: -13, dy: 4, facing: -1, x: sim.playerX - 13, y: sim.playerY + 4 }
+            {
+              id: "srg_l1",
+              role: "lead",
+              frameKey: "police_guard",
+              dx: 11,
+              dy: -8,
+              fixedX: null,
+              fixedY: null,
+              facing: 1,
+              x: Arena25D.clamp(sim.playerX + 11, 5, 95),
+              y: Arena25D.clamp(sim.playerY - 8, 24, 93)
+            },
+            {
+              id: "srg_l2",
+              role: "lead",
+              frameKey: "police_guard",
+              dx: 14,
+              dy: 2,
+              fixedX: null,
+              fixedY: null,
+              facing: 1,
+              x: Arena25D.clamp(sim.playerX + 14, 5, 95),
+              y: Arena25D.clamp(sim.playerY + 2, 24, 93)
+            },
+            {
+              id: "srg_l3",
+              role: "lead",
+              frameKey: "police_guard",
+              dx: 9,
+              dy: 11,
+              fixedX: null,
+              fixedY: null,
+              facing: 1,
+              x: Arena25D.clamp(sim.playerX + 9, 5, 95),
+              y: Arena25D.clamp(sim.playerY + 11, 24, 93)
+            },
+            {
+              id: "srg_rear",
+              role: "rear",
+              frameKey: "police_rear",
+              dx: -13,
+              dy: 4,
+              fixedX: null,
+              fixedY: null,
+              facing: -1,
+              x: Arena25D.clamp(sim.playerX - 13, 5, 95),
+              y: Arena25D.clamp(sim.playerY + 4, 24, 93)
+            }
           ]
         : [
             { id: "cold_guard", role: "fixed", frameKey: "police_guard", fixedX: 16, fixedY: 36, facing: 1, x: 16, y: 36 }
@@ -1788,11 +1832,12 @@
         .map((e) => {
           const src = getV10FrameSrc(e.frameKey);
           const scale = depthScaleStr(e.y);
+          const isDynamic = typeof e.fixedX !== "number";
           return `
-            <div class="t25-entity t25-tac-escort" id="t25-escort-${escHtml(e.id)}"
-              style="left:${e.x}%;top:${e.y}%;--depth-scale:${scale};z-index:${Math.round(e.y * 10)};" aria-hidden="true">
+            <div class="t25-entity t25-tac-escort ${isDynamic ? "is-raf-driven" : ""} ${e.facing < 0 ? "is-facing-left" : ""}" id="t25-escort-${escHtml(e.id)}"
+              style="left:${e.x.toFixed(2)}%;top:${e.y.toFixed(2)}%;--depth-scale:${scale};z-index:${Math.round(e.y * 10)};" aria-hidden="true">
               <span class="t25-shadow"></span>
-              <img class="t25-sprite-img t25-tac-escort-img ${e.facing < 0 ? "is-flip" : ""}" src="${escHtml(src)}" alt="" />
+              <img class="t25-sprite-img t25-tac-escort-img" src="${escHtml(src)}" alt="" />
             </div>
           `;
         })
@@ -1950,12 +1995,10 @@
             seniorState.x = sg.x;
             seniorState.y = sg.y;
             escortSlots.forEach((e) => {
-              if (e.fixedX === null) {
-                const eg = Arena25D.clampToWalkable(sim.playerX + e.dx * sim.playerFacing, sim.playerY + e.dy, walkablePoly);
-                e.x = eg.x;
-                e.y = eg.y;
-                e.facing = e.role === "rear" ? -sim.playerFacing : sim.playerFacing;
-              }
+              if (typeof e.fixedX === "number") return;
+              e.x = Arena25D.clamp(sim.playerX + e.dx * sim.playerFacing, 5, 95);
+              e.y = Arena25D.clamp(sim.playerY + e.dy, 24, 93);
+              e.facing = e.role === "rear" ? -sim.playerFacing : sim.playerFacing;
             });
           }
           applyPositionsToDom();
@@ -2044,7 +2087,7 @@
           }
 
           escortSlots.forEach((e) => {
-            if (e.fixedX !== null) return;
+            if (typeof e.fixedX === "number") return;
             const gx = Arena25D.clamp(sim.playerX + e.dx * sim.playerFacing, 5, 95);
             const gy = Arena25D.clamp(sim.playerY + e.dy, 24, 93);
             const edx = gx - e.x;
@@ -2313,6 +2356,13 @@
           seniorSpriteSet: seniorSet.activeSetKey,
           v10SpriteSet: v10Set.activeSetKey,
           escortCount: escortSlots.length,
+          escorts: escortSlots.map((e) => ({
+            id: e.id,
+            fixed: typeof e.fixedX === "number",
+            x: Number(e.x.toFixed(2)),
+            y: Number(e.y.toFixed(2)),
+            facing: e.facing
+          })),
           inPolygon: Arena25D.isPointInPolygon(sim.playerX, sim.playerY, walkablePoly),
           stepKeys: sim.steps.map((s) => s.stepKey)
         });

@@ -686,11 +686,40 @@
     }, 1000);
   }
 
+  const CALM_STRESS_TRACKS = new Set(["station", "silence", "nighttalk", "finale_dawn", "victory"]);
+
+  function isCalmStressNode(nodeId, node) {
+    if (!node) return false;
+    if (node.stageMood === "dawn" || node.type === "breathing_calm") return true;
+    if (node.musicTrack && CALM_STRESS_TRACKS.has(node.musicTrack)) return true;
+    if (node.type === "isbar_order" && (node.scene === "c4_er_triage_counter" || node.stageMood === "er")) {
+      return true;
+    }
+    const calmList =
+      (activeCase && activeCase.stationTrackNodes) || ["intro_dispatch", "intro_senior", "node1_prep", "node2a_park"];
+    return calmList.includes(nodeId);
+  }
+
+  function isStressEffectsSuppressed() {
+    if (!state || !activeCase) return false;
+    const resp = state.pendingResponse;
+    if (resp) {
+      if (resp.nextNodeId === "ending_evaluation") return true;
+      if (resp.stageMood === "dawn") return true;
+      if (resp.musicTrack && CALM_STRESS_TRACKS.has(resp.musicTrack)) return true;
+      const nextNode = resp.nextNodeId ? activeCase.nodes[resp.nextNodeId] : null;
+      if (isCalmStressNode(resp.nextNodeId, nextNode)) return true;
+    }
+    const curNode = activeCase.nodes[state.nodeId];
+    return isCalmStressNode(state.nodeId, curNode);
+  }
+
   function syncStressEffects() {
     const onPlay = !$("screen-play").classList.contains("hidden");
+    const stressFxActive = Boolean(onPlay && !isStressEffectsSuppressed());
     const stressVal = state && state.stats ? state.stats.stress : 0;
-    const isHigh = Boolean(onPlay && stressVal >= 70);
-    const isMid = Boolean(onPlay && stressVal >= 40 && stressVal < 70);
+    const isHigh = Boolean(stressFxActive && stressVal >= 70);
+    const isMid = Boolean(stressFxActive && stressVal >= 40 && stressVal < 70);
     const nextTier = isHigh ? "high" : isMid ? "mid" : "low";
     const tierRank = { low: 0, mid: 1, high: 2 };
 
@@ -698,16 +727,16 @@
     document.body.classList.toggle("high-stress-alert", isHigh);
 
     if (AUDIO && typeof AUDIO.setStressLevel === "function") {
-      AUDIO.setStressLevel(stressVal, onPlay);
+      AUDIO.setStressLevel(stressVal, stressFxActive);
     } else if (AUDIO && typeof AUDIO.setHighStress === "function") {
       AUDIO.setHighStress(isHigh);
     }
 
-    if (onPlay && tierRank[nextTier] > tierRank[prevStressTier]) {
+    if (stressFxActive && tierRank[nextTier] > tierRank[prevStressTier]) {
       if (AUDIO) AUDIO.vibrateImpact(nextTier === "high" ? [55, 70, 45] : [35, 55, 25]);
       showMuteHintOnce();
     }
-    prevStressTier = onPlay ? nextTier : "low";
+    prevStressTier = stressFxActive ? nextTier : "low";
   }
 
   function triggerCrisisShake() {
